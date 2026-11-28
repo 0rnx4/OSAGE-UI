@@ -1,12 +1,12 @@
-local PIN = "7b62ffa1a02f775dd2d0b92ef5decd2a89450a1c"
+local PIN = "0529c914a507773eb93664846dee55fc5f3d3b4f"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
-	{ name = "theme", size = 2911, hash = 127173027 },
+	{ name = "theme", size = 3310, hash = 1586509751 },
 	{ name = "core", size = 1862, hash = 3492385365 },
 	{ name = "input", size = 2368, hash = 2557736857 },
 	{ name = "storage", size = 2354, hash = 2875744273 },
 	{ name = "notify", size = 1317, hash = 1260207252 },
-	{ name = "elements", size = 30887, hash = 4122990900 },
+	{ name = "elements", size = 31136, hash = 2681302257 },
 	{ name = "window", size = 16371, hash = 3617472599 },
 	{ name = "main", size = 967, hash = 1496689108 },
 }
@@ -47,15 +47,34 @@ if getgenv then pcall(function() shared = getgenv() end) end
 shared.__OSAGE = {}
 pcall(function() _G.__OSAGE = shared.__OSAGE end)
 
-for _, m in ipairs(MODULES) do
-	local src = nil
+local function fetchModule(m)
 	for _, base in ipairs(bases) do
 		local got = fetch(base .. m.name .. ".lua")
 		if got and #got == m.size and fnv(got) == m.hash then
-			src = got
-			break
+			return got
 		end
 	end
+	return nil
+end
+
+local sources = {}
+if task and task.spawn and task.wait then
+	local pending = 0
+	for i, m in ipairs(MODULES) do
+		pending += 1
+		task.spawn(function()
+			sources[i] = fetchModule(m)
+			pending -= 1
+		end)
+	end
+	local waited = 0
+	while pending > 0 and waited < 20 do
+		task.wait(0.05)
+		waited += 0.05
+	end
+end
+for i, m in ipairs(MODULES) do
+	local src = sources[i] or fetchModule(m)
 	if not src then error("OSAGE UI: 読み込み失敗 " .. m.name) end
 	local fn, err = loadstr(src, m.name)
 	if not fn then error("OSAGE UI: 起動失敗 " .. m.name .. " " .. tostring(err)) end
