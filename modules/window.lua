@@ -35,7 +35,21 @@ function Window.Create(opts)
 		Size = UDim2.new(0, winW, 0, winH), BackgroundColor3 = T.Bg, ClipsDescendants = true, ZIndex = 10,
 	}, gui)
 	Core.corner(win, 18)
-	Core.stroke(win, 0.4)
+	Core.stroke(win, 0.5)
+	local shadow = Core.mk("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 5),
+		Size = UDim2.new(0, winW + 14, 0, winH + 14), BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+		BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 9,
+	}, gui)
+	Core.corner(shadow, 24)
+	local function syncShadow()
+		shadow.Position = UDim2.new(win.Position.X.Scale, win.Position.X.Offset, win.Position.Y.Scale, win.Position.Y.Offset + 5)
+		shadow.Size = UDim2.new(0, win.Size.X.Offset + 14, 0, win.Size.Y.Offset + 14)
+		shadow.Visible = win.Visible
+	end
+	win:GetPropertyChangedSignal("Position"):Connect(syncShadow)
+	win:GetPropertyChangedSignal("Size"):Connect(syncShadow)
+	win:GetPropertyChangedSignal("Visible"):Connect(syncShadow)
 	local winScale = Core.mk("UIScale", { Scale = 1 }, win)
 
 	local bgImg = Core.mk("ImageLabel", {
@@ -48,6 +62,14 @@ function Window.Create(opts)
 		BackgroundTransparency = 0.85, ZIndex = 12,
 	}, win)
 	Core.corner(veil, 18)
+	Core.mk("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.45),
+			NumberSequenceKeypoint.new(0.45, 0.8),
+			NumberSequenceKeypoint.new(1, 0.95),
+		}),
+	}, veil)
 	Window.Bg = { Img = bgImg, Veil = veil }
 
 	local header = Core.mk("Frame", {
@@ -144,6 +166,11 @@ function Window.Create(opts)
 		if isOpen == open then return end
 		isOpen = open
 		win.Visible = open
+		if open then
+			local target = winScale.Scale
+			winScale.Scale = target * 0.94
+			S.Tween(winScale, { Scale = target }, 0.16)
+		end
 		floatBtn.Visible = not open
 		if open then
 			for _, fn in ipairs(S.Refreshers) do pcall(fn) end
@@ -281,6 +308,8 @@ function Window.Create(opts)
 		end
 		tab.Select = select
 		btn.Activated:Connect(select)
+		btn.MouseEnter:Connect(function() if not page.Visible then btn.BackgroundTransparency = 0.82 end end)
+		btn.MouseLeave:Connect(function() if not page.Visible then btn.BackgroundTransparency = 1 end end)
 		if idx == 1 then select() end
 		relayout()
 		return S.Elements.New(page)
