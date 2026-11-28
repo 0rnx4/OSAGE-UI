@@ -22,9 +22,9 @@ S.ElementsParts.Selects = function(ctx)
 		f.ClipsDescendants = true
 		titleIn(f, text, 170)
 		local btn = Core.mk("TextButton", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8),
-			Size = UDim2.new(0, 150, 0, 32), BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
-			Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 16,
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 10),
+			Size = UDim2.new(0, 132, 0, 28), BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
+			Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 16,
 		}, f)
 		Core.corner(btn, 7)
 		local list = Core.mk("Frame", {
