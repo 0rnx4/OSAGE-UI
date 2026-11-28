@@ -2,8 +2,6 @@ local S = select(1, ...) or _G.__OSAGE
 local Core = S.Core
 local T = S.Theme
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local Stats = game:GetService("Stats")
 local LP = Players.LocalPlayer
 
 local Window = {}
@@ -30,20 +28,8 @@ function Window.Create(opts)
 	winW = math.max(320, winW)
 	winH = math.max(300, winH)
 
-	local top = Core.mk("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8),
-		Size = UDim2.new(0, math.min(400, winW), 0, 30), BackgroundColor3 = T.PanelDark,
-		BackgroundTransparency = 0.3, ZIndex = 30,
-	}, gui)
-	Core.corner(top, 14)
-	local topText = Core.mk("TextLabel", {
-		Size = UDim2.new(1, -40, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1,
-		TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSans, TextSize = 13,
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31, Text = "...",
-	}, top)
-
 	local win = Core.mk("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 48),
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10),
 		Size = UDim2.new(0, winW, 0, winH), BackgroundColor3 = T.Bg, ClipsDescendants = true, ZIndex = 10,
 	}, gui)
 	Core.corner(win, 18)
@@ -52,7 +38,7 @@ function Window.Create(opts)
 
 	local bgImg = Core.mk("ImageLabel", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Image = Core.bgSourceFor(opts.BackgroundAssetId, opts.BackgroundFile),
-		ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.08, ZIndex = 11,
+		ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.5, ZIndex = 11,
 	}, win)
 	Core.corner(bgImg, 18)
 	local veil = Core.mk("Frame", {
@@ -136,7 +122,6 @@ function Window.Create(opts)
 		if isOpen == open then return end
 		isOpen = open
 		win.Visible = open
-		top.Visible = open
 		floatBtn.Visible = not open
 		if open then
 			if opts.OnOpen then pcall(opts.OnOpen) end
@@ -164,7 +149,7 @@ function Window.Create(opts)
 	local function dragify(handle)
 		handle.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				local targets = { win, top }
+				local targets = { win }
 				local starts = {}
 				for i, t in ipairs(targets) do starts[i] = t.Position end
 				local startIn = input.Position
@@ -181,7 +166,6 @@ function Window.Create(opts)
 	dragify(header)
 	dragify(titleLbl)
 	dragify(subLbl)
-	dragify(top)
 
 	local tabs = {}
 	local lib = { Tabs = tabs, Gui = gui, Scale = winScale }
@@ -228,10 +212,15 @@ function Window.Create(opts)
 		end
 		local idx = #tabs + 1
 		local btn = Core.mk("TextButton", {
-			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.25, AutoButtonColor = true, Text = name,
+			BackgroundColor3 = T.Panel, BackgroundTransparency = 1, TextColor3 = T.SubOnDark, AutoButtonColor = true, Text = name,
 			Font = Enum.Font.BuilderSansBold, TextSize = 13, LayoutOrder = idx, ZIndex = 15,
 		}, tabHolder)
-		Core.corner(btn, 8)
+		Core.corner(btn, 10)
+		local accent = Core.mk("Frame", {
+			Size = UDim2.new(0, 3, 0, 16), Position = UDim2.new(0, 5, 0.5, -8),
+			BackgroundColor3 = T.PanelDark, BorderSizePixel = 0, Visible = false, ZIndex = 16,
+		}, btn)
+		Core.corner(accent, 2)
 		if icon then
 			Core.mk("ImageLabel", {
 				Size = UDim2.new(0, 18, 0, 18), Position = UDim2.new(0, 8, 0.5, -9),
@@ -246,18 +235,20 @@ function Window.Create(opts)
 		}, pageHolder)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, page)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 4) }, page)
-		local tab = { Button = btn, Page = page, Name = name }
+		local tab = { Button = btn, Page = page, Name = name, Accent = accent }
 		tabs[idx] = tab
 		tab.Select = nil
 		local function select()
 			for _, t in ipairs(tabs) do
 				t.Page.Visible = false
-				t.Button.BackgroundTransparency = 0.55
-				t.Button.TextColor3 = T.TextOnDark
+				t.Button.BackgroundTransparency = 1
+				t.Button.TextColor3 = T.SubOnDark
+				if t.Accent then t.Accent.Visible = false end
 			end
 			page.Visible = true
-			btn.BackgroundTransparency = 0.25
+			btn.BackgroundTransparency = 0.05
 			btn.TextColor3 = T.Text
+			accent.Visible = true
 		end
 		tab.Select = select
 		btn.Activated:Connect(select)
@@ -388,7 +379,7 @@ function Window.Create(opts)
 			bg.Veil.BackgroundTransparency = 0.92
 		else
 			bg.Img.Visible = true
-			bg.Img.ImageTransparency = 0.08
+			bg.Img.ImageTransparency = 0.5
 			bg.Veil.BackgroundTransparency = 0.85
 		end
 	end
@@ -444,26 +435,6 @@ function Window.Create(opts)
 
 	S.Notify.Init(gui)
 
-	task.spawn(function()
-		local frames, acc, fps = 0, 0, 0
-		local conn = RunService.RenderStepped:Connect(function(dt)
-			frames += 1
-			acc += dt
-			if acc >= 0.5 then fps = math.floor(frames / acc + 0.5) frames, acc = 0, 0 end
-		end)
-		while alive and gui.Parent do
-			local ping = 0
-			pcall(function()
-				local item = Stats.Network.ServerStatsItem:FindFirstChild("Data Ping")
-				if item then ping = math.floor(item:GetValue()) end
-			end)
-			if ping == 0 then pcall(function() ping = math.floor(LP:GetNetworkPing() * 1000) end) end
-			topText.Text = string.format("%s  |  %d fps  |  %d ms  |  %s  |  %s", cfg.Title, fps, ping, os.date("%H:%M"), LP.Name)
-			task.wait(0.5)
-		end
-		conn:Disconnect()
-	end)
-
 	lib._bg = Window.Bg
 	Window.Current = lib
 	S.Windows = S.Windows or {}
@@ -478,11 +449,11 @@ function Window.SetBackground(mode)
 		bg.Img.Visible = false
 	elseif mode == "薄く" then
 		bg.Img.Visible = true
-		bg.Img.ImageTransparency = 0.5
+		bg.Img.ImageTransparency = 0.75
 		bg.Veil.BackgroundTransparency = 0.92
 	else
 		bg.Img.Visible = true
-		bg.Img.ImageTransparency = 0.08
+		bg.Img.ImageTransparency = 0.5
 		bg.Veil.BackgroundTransparency = 0.85
 	end
 end
