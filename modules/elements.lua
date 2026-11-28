@@ -877,6 +877,7 @@ local function makeApi(container, scrollPage)
 				local sv = S.Store.Get(opt.Flag, nil)
 				if type(sv) == "table" and sv[1] then
 					col = Color3.fromRGB(sv[1], sv[2] or 0, sv[3] or 0)
+					if sv[4] then alpha = math.clamp(sv[4] / 255, 0, 1) end
 					paint()
 				end
 			end)
