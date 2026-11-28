@@ -653,6 +653,7 @@ function Store.LoadRemembered()
 end
 
 function Store.SetProfile(name)
+	Store.Flush()
 	Store.Profile = name
 	Store.RememberProfile()
 	Store.Data = {}
@@ -751,7 +752,6 @@ local function makeApi(container, scrollPage)
 			BackgroundTransparency = 0.28, ZIndex = 15, LayoutOrder = #Elements.All + 1,
 		}, container)
 		Core.corner(f, 10)
-		Core.stroke(f, 0.7)
 		f:SetAttribute("SearchName", name)
 		f:SetAttribute("BaseH", baseH)
 		trackAll(f)
@@ -892,7 +892,6 @@ local function makeApi(container, scrollPage)
 			LayoutOrder = #Elements.All + 1,
 		}, container)
 		Core.corner(f, 9)
-		Core.stroke(f, 0.7)
 		f:SetAttribute("SearchName", text)
 		trackAll(f)
 		local head = Core.mk("TextLabel", {
@@ -1010,7 +1009,6 @@ local function makeApi(container, scrollPage)
 			BackgroundColor3 = T.Panel, ZIndex = 17,
 		}, sw)
 		Core.corner(knob, 10)
-		Core.stroke(knob, 0.75)
 		local function render()
 			sw.BackgroundColor3 = state and T.PanelDark or T.Off
 			knob.Position = state and UDim2.new(1, -22, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
@@ -1066,14 +1064,12 @@ local function makeApi(container, scrollPage)
 			BackgroundColor3 = T.Panel, ZIndex = 18,
 		}, track)
 		Core.corner(knob, 7)
-		Core.stroke(knob, 0.6)
 		local function stepBtn(txt, off)
 			local b = Core.mk("TextButton", {
 				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, off, 0, 4), Size = UDim2.new(0, 20, 0, 18),
 				BackgroundColor3 = T.PanelDark, Text = txt, TextColor3 = T.TextOnDark,
 				Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 17,
 			}, f)
-			Core.corner(b, 6)
 			return b
 		end
 		local minus = stepBtn("-", -34)
@@ -1293,10 +1289,13 @@ S.ElementsParts.Selects = function(ctx)
 		if opt.Multi then return P.MultiDropdown(text, opt) end
 		local options = opt.Options or {}
 		local value = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
+		if type(value) ~= "string" and type(value) ~= "number" then
+			value = (type(opt.Default) == "string" or type(opt.Default) == "number") and opt.Default or (options[1] or "")
+		end
 		local baseH = 44 + extraH(opt)
 		local f, btn, list = dropShell(text, opt, baseH)
 		descIn(f, opt.Desc, 24, 150)
-		local withSearch = #options > 6
+		local withSearch = false
 		local rowsCell = { n = #options + (withSearch and 1 or 0) }
 		local render
 		local buildOpts = nil
@@ -1325,20 +1324,32 @@ S.ElementsParts.Selects = function(ctx)
 			end)
 		end
 		end
-		if withSearch then
-			local sb = Core.mk("TextBox", {
-				Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
-				Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
-				Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 17, LayoutOrder = 0,
-			}, list)
-			Core.corner(sb, 6)
-			sb:GetPropertyChangedSignal("Text"):Connect(function()
-				local q = string.lower(sb.Text or "")
-				for i, ob in ipairs(btns) do
-					ob.Visible = (q == "") or (string.find(string.lower(options[i]), q, 1, true) ~= nil)
+		local sb
+		local function syncSearch()
+			local want = #options > 6
+			if want ~= withSearch then
+				withSearch = want
+				if want then
+					sb = Core.mk("TextBox", {
+						Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
+						Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
+						Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 17, LayoutOrder = 0,
+					}, list)
+					Core.corner(sb, 6)
+					sb:GetPropertyChangedSignal("Text"):Connect(function()
+						local q = string.lower(sb.Text or "")
+						for i, ob in ipairs(btns) do
+							ob.Visible = (q == "") or (string.find(string.lower(options[i]), q, 1, true) ~= nil)
+						end
+					end)
+				elseif sb then
+					sb:Destroy()
+					sb = nil
 				end
-			end)
+			end
+			rowsCell.n = #options + (withSearch and 1 or 0)
 		end
+		syncSearch()
 		render(false)
 		if opt.Flag then
 			regRef(f, function()
@@ -1358,10 +1369,10 @@ S.ElementsParts.Selects = function(ctx)
 		end
 		function obj.SetOptions(newOpts)
 			options = newOpts or {}
-			rowsCell.n = #options + (withSearch and 1 or 0)
 			for _, ob in ipairs(btns) do ob:Destroy() end
 			btns = {}
 			builtOpts = false
+			syncSearch()
 			local found = false
 			for _, n in ipairs(options) do
 				if n == value then found = true break end
@@ -1371,6 +1382,11 @@ S.ElementsParts.Selects = function(ctx)
 				S.Store.Set(opt.Flag, value)
 			end
 			render(false)
+			if list.Visible then
+				buildOpts()
+				list.Size = UDim2.new(1, -16, 0, rowsCell.n * 34)
+				f.Size = UDim2.new(1, 0, 0, rowH(baseH) + rowsCell.n * 34 + 6)
+			end
 		end
 		return obj
 	end
@@ -1379,11 +1395,12 @@ S.ElementsParts.Selects = function(ctx)
 		opt = norm(opt or {})
 		local options = opt.Options or {}
 		local saved = S.Store.Get(opt.Flag, opt.Default or {})
+		if type(saved) ~= "table" then saved = {} end
 		local chosen = {}
 		for _, v in ipairs(saved) do chosen[v] = true end
-		local baseH = 48 + extraH(opt)
+		local baseH = 44 + extraH(opt)
 		local f, btn, list = dropShell(text, opt, baseH)
-		descIn(f, opt.Desc, 26)
+		descIn(f, opt.Desc, 24, 150)
 		local function selectedList()
 			local out = {}
 			for _, name in ipairs(options) do
@@ -1434,6 +1451,7 @@ S.ElementsParts.Selects = function(ctx)
 		if opt.Flag then
 			regRef(f, function()
 				local sv = S.Store.Get(opt.Flag, {})
+				if type(sv) ~= "table" then sv = {} end
 				for k in pairs(chosen) do chosen[k] = nil end
 				for _, v in ipairs(sv) do chosen[v] = true end
 				for _, paint in pairs(painters) do paint() end
@@ -1466,6 +1484,11 @@ S.ElementsParts.Selects = function(ctx)
 				if not valid[k] then chosen[k] = nil end
 			end
 			S.Store.Set(opt.Flag, selectedList())
+			if list.Visible then
+				buildM()
+				list.Size = UDim2.new(1, -16, 0, rowsCell.n * 34)
+				f.Size = UDim2.new(1, 0, 0, rowH(baseH) + rowsCell.n * 34 + 6)
+			end
 			render(false)
 		end
 		return obj
@@ -1798,6 +1821,8 @@ function Window.Create(opts)
 	local winH = compact and (vp.Y - 230) or math.min(320, vp.Y - 90)
 	winW = math.max(320, winW)
 	winH = math.max(300, winH)
+	if vp.X > 120 then winW = math.min(winW, vp.X - 8) end
+	if vp.Y > 120 then winH = math.min(winH, vp.Y - 8) end
 
 	local win = Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), ClipsDescendants = true,
@@ -1951,6 +1976,12 @@ function Window.Create(opts)
 	local lib = { Tabs = tabs, Gui = gui, Scale = winScale }
 
 	local function relayout()
+		local camNow = workspace.CurrentCamera
+		if camNow then vp = camNow.ViewportSize end
+		local cs = win.Size
+		local nw = (vp.X > 120) and math.min(cs.X.Offset, vp.X - 8) or cs.X.Offset
+		local nh = (vp.Y > 120) and math.min(cs.Y.Offset, vp.Y - 8) or cs.Y.Offset
+		if nw ~= cs.X.Offset or nh ~= cs.Y.Offset then win.Size = UDim2.new(0, nw, 0, nh) end
 		local isCompact = S.Input.Compact
 		if isCompact then
 			sidebar.Visible = false
@@ -2000,7 +2031,6 @@ function Window.Create(opts)
 			Size = UDim2.new(0, 3, 0, 16), Position = UDim2.new(0, 5, 0.5, -8),
 			BackgroundColor3 = T.PanelDark, BorderSizePixel = 0, Visible = false, ZIndex = 16,
 		}, btn)
-		Core.corner(accent, 2)
 		if icon then
 			Core.mk("ImageLabel", {
 				Size = UDim2.new(0, 18, 0, 18), Position = UDim2.new(0, 8, 0.5, -9),
@@ -2183,9 +2213,10 @@ function Window.Create(opts)
 		end
 	end
 
+	local keyConn
 	if opts.ToggleKey then
 		local UIS = game:GetService("UserInputService")
-		UIS.InputBegan:Connect(function(input, gpe)
+		keyConn = UIS.InputBegan:Connect(function(input, gpe)
 			if gpe then return end
 			if UIS:GetFocusedTextBox() then return end
 			if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode.Name == opts.ToggleKey then
@@ -2207,6 +2238,7 @@ function Window.Create(opts)
 	local offRelayout = S.Input.OnChange(function() relayout() end)
 	gui.Destroying:Connect(function()
 		offRelayout()
+		if keyConn then keyConn:Disconnect() end
 		if S.Windows then
 			for i, w in ipairs(S.Windows) do
 				if w == lib then table.remove(S.Windows, i) break end
