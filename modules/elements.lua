@@ -58,7 +58,7 @@ local function makeApi(container, scrollPage)
 		return Core.mk("TextLabel", {
 			Size = UDim2.new(1, -(right or 16), 0, 22), Position = UDim2.new(0, 10, 0, 3),
 			BackgroundTransparency = 1, Text = text, TextColor3 = T.Text,
-			Font = Enum.Font.BuilderSansBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
+			Font = Enum.Font.BuilderSansBold, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
 		}, f)
 	end
 
@@ -67,7 +67,7 @@ local function makeApi(container, scrollPage)
 		Core.mk("TextLabel", {
 			Size = UDim2.new(1, -20, 0, 16), Position = UDim2.new(0, 10, 0, y),
 			BackgroundTransparency = 1, Text = text, TextColor3 = T.Sub,
-			Font = Enum.Font.BuilderSans, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
+			Font = Enum.Font.BuilderSans, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
 		}, f)
 	end
 
@@ -267,7 +267,7 @@ local function makeApi(container, scrollPage)
 		opt = norm(opt or {})
 		local f = card(text, 44 + extraH(opt))
 		descIn(f, opt.Desc, 26)
-		local l = titleIn(f, text, 90)
+		local l = titleIn(f, text, 116)
 		l.Font = Enum.Font.Code
 		l.TextSize = 12
 		local b = Core.mk("TextButton", {
@@ -298,18 +298,18 @@ local function makeApi(container, scrollPage)
 		descIn(f, opt.Desc, 26)
 		local sw = Core.mk("TextButton", {
 			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 11),
-			Size = UDim2.new(0, 48, 0, 26), Text = "", AutoButtonColor = false, ZIndex = 16,
+			Size = UDim2.new(0, 44, 0, 24), Text = "", AutoButtonColor = false, ZIndex = 16,
 		}, f)
-		Core.corner(sw, 13)
+		Core.corner(sw, 12)
 		local knob = Core.mk("Frame", {
-			AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(0, 22, 0, 22),
+			AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(0, 20, 0, 20),
 			BackgroundColor3 = T.Panel, ZIndex = 17,
 		}, sw)
-		Core.corner(knob, 11)
+		Core.corner(knob, 10)
 		Core.stroke(knob, 0.75)
 		local function render()
 			sw.BackgroundColor3 = state and T.PanelDark or T.Off
-			knob.Position = state and UDim2.new(1, -24, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
+			knob.Position = state and UDim2.new(1, -22, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
 		end
 		sw.Activated:Connect(function()
 			state = not state
@@ -346,9 +346,9 @@ local function makeApi(container, scrollPage)
 		titleIn(f, text, 90)
 		descIn(f, opt.Desc, 24)
 		local lab = Core.mk("TextLabel", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -86, 0, 3),
-			Size = UDim2.new(0, 40, 0, 22), BackgroundTransparency = 1, TextColor3 = T.Text,
-			Font = Enum.Font.BuilderSansBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 16,
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -60, 0, 3),
+			Size = UDim2.new(0, 48, 0, 22), BackgroundTransparency = 1, TextColor3 = T.Text,
+			Font = Enum.Font.BuilderSansBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 16,
 		}, f)
 		local track = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -12),
@@ -365,15 +365,15 @@ local function makeApi(container, scrollPage)
 		Core.stroke(knob, 0.6)
 		local function stepBtn(txt, off)
 			local b = Core.mk("TextButton", {
-				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, off, 0, 3), Size = UDim2.new(0, 24, 0, 20),
+				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, off, 0, 4), Size = UDim2.new(0, 20, 0, 18),
 				BackgroundColor3 = T.PanelDark, Text = txt, TextColor3 = T.TextOnDark,
 				Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 17,
 			}, f)
 			Core.corner(b, 6)
 			return b
 		end
-		local minus = stepBtn("-", -52)
-		local plus = stepBtn("+", -24)
+		local minus = stepBtn("-", -34)
+		local plus = stepBtn("+", -10)
 		local dec = opt.Decimals or 0
 		local function render()
 			local p = (value - minV) / math.max(0.000001, maxV - minV)
@@ -441,7 +441,7 @@ local function makeApi(container, scrollPage)
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
 			Size = UDim2.new(0, 170, 0, 32), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
 			Text = tostring(S.Store.Get(opt.Flag, opt.Default or "")), PlaceholderText = opt.Placeholder or "",
-			TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 16,
+			TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 14, ClearTextOnFocus = false, ZIndex = 16,
 		}, f)
 		Core.corner(box, 7)
 		Core.stroke(box, 0.8)
