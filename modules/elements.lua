@@ -62,10 +62,10 @@ local function makeApi(container, scrollPage)
 		}, f)
 	end
 
-	local function descIn(f, text, y)
+	local function descIn(f, text, y, right)
 		if not text then return end
 		Core.mk("TextLabel", {
-			Size = UDim2.new(1, -20, 0, 16), Position = UDim2.new(0, 10, 0, y),
+			Size = UDim2.new(1, -(right or 20), 0, 16), Position = UDim2.new(0, 10, 0, y),
 			BackgroundTransparency = 1, Text = text, TextColor3 = T.Sub,
 			Font = Enum.Font.BuilderSans, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
 		}, f)
@@ -81,7 +81,7 @@ local function makeApi(container, scrollPage)
 	end
 
 	local function extraH(opt)
-		return (opt and opt.Desc) and 18 or 0
+		return (opt and opt.Desc) and 16 or 0
 	end
 
 	local function depend(f, opt)
@@ -293,11 +293,11 @@ local function makeApi(container, scrollPage)
 	function api.Toggle(text, opt)
 		opt = norm(opt or {})
 		local state = S.Store.Get(opt.Flag, opt.Default and true or false)
-		local f = card(text, 48 + extraH(opt))
+		local f = card(text, 44 + extraH(opt))
 		titleIn(f, text, 70)
-		descIn(f, opt.Desc, 26)
+		descIn(f, opt.Desc, 24, 64)
 		local sw = Core.mk("TextButton", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 11),
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10),
 			Size = UDim2.new(0, 44, 0, 24), Text = "", AutoButtonColor = false, ZIndex = 16,
 		}, f)
 		Core.corner(sw, 12)
@@ -342,7 +342,7 @@ local function makeApi(container, scrollPage)
 		local minV, maxV = opt.Min or 0, opt.Max or 100
 		local step = opt.Step or (opt.Decimals and opt.Decimals > 0 and (10 ^ -opt.Decimals) or 1)
 		local value = math.clamp(S.Store.Get(opt.Flag, opt.Default or minV), minV, maxV)
-		local f = card(text, 60 + extraH(opt))
+		local f = card(text, 56 + extraH(opt))
 		titleIn(f, text, 90)
 		descIn(f, opt.Desc, 24)
 		local lab = Core.mk("TextLabel", {
@@ -434,7 +434,7 @@ local function makeApi(container, scrollPage)
 
 	function api.Textbox(text, opt)
 		opt = norm(opt or {})
-		local f = card(text, 48 + extraH(opt))
+		local f = card(text, 44 + extraH(opt))
 		titleIn(f, text, 190)
 		descIn(f, opt.Desc, 26)
 		local box = Core.mk("TextBox", {
@@ -472,7 +472,7 @@ local function makeApi(container, scrollPage)
 	function api.Progress(text, opt)
 		opt = norm(opt or {})
 		local value = math.clamp(opt.Default or 0, 0, 100)
-		local f = card(text, 52 + extraH(opt))
+		local f = card(text, 48 + extraH(opt))
 		descIn(f, opt.Desc, 24)
 		titleIn(f, text, 60)
 		local lab = Core.mk("TextLabel", {
