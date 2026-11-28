@@ -29,6 +29,7 @@ Tab:Button("通知", function() OSAGE:Notify("テスト") end)
 - Keybind は `Mode` で「実行」「切替」「長押し」の3方式。タッチでは方式ごとにタップ操作へ置き換わる
 - テーマは `OSAGE:SetTheme("ダーク")` で生成済みのUIごと即切替（モノクロ / ダーク / ライト）
 - 設定プロファイルは `OSAGE:SetProfile("名前")` でファイルごと切替、全ての部品が即再描画される
+- 独自部品は `OSAGE:RegisterElement("名前", function(ctx, text, opt) ... end)` で追加できる（タブ作成前に登録。ctx.card / ctx.titleIn など標準の組み立て道具が使える）
 - `CreateWindow` の `ToggleKey` にキー名を渡すと、そのキーで窓を開閉できる（PC用、モバイルは浮動ボタン）
 - 窓は右下のつまみでリサイズできる。タブが多い場合はタブ欄がスクロールする
 - 窓は `Window:Toggle()` / `Window:Select("タブ名")` / `Window:Destroy()` でも操作できる。背景は `Window:SetBackground("通常" / "薄く" / "オフ")`
