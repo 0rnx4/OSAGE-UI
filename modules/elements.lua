@@ -181,6 +181,20 @@ local function makeApi(container, scrollPage)
 		}, f)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, content)
 		Core.mk("UIPadding", { PaddingBottom = UDim.new(0, 6) }, content)
+		local chev = Core.mk("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 2), Size = UDim2.new(0, 26, 0, 26),
+			BackgroundTransparency = 1, Text = "▼", TextColor3 = T.Sub,
+			Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 16,
+		}, f)
+		local hbtn = Core.mk("TextButton", {
+			Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Text = "", ZIndex = 17,
+		}, f)
+		local collapsed = false
+		hbtn.Activated:Connect(function()
+			collapsed = not collapsed
+			content.Visible = not collapsed
+			chev.Text = collapsed and "▶" or "▼"
+		end)
 		return makeApi(content, scrollPage)
 	end
 
@@ -420,9 +434,17 @@ local function makeApi(container, scrollPage)
 		local withSearch = #options > 6
 		local rows = #options + (withSearch and 1 or 0)
 		local render
-		local close = dropToggle(f, btn, list, rows, baseH, function(open) render(open) end)
+		local buildOpts = nil
+		local close = dropToggle(f, btn, list, rows, baseH, function(open)
+			if open and buildOpts then buildOpts() end
+			render(open)
+		end)
 		render = function(open) btn.Text = tostring(value) .. (open and "  ▲" or "  ▼") end
 		local btns = {}
+		local builtOpts = false
+		buildOpts = function()
+			if builtOpts then return end
+			builtOpts = true
 		for i, name in ipairs(options) do
 			local ob = Core.mk("TextButton", {
 				Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
@@ -436,6 +458,7 @@ local function makeApi(container, scrollPage)
 				S.Store.Set(opt.Flag, value)
 				if opt.Callback then pcall(opt.Callback, value) end
 			end)
+		end
 		end
 		if withSearch then
 			local sb = Core.mk("TextBox", {
@@ -482,12 +505,21 @@ local function makeApi(container, scrollPage)
 			return out
 		end
 		local render
-		local close = dropToggle(f, btn, list, #options, baseH, function(open) render(open) end)
+		local buildMRef = nil
+		local close = dropToggle(f, btn, list, #options, baseH, function(open)
+			if open and buildMRef then buildMRef() end
+			render(open)
+		end)
 		render = function(open)
 			local n = #selectedList()
 			btn.Text = (n == 0 and "未選択" or (n .. "個選択")) .. (open and "  ▲" or "  ▼")
 		end
 		local painters = {}
+		local builtM = false
+		local buildM
+		buildM = function()
+			if builtM then return end
+			builtM = true
 		for _, name in ipairs(options) do
 			local ob = Core.mk("TextButton", {
 				Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
@@ -506,6 +538,8 @@ local function makeApi(container, scrollPage)
 				if opt.Callback then pcall(opt.Callback, out) end
 			end)
 		end
+		end
+		buildMRef = buildM
 		render(false)
 		if opt.Flag then
 			table.insert(S.Refreshers, function()
@@ -708,12 +742,12 @@ local function makeApi(container, scrollPage)
 		Core.corner(swatch, 7)
 		Core.stroke(swatch, 0.5)
 		local panel = Core.mk("Frame", {
-			Position = UDim2.new(0, 8, 0, baseH), Size = UDim2.new(1, -16, 0, 214),
+			Position = UDim2.new(0, 8, 0, baseH), Size = UDim2.new(1, -16, 0, 250),
 			BackgroundTransparency = 1, Visible = false, ZIndex = 16,
 		}, f)
 		local alpha = 1
 		if type(saved) == "table" and saved[4] then alpha = math.clamp(saved[4] / 255, 0, 1) end
-		local channels = { { "赤", "R" }, { "緑", "G" }, { "青", "B" }, { "透明", "A" } }
+		local channels = { { "色相", "H" }, { "赤", "R" }, { "緑", "G" }, { "青", "B" }, { "透明", "A" } }
 		local fills = {}
 		local hexBox = nil
 		local hexEditing = false
@@ -724,7 +758,8 @@ local function makeApi(container, scrollPage)
 		local function paint()
 			swatch.BackgroundColor3 = col
 			swatch.BackgroundTransparency = 1 - alpha
-			local vals = { col.R, col.G, col.B, alpha }
+			local hueNow = col:ToHSV()
+			local vals = { hueNow, col.R, col.G, col.B, alpha }
 			for i, fl in ipairs(fills) do
 				fl.Size = UDim2.new(vals[i], 0, 1, 0)
 			end
@@ -743,6 +778,19 @@ local function makeApi(container, scrollPage)
 				BackgroundColor3 = T.Track, Active = true, ZIndex = 16,
 			}, panel)
 			Core.corner(track, 6)
+			if i == 1 then
+				Core.mk("UIGradient", {
+					Color = ColorSequence.new({
+						ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
+						ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 255, 0)),
+						ColorSequenceKeypoint.new(0.33, Color3.fromRGB(0, 255, 0)),
+						ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 255, 255)),
+						ColorSequenceKeypoint.new(0.67, Color3.fromRGB(0, 0, 255)),
+						ColorSequenceKeypoint.new(0.83, Color3.fromRGB(255, 0, 255)),
+						ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 0, 0)),
+					}),
+				}, track)
+			end
 			local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
 			Core.corner(fill, 6)
 			fills[i] = fill
@@ -751,11 +799,14 @@ local function makeApi(container, scrollPage)
 					scrollPage.ScrollingEnabled = false
 					S.Input.Start(input, function(inp)
 						local p = math.clamp((inp.Position.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
-						if i == 4 then
+						if i == 5 then
 							alpha = p
+						elseif i == 1 then
+							local _, sv, vv = col:ToHSV()
+							col = Color3.fromHSV(p, sv, vv)
 						else
 							local r, g, b = col.R, col.G, col.B
-							if i == 1 then r = p elseif i == 2 then g = p else b = p end
+							if i == 2 then r = p elseif i == 3 then g = p else b = p end
 							col = Color3.new(r, g, b)
 						end
 						paint()
@@ -772,7 +823,7 @@ local function makeApi(container, scrollPage)
 		}
 		for i, pc in ipairs(presets) do
 			local pb = Core.mk("TextButton", {
-				Position = UDim2.new(0, (i - 1) * 34 + 2, 0, 146), Size = UDim2.new(0, 28, 0, 28),
+				Position = UDim2.new(0, (i - 1) * 34 + 2, 0, 182), Size = UDim2.new(0, 28, 0, 28),
 				BackgroundColor3 = pc, Text = "", ZIndex = 16,
 			}, panel)
 			Core.corner(pb, 6)
@@ -784,7 +835,7 @@ local function makeApi(container, scrollPage)
 			end)
 		end
 		hexBox = Core.mk("TextBox", {
-			Position = UDim2.new(0, 2, 0, 182), Size = UDim2.new(0, 110, 0, 28),
+			Position = UDim2.new(0, 2, 0, 218), Size = UDim2.new(0, 110, 0, 28),
 			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05, Text = "",
 			TextColor3 = T.Text, Font = Enum.Font.Code, TextSize = 13, ClearTextOnFocus = false, ZIndex = 16,
 		}, panel)
@@ -809,7 +860,7 @@ local function makeApi(container, scrollPage)
 		swatch.Activated:Connect(function()
 			open = not open
 			panel.Visible = open
-			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and 218 or 0))
+			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and 254 or 0))
 		end)
 		paint()
 		if opt.Flag then
