@@ -674,7 +674,7 @@ function Notify.Push(text, dur)
 		Text = tostring(text), TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSans, TextSize = 13,
 		AutoButtonColor = true, ZIndex = 61, LayoutOrder = math.floor(os.clock() * 1000),
 	}, Notify.Holder)
-	Core.corner(b, 8)
+	Core.corner(b, 10)
 	local gone = false
 	local function dismiss()
 		if gone then return end
@@ -734,8 +734,8 @@ local function makeApi(container, scrollPage)
 			Size = UDim2.new(1, 0, 0, rowH(baseH)), BackgroundColor3 = T.Panel,
 			BackgroundTransparency = 0.28, ZIndex = 15, LayoutOrder = #Elements.All + 1,
 		}, container)
-		Core.corner(f, 9)
-		Core.stroke(f, 0.8)
+		Core.corner(f, 10)
+		Core.stroke(f, 0.7)
 		f:SetAttribute("SearchName", name)
 		f:SetAttribute("BaseH", baseH)
 		trackAll(f)
@@ -994,14 +994,10 @@ local function makeApi(container, scrollPage)
 			BackgroundColor3 = T.Panel, ZIndex = 17,
 		}, sw)
 		Core.corner(knob, 11)
-		local mark = Core.mk("TextLabel", {
-			Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "",
-			TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 18,
-		}, knob)
+		Core.stroke(knob, 0.75)
 		local function render()
 			sw.BackgroundColor3 = state and T.PanelDark or T.Off
 			knob.Position = state and UDim2.new(1, -24, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
-			mark.Text = state and "✓" or ""
 		end
 		sw.Activated:Connect(function()
 			state = not state
@@ -1049,6 +1045,12 @@ local function makeApi(container, scrollPage)
 		Core.corner(track, 6)
 		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
 		Core.corner(fill, 6)
+		local knob = Core.mk("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 14, 0, 14),
+			BackgroundColor3 = T.Panel, ZIndex = 18,
+		}, track)
+		Core.corner(knob, 7)
+		Core.stroke(knob, 0.6)
 		local function stepBtn(txt, off)
 			local b = Core.mk("TextButton", {
 				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, off, 0, 3), Size = UDim2.new(0, 24, 0, 20),
@@ -1064,6 +1066,7 @@ local function makeApi(container, scrollPage)
 		local function render()
 			local p = (value - minV) / math.max(0.000001, maxV - minV)
 			fill.Size = UDim2.new(p, 0, 1, 0)
+			knob.Position = UDim2.new(p, 0, 0.5, 0)
 			if dec > 0 then
 				lab.Text = string.format("%." .. dec .. "f", value) .. (opt.Suffix or "")
 			else
@@ -1775,8 +1778,8 @@ function Window.Create(opts)
 	local cam = workspace.CurrentCamera
 	local vp = cam and cam.ViewportSize or Vector2.new(1024, 768)
 	local compact, _ = S.Input.Get()
-	local winW = compact and (vp.X - 16) or math.min(480, vp.X - 24)
-	local winH = compact and (vp.Y - 200) or math.min(350, vp.Y - 90)
+	local winW = compact and (vp.X - 16) or math.min(440, vp.X - 24)
+	local winH = compact and (vp.Y - 230) or math.min(320, vp.Y - 90)
 	winW = math.max(320, winW)
 	winH = math.max(300, winH)
 
@@ -1803,6 +1806,10 @@ function Window.Create(opts)
 	local header = Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ZIndex = 13,
 	}, win)
+	Core.mk("Frame", {
+		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
+		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
+	}, header)
 	local titleLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, 14, 0, 2), Size = UDim2.new(0, 180, 0, 22), BackgroundTransparency = 1,
 		Text = cfg.Title, TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 16,
@@ -1840,9 +1847,13 @@ function Window.Create(opts)
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 13, Visible = false,
 	}, win)
 	local sidebar = Core.mk("Frame", {
-		Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(0, 128, 1, -46),
+		Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(0, 120, 1, -46),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 13,
 	}, win)
+	Core.mk("Frame", {
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 1, 1, 0),
+		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
+	}, sidebar)
 	Core.mk("TextLabel", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -8),
 		Size = UDim2.new(1, -20, 0, 20), BackgroundTransparency = 1, Text = cfg.Footer,
@@ -1942,8 +1953,8 @@ function Window.Create(opts)
 			tabHolder.Size = UDim2.new(1, -16, 1, -44)
 			tabLayout.FillDirection = Enum.FillDirection.Vertical
 			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
-			pageHolder.Position = UDim2.new(0, 128, 0, 46)
-			pageHolder.Size = UDim2.new(1, -128, 1, -46)
+			pageHolder.Position = UDim2.new(0, 120, 0, 46)
+			pageHolder.Size = UDim2.new(1, -120, 1, -46)
 		end
 		for _, t in ipairs(tabs) do
 			if isCompact then
@@ -2173,6 +2184,7 @@ function Window.Create(opts)
 	local savedScale = S.Store.Get("__osage_scale", nil)
 	if savedScale then winScale.Scale = math.clamp(savedScale, 0.5, 2) end
 	if opts.Scale then winScale.Scale = math.clamp(opts.Scale, 0.5, 2) end
+	if not savedScale and not opts.Scale then winScale.Scale = 0.9 end
 
 	local offRelayout = S.Input.OnChange(function() relayout() end)
 	gui.Destroying:Connect(function()
