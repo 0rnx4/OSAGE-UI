@@ -22,17 +22,67 @@ function Core.stroke(parent, a)
 	return Core.mk("UIStroke", { Color = S.Theme.Line, Transparency = a or 0.6, Thickness = 1 }, parent)
 end
 
+local b64rev = {}
+do
+	local chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+	for i = 1, #chars do b64rev[chars:sub(i, i)] = i - 1 end
+end
+
+local function b64decode(data)
+	data = data:gsub("%s", ""):gsub("=", "")
+	local out = {}
+	for i = 1, #data, 4 do
+		local a = b64rev[data:sub(i, i)] or 0
+		local b = b64rev[data:sub(i + 1, i + 1)] or 0
+		local cs = data:sub(i + 2, i + 2)
+		local ds = data:sub(i + 3, i + 3)
+		local c = b64rev[cs] or 0
+		local d = b64rev[ds] or 0
+		local n = a * 262144 + b * 4096 + c * 64 + d
+		out[#out + 1] = string.char(math.floor(n / 65536) % 256)
+		if cs ~= "" then out[#out + 1] = string.char(math.floor(n / 256) % 256) end
+		if ds ~= "" then out[#out + 1] = string.char(n % 256) end
+	end
+	return table.concat(out)
+end
+Core.B64Decode = b64decode
+
+local function tryGetters(name)
+	for _, getter in ipairs({ getcustomasset, getsynasset, getasset }) do
+		if getter then
+			local ok, res = pcall(getter, name)
+			if ok and type(res) == "string" and res ~= "" then
+				return res
+			end
+		end
+	end
+	return nil
+end
+
 function Core.bgSourceFor(assetId, file)
 	if assetId and assetId ~= "" then
 		return "rbxassetid://" .. assetId
 	end
-	local target = file or S.Settings.BackgroundFile
-	for _, getter in ipairs({ getcustomasset, getsynasset, getasset }) do
-		if getter then
-			local ok, res = pcall(getter, target)
-			if ok and type(res) == "string" and res ~= "" then
-				return res
+	if S.Asset and S.Asset.B64 and writefile then
+		local name = S.Asset.Name or "ui_bg.jpg"
+		local need = true
+		if isfile and readfile then
+			local okF, exists = pcall(isfile, name)
+			if okF and exists then
+				local okR, cur = pcall(readfile, name)
+				if okR and type(cur) == "string" and #cur == (S.Asset.Size or -1) then need = false end
 			end
+		end
+		if need then pcall(writefile, name, b64decode(S.Asset.B64)) end
+		local embedded = tryGetters(name)
+		if embedded then return embedded end
+	end
+	local seen = {}
+	for _, name in ipairs({ file or S.Settings.BackgroundFile, "ui_bg.jpg", "ui_bg.png", "ui_bg.jpeg" }) do
+		if name and not seen[name] then
+			seen[name] = true
+			local got = tryGetters(name)
+			if got then return got end
 		end
 	end
 	return ""
