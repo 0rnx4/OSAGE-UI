@@ -183,8 +183,9 @@ function Window.Create(opts)
 		local camNow = workspace.CurrentCamera
 		if camNow then vp = camNow.ViewportSize end
 		local cs = win.Size
-		local nw = (vp.X > 120) and math.min(cs.X.Offset, vp.X - 8) or cs.X.Offset
-		local nh = (vp.Y > 120) and math.min(cs.Y.Offset, vp.Y - 8) or cs.Y.Offset
+		local sc = math.max(0.5, winScale.Scale)
+		local nw = (vp.X > 120) and math.min(cs.X.Offset, (vp.X - 8) / sc) or cs.X.Offset
+		local nh = (vp.Y > 120) and math.min(cs.Y.Offset, (vp.Y - 8) / sc) or cs.Y.Offset
 		if nw ~= cs.X.Offset or nh ~= cs.Y.Offset then win.Size = UDim2.new(0, nw, 0, nh) end
 		local isCompact = S.Input.Compact
 		if isCompact then
@@ -434,6 +435,7 @@ function Window.Create(opts)
 		local v = (a == lib) and b or a
 		winScale.Scale = math.clamp(v, 0.5, 2)
 		S.Store.Set("__osage_scale", winScale.Scale)
+		relayout()
 	end
 	local savedScale = S.Store.Get("__osage_scale", nil)
 	if savedScale then winScale.Scale = math.clamp(savedScale, 0.5, 2) end
