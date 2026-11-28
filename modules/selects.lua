@@ -57,10 +57,13 @@ S.ElementsParts.Selects = function(ctx)
 		if opt.Multi then return P.MultiDropdown(text, opt) end
 		local options = opt.Options or {}
 		local value = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
+		if type(value) ~= "string" and type(value) ~= "number" then
+			value = (type(opt.Default) == "string" or type(opt.Default) == "number") and opt.Default or (options[1] or "")
+		end
 		local baseH = 44 + extraH(opt)
 		local f, btn, list = dropShell(text, opt, baseH)
 		descIn(f, opt.Desc, 24, 150)
-		local withSearch = #options > 6
+		local withSearch = false
 		local rowsCell = { n = #options + (withSearch and 1 or 0) }
 		local render
 		local buildOpts = nil
@@ -89,20 +92,32 @@ S.ElementsParts.Selects = function(ctx)
 			end)
 		end
 		end
-		if withSearch then
-			local sb = Core.mk("TextBox", {
-				Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
-				Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
-				Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 17, LayoutOrder = 0,
-			}, list)
-			Core.corner(sb, 6)
-			sb:GetPropertyChangedSignal("Text"):Connect(function()
-				local q = string.lower(sb.Text or "")
-				for i, ob in ipairs(btns) do
-					ob.Visible = (q == "") or (string.find(string.lower(options[i]), q, 1, true) ~= nil)
+		local sb
+		local function syncSearch()
+			local want = #options > 6
+			if want ~= withSearch then
+				withSearch = want
+				if want then
+					sb = Core.mk("TextBox", {
+						Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
+						Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
+						Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 17, LayoutOrder = 0,
+					}, list)
+					Core.corner(sb, 6)
+					sb:GetPropertyChangedSignal("Text"):Connect(function()
+						local q = string.lower(sb.Text or "")
+						for i, ob in ipairs(btns) do
+							ob.Visible = (q == "") or (string.find(string.lower(options[i]), q, 1, true) ~= nil)
+						end
+					end)
+				elseif sb then
+					sb:Destroy()
+					sb = nil
 				end
-			end)
+			end
+			rowsCell.n = #options + (withSearch and 1 or 0)
 		end
+		syncSearch()
 		render(false)
 		if opt.Flag then
 			regRef(f, function()
@@ -122,10 +137,10 @@ S.ElementsParts.Selects = function(ctx)
 		end
 		function obj.SetOptions(newOpts)
 			options = newOpts or {}
-			rowsCell.n = #options + (withSearch and 1 or 0)
 			for _, ob in ipairs(btns) do ob:Destroy() end
 			btns = {}
 			builtOpts = false
+			syncSearch()
 			local found = false
 			for _, n in ipairs(options) do
 				if n == value then found = true break end
@@ -135,6 +150,11 @@ S.ElementsParts.Selects = function(ctx)
 				S.Store.Set(opt.Flag, value)
 			end
 			render(false)
+			if list.Visible then
+				buildOpts()
+				list.Size = UDim2.new(1, -16, 0, rowsCell.n * 34)
+				f.Size = UDim2.new(1, 0, 0, rowH(baseH) + rowsCell.n * 34 + 6)
+			end
 		end
 		return obj
 	end
@@ -143,11 +163,12 @@ S.ElementsParts.Selects = function(ctx)
 		opt = norm(opt or {})
 		local options = opt.Options or {}
 		local saved = S.Store.Get(opt.Flag, opt.Default or {})
+		if type(saved) ~= "table" then saved = {} end
 		local chosen = {}
 		for _, v in ipairs(saved) do chosen[v] = true end
-		local baseH = 48 + extraH(opt)
+		local baseH = 44 + extraH(opt)
 		local f, btn, list = dropShell(text, opt, baseH)
-		descIn(f, opt.Desc, 26)
+		descIn(f, opt.Desc, 24, 150)
 		local function selectedList()
 			local out = {}
 			for _, name in ipairs(options) do
@@ -198,6 +219,7 @@ S.ElementsParts.Selects = function(ctx)
 		if opt.Flag then
 			regRef(f, function()
 				local sv = S.Store.Get(opt.Flag, {})
+				if type(sv) ~= "table" then sv = {} end
 				for k in pairs(chosen) do chosen[k] = nil end
 				for _, v in ipairs(sv) do chosen[v] = true end
 				for _, paint in pairs(painters) do paint() end
@@ -230,6 +252,11 @@ S.ElementsParts.Selects = function(ctx)
 				if not valid[k] then chosen[k] = nil end
 			end
 			S.Store.Set(opt.Flag, selectedList())
+			if list.Visible then
+				buildM()
+				list.Size = UDim2.new(1, -16, 0, rowsCell.n * 34)
+				f.Size = UDim2.new(1, 0, 0, rowH(baseH) + rowsCell.n * 34 + 6)
+			end
 			render(false)
 		end
 		return obj
