@@ -237,7 +237,64 @@ function Window.Create(opts)
 				e.Visible = string.find(string.lower(e:GetAttribute("SearchName") or ""), q, 1, true) ~= nil
 			end
 		end
+		if q ~= "" then
+			for _, e in ipairs(S.Elements.All) do
+				if e.Visible then
+					local par = e.Parent
+					while par and par ~= pageHolder do
+						if par:IsA("Frame") and par:GetAttribute("SearchName") then
+							par.Visible = true
+						end
+						par = par.Parent
+					end
+				end
+			end
+		end
 	end)
+
+	function lib.Prompt(opts)
+		opts = opts or {}
+		local overlay = Core.mk("Frame", {
+			Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency = 0.45, ZIndex = 80,
+		}, gui)
+		local boxW = math.min(360, win.Size.X.Offset - 32)
+		local card = Core.mk("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.new(0, boxW, 0, 150), BackgroundColor3 = T.Panel, ZIndex = 81,
+		}, overlay)
+		Core.corner(card, 12)
+		Core.mk("TextLabel", {
+			Position = UDim2.new(0, 14, 0, 10), Size = UDim2.new(1, -28, 0, 24), BackgroundTransparency = 1,
+			Text = opts.Title or "確認", TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold,
+			TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 82,
+		}, card)
+		Core.mk("TextLabel", {
+			Position = UDim2.new(0, 14, 0, 38), Size = UDim2.new(1, -28, 0, 52), BackgroundTransparency = 1,
+			Text = opts.Text or "", TextColor3 = T.Sub, Font = Enum.Font.BuilderSans,
+			TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 82,
+		}, card)
+		local holder = Core.mk("Frame", {
+			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -12),
+			Size = UDim2.new(1, -28, 0, 36), BackgroundTransparency = 1, ZIndex = 82,
+		}, card)
+		Core.mk("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right }, holder)
+		local function close() overlay:Destroy() end
+		for i, b in ipairs(opts.Buttons or { { Text = "閉じる" } }) do
+			local btn = Core.mk("TextButton", {
+				Size = UDim2.new(0, 96, 0, 36), BackgroundColor3 = T.PanelDark, Text = b.Text,
+				TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 13,
+				LayoutOrder = i, ZIndex = 83,
+			}, holder)
+			Core.corner(btn, 8)
+			btn.Activated:Connect(function()
+				close()
+				if b.Callback then pcall(b.Callback) end
+			end)
+		end
+		return close
+	end
 
 	local grip = Core.mk("Frame", {
 		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -4),
