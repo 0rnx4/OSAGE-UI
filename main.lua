@@ -1,16 +1,16 @@
-local PIN = "d52279f0d4a345f6c3d21a7e21614df73ab96318"
+local PIN = "2b7848bd22b200b335d6ea9a9c8fa0858d9b9372"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
-	{ name = "theme", size = 3310, hash = 2491397581 },
-	{ name = "core", size = 4133, hash = 1709661029 },
+	{ name = "theme", size = 3626, hash = 1861624869 },
+	{ name = "core", size = 4788, hash = 3521922519 },
 	{ name = "asset", size = 44711, hash = 3838599225 },
-	{ name = "input", size = 2368, hash = 2557736857 },
-	{ name = "storage", size = 2762, hash = 3884345595 },
-	{ name = "elements", size = 18024, hash = 4139031765 },
-	{ name = "selects", size = 8672, hash = 3791433030 },
-	{ name = "pickers", size = 9983, hash = 1150670804 },
-	{ name = "window", size = 19506, hash = 1297044821 },
-	{ name = "main", size = 1228, hash = 2798656355 },
+	{ name = "input", size = 2523, hash = 2946743804 },
+	{ name = "storage", size = 3395, hash = 3426967628 },
+	{ name = "elements", size = 19985, hash = 3757291012 },
+	{ name = "selects", size = 7961, hash = 3734147629 },
+	{ name = "pickers", size = 11425, hash = 1629213206 },
+	{ name = "window", size = 21793, hash = 258150985 },
+	{ name = "main", size = 1316, hash = 597511599 },
 }
 
 local function fnv(s)
