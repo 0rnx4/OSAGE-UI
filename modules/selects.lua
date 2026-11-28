@@ -82,6 +82,8 @@ S.ElementsParts.Selects = function(ctx)
 				Text = name, TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17, LayoutOrder = i + 1,
 			}, list)
 			Core.corner(ob, 6)
+			ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.6 end)
+			ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 0.05 end)
 			btns[i] = ob
 			ob.Activated:Connect(function()
 				value = name
@@ -199,6 +201,8 @@ S.ElementsParts.Selects = function(ctx)
 				TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17,
 			}, list)
 			Core.corner(ob, 6)
+			ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.6 end)
+			ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 0.05 end)
 			local function paint() ob.Text = (chosen[name] and "✓ " or "　") .. name end
 			painters[name] = paint
 			obs[name] = ob
