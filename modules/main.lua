@@ -4,7 +4,6 @@ S.Store.LoadRemembered()
 
 local Lib = {}
 Lib.Version = "1.2"
-S.Lib = Lib
 
 function Lib.CreateWindow(a, b)
 	local opts = (a == Lib) and b or a
