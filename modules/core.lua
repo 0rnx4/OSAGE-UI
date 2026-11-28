@@ -123,3 +123,11 @@ function Core.destroyStale(name)
 		end
 	end
 end
+
+function S.Delay(t, fn, ...)
+	if task and task.delay then
+		task.delay(t, fn, ...)
+		return true
+	end
+	return false
+end
