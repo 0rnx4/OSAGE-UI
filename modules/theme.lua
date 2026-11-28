@@ -1,6 +1,7 @@
-local S = _G.__OSAGE
-if not S then S = {} _G.__OSAGE = S end
-if getgenv then getgenv().__OSAGE = S end
+local S = select(1, ...) or _G.__OSAGE
+if not S then S = {} end
+pcall(function() _G.__OSAGE = S end)
+if getgenv then pcall(function() getgenv().__OSAGE = S end) end
 
 S.Theme = {
 	Bg = Color3.fromRGB(154, 154, 154),
