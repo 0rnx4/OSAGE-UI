@@ -229,6 +229,34 @@ function S.Delay(t, fn, ...)
 	return false
 end
 
+function S.Tween(obj, props, dur)
+	if S._tweenOk == nil then
+		S._tweenOk = false
+		pcall(function()
+			local ts = game:GetService("TweenService")
+			if ts and ts.Create and TweenInfo and TweenInfo.new then
+				S._tweenSvc = ts
+				S._tweenOk = true
+			end
+		end)
+	end
+	local done = false
+	if S._tweenOk then
+		pcall(function()
+			local tw = S._tweenSvc:Create(obj, TweenInfo.new(dur or 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
+			if tw and tw.Play then
+				tw:Play()
+				done = true
+			end
+		end)
+	end
+	if not done then
+		for k, v in pairs(props) do
+			pcall(function() obj[k] = v end)
+		end
+	end
+end
+
 local S = select(1, ...) or _G.__OSAGE
 
 S.Asset = {
@@ -704,6 +732,8 @@ function Notify.Push(text, dur)
 		AutoButtonColor = true, ZIndex = 61, LayoutOrder = math.floor(os.clock() * 1000),
 	}, Notify.Holder)
 	Core.corner(b, 10)
+	Core.stroke(b, 0.85)
+	Core.corner(b, 10)
 	local gone = false
 	local function dismiss()
 		if gone then return end
@@ -760,7 +790,7 @@ local function makeApi(container, scrollPage)
 	local function card(name, baseH)
 		local f = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 0, rowH(baseH)), BackgroundColor3 = T.Panel,
-			BackgroundTransparency = 0.28, ZIndex = 15, LayoutOrder = #Elements.All + 1,
+			BackgroundTransparency = 0.1, ZIndex = 15, LayoutOrder = #Elements.All + 1,
 		}, container)
 		Core.corner(f, 10)
 		f:SetAttribute("SearchName", name)
@@ -950,6 +980,12 @@ local function makeApi(container, scrollPage)
 			Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Text = text,
 			TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 14, ZIndex = 16,
 		}, f)
+		b.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				f.BackgroundTransparency = 0.05
+			end
+		end)
+		b.InputEnded:Connect(function() f.BackgroundTransparency = 0.1 end)
 		if opt then
 			descIn(f, opt.Desc, 26)
 			depend(f, opt)
@@ -1021,8 +1057,8 @@ local function makeApi(container, scrollPage)
 		}, sw)
 		Core.corner(knob, 10)
 		local function render()
-			sw.BackgroundColor3 = state and T.PanelDark or T.Off
-			knob.Position = state and UDim2.new(1, -22, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
+			S.Tween(sw, { BackgroundColor3 = state and T.PanelDark or T.Off }, 0.12)
+			S.Tween(knob, { Position = state and UDim2.new(1, -22, 0.5, 0) or UDim2.new(0, 2, 0.5, 0) }, 0.12)
 		end
 		sw.Activated:Connect(function()
 			state = not state
@@ -1075,6 +1111,7 @@ local function makeApi(container, scrollPage)
 			BackgroundColor3 = T.Panel, ZIndex = 18,
 		}, track)
 		Core.corner(knob, 7)
+		Core.stroke(knob, 0.45)
 		local function stepBtn(txt, off)
 			local b = Core.mk("TextButton", {
 				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, off, 0, 4), Size = UDim2.new(0, 20, 0, 18),
@@ -1336,6 +1373,8 @@ S.ElementsParts.Selects = function(ctx)
 				Text = name, TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17, LayoutOrder = i + 1,
 			}, list)
 			Core.corner(ob, 6)
+			ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.6 end)
+			ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 0.05 end)
 			btns[i] = ob
 			ob.Activated:Connect(function()
 				value = name
@@ -1453,6 +1492,8 @@ S.ElementsParts.Selects = function(ctx)
 				TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17,
 			}, list)
 			Core.corner(ob, 6)
+			ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.6 end)
+			ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 0.05 end)
 			local function paint() ob.Text = (chosen[name] and "✓ " or "　") .. name end
 			painters[name] = paint
 			obs[name] = ob
@@ -1850,7 +1891,21 @@ function Window.Create(opts)
 		Size = UDim2.new(0, winW, 0, winH), BackgroundColor3 = T.Bg, ClipsDescendants = true, ZIndex = 10,
 	}, gui)
 	Core.corner(win, 18)
-	Core.stroke(win, 0.4)
+	Core.stroke(win, 0.5)
+	local shadow = Core.mk("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 5),
+		Size = UDim2.new(0, winW + 14, 0, winH + 14), BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+		BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 9,
+	}, gui)
+	Core.corner(shadow, 24)
+	local function syncShadow()
+		shadow.Position = UDim2.new(win.Position.X.Scale, win.Position.X.Offset, win.Position.Y.Scale, win.Position.Y.Offset + 5)
+		shadow.Size = UDim2.new(0, win.Size.X.Offset + 14, 0, win.Size.Y.Offset + 14)
+		shadow.Visible = win.Visible
+	end
+	win:GetPropertyChangedSignal("Position"):Connect(syncShadow)
+	win:GetPropertyChangedSignal("Size"):Connect(syncShadow)
+	win:GetPropertyChangedSignal("Visible"):Connect(syncShadow)
 	local winScale = Core.mk("UIScale", { Scale = 1 }, win)
 
 	local bgImg = Core.mk("ImageLabel", {
@@ -1863,6 +1918,14 @@ function Window.Create(opts)
 		BackgroundTransparency = 0.85, ZIndex = 12,
 	}, win)
 	Core.corner(veil, 18)
+	Core.mk("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.45),
+			NumberSequenceKeypoint.new(0.45, 0.8),
+			NumberSequenceKeypoint.new(1, 0.95),
+		}),
+	}, veil)
 	Window.Bg = { Img = bgImg, Veil = veil }
 
 	local header = Core.mk("Frame", {
@@ -1959,6 +2022,11 @@ function Window.Create(opts)
 		if isOpen == open then return end
 		isOpen = open
 		win.Visible = open
+		if open then
+			local target = winScale.Scale
+			winScale.Scale = target * 0.94
+			S.Tween(winScale, { Scale = target }, 0.16)
+		end
 		floatBtn.Visible = not open
 		if open then
 			for _, fn in ipairs(S.Refreshers) do pcall(fn) end
@@ -2096,6 +2164,8 @@ function Window.Create(opts)
 		end
 		tab.Select = select
 		btn.Activated:Connect(select)
+		btn.MouseEnter:Connect(function() if not page.Visible then btn.BackgroundTransparency = 0.82 end end)
+		btn.MouseLeave:Connect(function() if not page.Visible then btn.BackgroundTransparency = 1 end end)
 		if idx == 1 then select() end
 		relayout()
 		return S.Elements.New(page)
