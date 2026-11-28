@@ -105,6 +105,13 @@ S.ElementsParts.Pickers = function(ctx)
 			offChange()
 		end)
 		render()
+		if opt.Flag then
+			regRef(f, function()
+				local sv = S.Store.Get(opt.Flag, opt.Default or "None")
+				if type(sv) == "string" then keyName = sv end
+				render()
+			end)
+		end
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
@@ -272,10 +279,13 @@ S.ElementsParts.Pickers = function(ctx)
 			regRef(f, function()
 				local sv = S.Store.Get(opt.Flag, nil)
 				if type(sv) == "table" and sv[1] then
-					col = Color3.fromRGB(sv[1], sv[2] or 0, sv[3] or 0)
-					if sv[4] then alpha = math.clamp(sv[4] / 255, 0, 1) end
-					paint()
+					col = Color3.fromRGB(math.clamp(sv[1], 0, 255), math.clamp(sv[2] or 0, 0, 255), math.clamp(sv[3] or 0, 0, 255))
+					alpha = sv[4] and math.clamp(sv[4] / 255, 0, 1) or 1
+				else
+					col = opt.Default or Color3.fromRGB(20, 20, 20)
+					alpha = 1
 				end
+				paint()
 			end)
 		end
 		depend(f, opt)
