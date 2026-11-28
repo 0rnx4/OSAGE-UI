@@ -514,7 +514,6 @@ function Window.Create(opts)
 	end)
 	relayout()
 
-	S.Notify.Init(gui)
 
 	lib._bg = Window.Bg
 	S.Windows = S.Windows or {}
