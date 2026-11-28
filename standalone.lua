@@ -143,7 +143,6 @@ local function b64decode(data)
 	end
 	return table.concat(out)
 end
-Core.B64Decode = b64decode
 
 local function tryGetters(name)
 	for _, getter in ipairs({ getcustomasset, getsynasset, getasset }) do
@@ -719,7 +718,6 @@ end
 local S = select(1, ...) or _G.__OSAGE
 local Core = S.Core
 local T = S.Theme
-local UIS = game:GetService("UserInputService")
 
 local Elements = { All = {} }
 S.Elements = Elements
@@ -1271,7 +1269,6 @@ S.ElementsParts.Selects = function(ctx)
 	local regRef = ctx.regRef
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
-	local scrollPage = ctx.scrollPage
 	local P = {}
 	local function dropShell(text, opt, baseH)
 		local f = card(text, baseH)
@@ -1942,8 +1939,6 @@ function Window.Create(opts)
 	Core.corner(floatBtn, 24)
 	Core.stroke(floatBtn, 0.35)
 
-	local alive = true
-	gui.Destroying:Connect(function() alive = false end)
 
 	local isOpen = true
 	local function setOpen(open)
@@ -2275,7 +2270,6 @@ function Window.Create(opts)
 	S.Notify.Init(gui)
 
 	lib._bg = Window.Bg
-	Window.Current = lib
 	S.Windows = S.Windows or {}
 	table.insert(S.Windows, lib)
 	return lib
@@ -2303,7 +2297,6 @@ S.Store.LoadRemembered()
 
 local Lib = {}
 Lib.Version = "1.2"
-S.Lib = Lib
 
 function Lib.CreateWindow(a, b)
 	local opts = (a == Lib) and b or a
