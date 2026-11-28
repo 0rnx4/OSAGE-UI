@@ -255,6 +255,11 @@ S.ElementsParts.Selects = function(ctx)
 			end
 			renderBtn()
 		end
+		if multi then
+			S.Safe(opt.Callback, selectedList())
+		else
+			S.Safe(opt.Callback, value)
+		end
 		return Core.dualize(obj)
 	end
 
