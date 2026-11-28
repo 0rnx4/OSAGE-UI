@@ -766,10 +766,10 @@ local function makeApi(container, scrollPage)
 		}, f)
 	end
 
-	local function descIn(f, text, y)
+	local function descIn(f, text, y, right)
 		if not text then return end
 		Core.mk("TextLabel", {
-			Size = UDim2.new(1, -20, 0, 16), Position = UDim2.new(0, 10, 0, y),
+			Size = UDim2.new(1, -(right or 20), 0, 16), Position = UDim2.new(0, 10, 0, y),
 			BackgroundTransparency = 1, Text = text, TextColor3 = T.Sub,
 			Font = Enum.Font.BuilderSans, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
 		}, f)
@@ -785,7 +785,7 @@ local function makeApi(container, scrollPage)
 	end
 
 	local function extraH(opt)
-		return (opt and opt.Desc) and 18 or 0
+		return (opt and opt.Desc) and 16 or 0
 	end
 
 	local function depend(f, opt)
@@ -997,11 +997,11 @@ local function makeApi(container, scrollPage)
 	function api.Toggle(text, opt)
 		opt = norm(opt or {})
 		local state = S.Store.Get(opt.Flag, opt.Default and true or false)
-		local f = card(text, 48 + extraH(opt))
+		local f = card(text, 44 + extraH(opt))
 		titleIn(f, text, 70)
-		descIn(f, opt.Desc, 26)
+		descIn(f, opt.Desc, 24, 64)
 		local sw = Core.mk("TextButton", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 11),
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10),
 			Size = UDim2.new(0, 44, 0, 24), Text = "", AutoButtonColor = false, ZIndex = 16,
 		}, f)
 		Core.corner(sw, 12)
@@ -1046,7 +1046,7 @@ local function makeApi(container, scrollPage)
 		local minV, maxV = opt.Min or 0, opt.Max or 100
 		local step = opt.Step or (opt.Decimals and opt.Decimals > 0 and (10 ^ -opt.Decimals) or 1)
 		local value = math.clamp(S.Store.Get(opt.Flag, opt.Default or minV), minV, maxV)
-		local f = card(text, 60 + extraH(opt))
+		local f = card(text, 56 + extraH(opt))
 		titleIn(f, text, 90)
 		descIn(f, opt.Desc, 24)
 		local lab = Core.mk("TextLabel", {
@@ -1138,7 +1138,7 @@ local function makeApi(container, scrollPage)
 
 	function api.Textbox(text, opt)
 		opt = norm(opt or {})
-		local f = card(text, 48 + extraH(opt))
+		local f = card(text, 44 + extraH(opt))
 		titleIn(f, text, 190)
 		descIn(f, opt.Desc, 26)
 		local box = Core.mk("TextBox", {
@@ -1176,7 +1176,7 @@ local function makeApi(container, scrollPage)
 	function api.Progress(text, opt)
 		opt = norm(opt or {})
 		local value = math.clamp(opt.Default or 0, 0, 100)
-		local f = card(text, 52 + extraH(opt))
+		local f = card(text, 48 + extraH(opt))
 		descIn(f, opt.Desc, 24)
 		titleIn(f, text, 60)
 		local lab = Core.mk("TextLabel", {
@@ -1258,7 +1258,7 @@ S.ElementsParts.Selects = function(ctx)
 		f.ClipsDescendants = true
 		titleIn(f, text, 170)
 		local btn = Core.mk("TextButton", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 10),
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8),
 			Size = UDim2.new(0, 132, 0, 28), BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
 			Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 16,
 		}, f)
@@ -1293,9 +1293,9 @@ S.ElementsParts.Selects = function(ctx)
 		if opt.Multi then return P.MultiDropdown(text, opt) end
 		local options = opt.Options or {}
 		local value = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
-		local baseH = 48 + extraH(opt)
+		local baseH = 44 + extraH(opt)
 		local f, btn, list = dropShell(text, opt, baseH)
-		descIn(f, opt.Desc, 26)
+		descIn(f, opt.Desc, 24, 150)
 		local withSearch = #options > 6
 		local rowsCell = { n = #options + (withSearch and 1 or 0) }
 		local render
@@ -1497,7 +1497,7 @@ S.ElementsParts.Pickers = function(ctx)
 	function P.Keybind(text, opt)
 		opt = norm(opt or {})
 		local mode = opt.Mode or "実行"
-		local f = card(text, 48 + extraH(opt))
+		local f = card(text, 44 + extraH(opt))
 		titleIn(f, text, 170)
 		descIn(f, opt.Desc, 26)
 		local btn = Core.mk("TextButton", {
@@ -1603,7 +1603,7 @@ S.ElementsParts.Pickers = function(ctx)
 		if type(saved) == "table" and saved[1] then
 			col = Color3.fromRGB(math.clamp(saved[1], 0, 255), math.clamp(saved[2] or 0, 0, 255), math.clamp(saved[3] or 0, 0, 255))
 		end
-		local baseH = 48 + extraH(opt)
+		local baseH = 44 + extraH(opt)
 		local f = card(text, baseH)
 		descIn(f, opt.Desc, 26)
 		f.ClipsDescendants = true
@@ -1800,7 +1800,7 @@ function Window.Create(opts)
 	winH = math.max(300, winH)
 
 	local win = Core.mk("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10),
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), ClipsDescendants = true,
 		Size = UDim2.new(0, winW, 0, winH), BackgroundColor3 = T.Bg, ClipsDescendants = true, ZIndex = 10,
 	}, gui)
 	Core.corner(win, 18)
@@ -1820,7 +1820,7 @@ function Window.Create(opts)
 	Window.Bg = { Img = bgImg, Veil = veil }
 
 	local header = Core.mk("Frame", {
-		Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ZIndex = 13,
+		Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ZIndex = 13,
 	}, win)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
@@ -1859,11 +1859,11 @@ function Window.Create(opts)
 	local closeBtn = headBtn("X", -8, Color3.fromRGB(170, 30, 30))
 
 	local strip = Core.mk("Frame", {
-		Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(1, 0, 0, 38),
+		Position = UDim2.new(0, 0, 0, 42), Size = UDim2.new(1, 0, 0, 38),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 13, Visible = false,
 	}, win)
 	local sidebar = Core.mk("Frame", {
-		Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(0, 120, 1, -46),
+		Position = UDim2.new(0, 0, 0, 42), Size = UDim2.new(0, 120, 1, -42),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 13,
 	}, win)
 	Core.mk("Frame", {
@@ -1886,7 +1886,7 @@ function Window.Create(opts)
 	local pageHolder = Core.mk("Frame", { BackgroundTransparency = 1, ZIndex = 13 }, win)
 
 	local floatBtn = Core.mk("ImageButton", {
-		Position = UDim2.new(0, 12, 0, 46), Size = UDim2.new(0, 48, 0, 48),
+		Position = UDim2.new(0, 12, 0, 12), Size = UDim2.new(0, 48, 0, 48),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.1,
 		Image = Core.bgSource(), ScaleType = Enum.ScaleType.Crop, Visible = false, ZIndex = 40,
 	}, gui)
@@ -1903,6 +1903,7 @@ function Window.Create(opts)
 		win.Visible = open
 		floatBtn.Visible = not open
 		if open then
+			for _, fn in ipairs(S.Refreshers) do pcall(fn) end
 			if opts.OnOpen then pcall(opts.OnOpen) end
 		else
 			if opts.OnClose then pcall(opts.OnClose) end
@@ -1959,8 +1960,8 @@ function Window.Create(opts)
 			tabHolder.Size = UDim2.new(1, -12, 1, -8)
 			tabLayout.FillDirection = Enum.FillDirection.Horizontal
 			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.X
-			pageHolder.Position = UDim2.new(0, 0, 0, 84)
-			pageHolder.Size = UDim2.new(1, 0, 1, -84)
+			pageHolder.Position = UDim2.new(0, 0, 0, 80)
+			pageHolder.Size = UDim2.new(1, 0, 1, -80)
 		else
 			sidebar.Visible = true
 			strip.Visible = false
@@ -1969,8 +1970,8 @@ function Window.Create(opts)
 			tabHolder.Size = UDim2.new(1, -16, 1, -44)
 			tabLayout.FillDirection = Enum.FillDirection.Vertical
 			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
-			pageHolder.Position = UDim2.new(0, 120, 0, 46)
-			pageHolder.Size = UDim2.new(1, -120, 1, -46)
+			pageHolder.Position = UDim2.new(0, 120, 0, 42)
+			pageHolder.Size = UDim2.new(1, -120, 1, -42)
 		end
 		for _, t in ipairs(tabs) do
 			if isCompact then
@@ -2007,13 +2008,13 @@ function Window.Create(opts)
 			}, btn)
 		end
 		local page = Core.mk("ScrollingFrame", {
-			Size = UDim2.new(1, -14, 1, -14), Position = UDim2.new(0, 7, 0, 7),
+			Size = UDim2.new(1, -8, 1, -8), Position = UDim2.new(0, 4, 0, 4),
 			BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3,
 			ScrollBarImageColor3 = T.Line, CanvasSize = UDim2.new(0, 0, 0, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = idx == 1, ZIndex = 14,
 		}, pageHolder)
-		Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, page)
-		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 4) }, page)
+		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, page)
+		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2) }, page)
 		local tab = { Button = btn, Page = page, Name = name, Accent = accent }
 		tabs[idx] = tab
 		tab.Select = nil
