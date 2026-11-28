@@ -20,6 +20,17 @@ Tab:Button("通知", function() OSAGE:Notify("テスト") end)
 
 Running the loadstring alone also opens a demo window after a few seconds.
 
+## Executor compatibility
+
+No executor-specific function is required. Optional capabilities are detected and degrade gracefully:
+
+- GUI parent: PlayerGui first, then CoreGui, then gethui, then the player instance.
+- Module sharing: passed directly between modules, getgenv and _G are only fallbacks.
+- Fetch: game:HttpGet, HttpGetAsync, then request / syn.request.
+- Background file: getcustomasset, getsynasset, then getasset.
+- Config save: writefile / readfile / isfile when present, otherwise in-memory only.
+- Input: mouse, touch and gamepad through Activated, PreferredInput watched live.
+
 ## Background
 
 Put `ui_bg.jpg` in the executor workspace folder, or set `BackgroundAssetId` in `modules/theme.lua`.
