@@ -29,7 +29,7 @@ function Window.Create(opts)
 	winH = math.max(300, winH)
 
 	local win = Core.mk("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10),
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), ClipsDescendants = true,
 		Size = UDim2.new(0, winW, 0, winH), BackgroundColor3 = T.Bg, ClipsDescendants = true, ZIndex = 10,
 	}, gui)
 	Core.corner(win, 18)
@@ -49,7 +49,7 @@ function Window.Create(opts)
 	Window.Bg = { Img = bgImg, Veil = veil }
 
 	local header = Core.mk("Frame", {
-		Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ZIndex = 13,
+		Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ZIndex = 13,
 	}, win)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
@@ -88,11 +88,11 @@ function Window.Create(opts)
 	local closeBtn = headBtn("X", -8, Color3.fromRGB(170, 30, 30))
 
 	local strip = Core.mk("Frame", {
-		Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(1, 0, 0, 38),
+		Position = UDim2.new(0, 0, 0, 42), Size = UDim2.new(1, 0, 0, 38),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 13, Visible = false,
 	}, win)
 	local sidebar = Core.mk("Frame", {
-		Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(0, 120, 1, -46),
+		Position = UDim2.new(0, 0, 0, 42), Size = UDim2.new(0, 120, 1, -42),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 13,
 	}, win)
 	Core.mk("Frame", {
@@ -115,7 +115,7 @@ function Window.Create(opts)
 	local pageHolder = Core.mk("Frame", { BackgroundTransparency = 1, ZIndex = 13 }, win)
 
 	local floatBtn = Core.mk("ImageButton", {
-		Position = UDim2.new(0, 12, 0, 46), Size = UDim2.new(0, 48, 0, 48),
+		Position = UDim2.new(0, 12, 0, 12), Size = UDim2.new(0, 48, 0, 48),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.1,
 		Image = Core.bgSource(), ScaleType = Enum.ScaleType.Crop, Visible = false, ZIndex = 40,
 	}, gui)
@@ -132,6 +132,7 @@ function Window.Create(opts)
 		win.Visible = open
 		floatBtn.Visible = not open
 		if open then
+			for _, fn in ipairs(S.Refreshers) do pcall(fn) end
 			if opts.OnOpen then pcall(opts.OnOpen) end
 		else
 			if opts.OnClose then pcall(opts.OnClose) end
@@ -188,8 +189,8 @@ function Window.Create(opts)
 			tabHolder.Size = UDim2.new(1, -12, 1, -8)
 			tabLayout.FillDirection = Enum.FillDirection.Horizontal
 			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.X
-			pageHolder.Position = UDim2.new(0, 0, 0, 84)
-			pageHolder.Size = UDim2.new(1, 0, 1, -84)
+			pageHolder.Position = UDim2.new(0, 0, 0, 80)
+			pageHolder.Size = UDim2.new(1, 0, 1, -80)
 		else
 			sidebar.Visible = true
 			strip.Visible = false
@@ -198,8 +199,8 @@ function Window.Create(opts)
 			tabHolder.Size = UDim2.new(1, -16, 1, -44)
 			tabLayout.FillDirection = Enum.FillDirection.Vertical
 			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
-			pageHolder.Position = UDim2.new(0, 120, 0, 46)
-			pageHolder.Size = UDim2.new(1, -120, 1, -46)
+			pageHolder.Position = UDim2.new(0, 120, 0, 42)
+			pageHolder.Size = UDim2.new(1, -120, 1, -42)
 		end
 		for _, t in ipairs(tabs) do
 			if isCompact then
@@ -236,13 +237,13 @@ function Window.Create(opts)
 			}, btn)
 		end
 		local page = Core.mk("ScrollingFrame", {
-			Size = UDim2.new(1, -14, 1, -14), Position = UDim2.new(0, 7, 0, 7),
+			Size = UDim2.new(1, -8, 1, -8), Position = UDim2.new(0, 4, 0, 4),
 			BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3,
 			ScrollBarImageColor3 = T.Line, CanvasSize = UDim2.new(0, 0, 0, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = idx == 1, ZIndex = 14,
 		}, pageHolder)
-		Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, page)
-		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 4) }, page)
+		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, page)
+		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2) }, page)
 		local tab = { Button = btn, Page = page, Name = name, Accent = accent }
 		tabs[idx] = tab
 		tab.Select = nil
