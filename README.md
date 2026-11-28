@@ -31,6 +31,9 @@ Tab:Button("通知", function() OSAGE:Notify("テスト") end)
 - 窓は右下のつまみでリサイズできる。タブが多い場合はタブ欄がスクロールする
 - 窓は `Window:Toggle()` / `Window:Select("タブ名")` / `Window:Destroy()` でも操作できる
 - 終了は `OSAGE:Unload()`
+- 高度な色選択: 色相スライダー（虹グラデーション）+ RGB + 透明度 + 16進入力 + プリセット
+- セクションは見出しタップで折りたたみ。ドロップダウンの選択肢は初回表示時にだけ生成される（起動が軽い）
+- タブにアイコン画像を付けられる: `Window:Tab("名前", "rbxassetid://...")`。開閉コールバック `OnOpen` / `OnClose` 対応
 - 互換: `AddToggle` 等の別名や、Fluent式の `Value` / `Rounding` / `Values` という引数名でも書ける。Dropdown の `Multi = true` も使える
 - `Window:SetScale(1.2)` で拡大率を変更でき、自動で保存される。前回のプロファイルは自動で読み込まれる
 - 色は透明度と16進入力（#RRGGBB）対応。`Code` 部品はワンタップコピー、二度押し確認ボタンは `DoubleClick = true`
