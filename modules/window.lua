@@ -67,12 +67,12 @@ function Window.Create(opts)
 	Window.Bg = { Img = bgImg, Veil = veil }
 
 	local header = Core.mk("Frame", {
-		Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ZIndex = 13,
+		Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.45, ZIndex = 13,
 	}, win)
 	Core.corner(header, 18)
 	Core.mk("Frame", {
 		Position = UDim2.new(0, 0, 0, 18), Size = UDim2.new(1, 0, 1, -18),
-		BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = 13,
+		BackgroundColor3 = T.Panel, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 13,
 	}, header)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
@@ -91,7 +91,7 @@ function Window.Create(opts)
 
 	local search = Core.mk("TextBox", {
 		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -86, 0.5, 0),
-		Size = UDim2.new(0, 150, 0, 28), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.25,
+		Size = UDim2.new(0, 150, 0, 28), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.4,
 		Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
 		Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 14,
 	}, header)
@@ -101,7 +101,7 @@ function Window.Create(opts)
 	local function headBtn(txt, off, color)
 		local b = Core.mk("TextButton", {
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, off, 0.5, 0),
-			Size = UDim2.new(0, 28, 0, 28), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.25,
+			Size = UDim2.new(0, 28, 0, 28), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.4,
 			Text = txt, TextColor3 = color, Font = Enum.Font.BuilderSansBold, TextSize = 15, ZIndex = 14,
 		}, header)
 		Core.corner(b, 8)
@@ -112,20 +112,20 @@ function Window.Create(opts)
 
 	local strip = Core.mk("Frame", {
 		Position = UDim2.new(0, 0, 0, 42), Size = UDim2.new(1, 0, 0, 38),
-		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 13, Visible = false,
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5, ZIndex = 13, Visible = false,
 	}, win)
 	local sidebar = Core.mk("Frame", {
 		Position = UDim2.new(0, 0, 0, 42), Size = UDim2.new(0, 120, 1, -42),
-		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 13,
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5, ZIndex = 13,
 	}, win)
 	Core.corner(sidebar, 18)
 	Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 0, 18),
-		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 13,
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 13,
 	}, sidebar)
 	Core.mk("Frame", {
 		Position = UDim2.new(1, -18, 0, 0), Size = UDim2.new(0, 18, 1, 0),
-		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 13,
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 13,
 	}, sidebar)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 1, 1, 0),
@@ -437,7 +437,7 @@ function Window.Create(opts)
 
 	local grip = Core.mk("Frame", {
 		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -4),
-		Size = UDim2.new(0, 22, 0, 22), BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35,
+		Size = UDim2.new(0, 22, 0, 22), BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5,
 		Active = true, ZIndex = 20,
 	}, win)
 	Core.corner(grip, 14)
