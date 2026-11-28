@@ -1,7 +1,7 @@
 local S = select(1, ...) or _G.__OSAGE
 local Http = game:GetService("HttpService")
 
-local Store = { Data = {}, Loaded = false, Pending = false, Profile = nil, Listeners = {} }
+local Store = { Data = {}, Defaults = {}, Loaded = false, Pending = false, Profile = nil, Listeners = {} }
 S.Store = Store
 S.Refreshers = S.Refreshers or {}
 
@@ -64,20 +64,44 @@ function Store.Flush()
 	end
 end
 
+local function notify(flag, value)
+	local copy = {}
+	for i, cb in ipairs(Store.Listeners) do copy[i] = cb end
+	for _, cb in ipairs(copy) do pcall(cb, flag, value) end
+end
+
 function Store.Get(flag, default)
 	Store.Load()
 	local v = Store.Data[flag]
-	if v == nil then return default end
+	if v == nil then
+		if flag ~= nil and default ~= nil and Store.Defaults[flag] == nil then
+			Store.Defaults[flag] = default
+			notify(flag, default)
+		end
+		return default
+	end
 	return v
+end
+
+function Store.Peek(flag)
+	Store.Load()
+	local v = Store.Data[flag]
+	if v == nil then return Store.Defaults[flag] end
+	return v
+end
+
+function Store.Recheck()
+	local seen = {}
+	for k in pairs(Store.Data) do seen[k] = true end
+	for k in pairs(Store.Defaults) do seen[k] = true end
+	for k in pairs(seen) do notify(k, Store.Peek(k)) end
 end
 
 function Store.Set(flag, value)
 	if flag == nil then return end
 	Store.Data[flag] = value
 	Store.Save()
-	for _, cb in ipairs(Store.Listeners) do
-		pcall(cb, flag, value)
-	end
+	notify(flag, value)
 end
 
 function Store.OnChange(cb)
@@ -119,4 +143,5 @@ function Store.SetProfile(name)
 	for _, fn in ipairs(S.Refreshers) do
 		pcall(fn)
 	end
+	Store.Recheck()
 end
