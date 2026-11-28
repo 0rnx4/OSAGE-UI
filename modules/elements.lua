@@ -44,7 +44,7 @@ local function makeApi(container, scrollPage)
 	local function card(name, baseH)
 		local f = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 0, rowH(baseH)), BackgroundColor3 = T.Panel,
-			BackgroundTransparency = 0.12, ZIndex = 15, LayoutOrder = #Elements.All + 1,
+			BackgroundTransparency = 0.28, ZIndex = 15, LayoutOrder = #Elements.All + 1,
 		}, container)
 		Core.corner(f, 9)
 		Core.stroke(f, 0.8)
