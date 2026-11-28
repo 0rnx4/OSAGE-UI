@@ -121,7 +121,7 @@ local function makeApi(container, scrollPage)
 		f.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.Touch then
 				pressing = true
-				task.delay(0.5, function()
+				S.Delay(0.5, function()
 					if pressing and f.Parent then
 						local root = f:FindFirstAncestorOfClass("ScreenGui")
 						if root then
@@ -136,7 +136,7 @@ local function makeApi(container, scrollPage)
 							tip.Size = UDim2.new(0, math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 16), 0, 24)
 							tip.Position = UDim2.new(0, f.AbsolutePosition.X, 0, math.max(0, f.AbsolutePosition.Y - 28))
 							tip.Visible = true
-							task.delay(2, function() if tip then tip.Visible = false end end)
+							S.Delay(2, function() if tip then tip.Visible = false end end)
 						end
 					end
 				end)
@@ -245,7 +245,7 @@ local function makeApi(container, scrollPage)
 				if not armed then
 					armed = true
 					b.Text = "もう一度押すと実行"
-					task.delay(1.2, function()
+					S.Delay(1.2, function()
 						armed = false
 						if b.Parent then b.Text = text end
 					end)
@@ -495,9 +495,20 @@ local function makeApi(container, scrollPage)
 		return obj
 	end
 
+	local ctx = { card = card, titleIn = titleIn, descIn = descIn, depend = depend, tooltip = tooltip, norm = norm, extraH = extraH, regRef = regRef, trackAll = trackAll, rowH = rowH, scrollPage = scrollPage, Store = S.Store, Theme = T, Core = Core }
 	for _, part in pairs(S.ElementsParts or {}) do
-		local t = part({ card = card, titleIn = titleIn, descIn = descIn, depend = depend, tooltip = tooltip, norm = norm, extraH = extraH, regRef = regRef, trackAll = trackAll, rowH = rowH, scrollPage = scrollPage })
+		local t = part(ctx)
 		for k, v in pairs(t) do api[k] = v end
+	end
+
+	for name, fn in pairs(S.CustomElements or {}) do
+		if type(fn) == "function" and api[name] == nil then
+			local raw = function(text, opt) return fn(ctx, text, opt) end
+			api[name] = function(a, b, c)
+				if a == api then return raw(b, c) end
+				return raw(a, b, c)
+			end
+		end
 	end
 
 	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Textbox", "Keybind", "Progress", "ColorPicker", "Code" }) do
