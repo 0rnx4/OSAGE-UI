@@ -10,13 +10,7 @@ function Lib.CreateWindow(a, b)
 	return S.Window.Create(opts)
 end
 
-function Lib.Notify(a, b, c)
-	if a == Lib then
-		S.Notify.Push(b, c)
-	else
-		S.Notify.Push(a, b)
-	end
-end
+function Lib.Notify() end
 
 function Lib.SetTheme(a, b)
 	local name = (a == Lib) and b or a
