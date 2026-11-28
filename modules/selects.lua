@@ -15,7 +15,6 @@ S.ElementsParts.Selects = function(ctx)
 	local regRef = ctx.regRef
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
-	local scrollPage = ctx.scrollPage
 	local P = {}
 	local function dropShell(text, opt, baseH)
 		local f = card(text, baseH)
