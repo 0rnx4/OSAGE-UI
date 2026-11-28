@@ -46,13 +46,25 @@ function Theme.Swap(root, name)
 	local old = Palettes[Theme.Current]
 	local new = Palettes[name]
 	if not old or not new or not root then return false end
-	local keys = {}
-	for k in pairs(new) do table.insert(keys, k) end
-	local function swapColor(cur)
-		for _, k in ipairs(keys) do
-			if cur == old[k] then return new[k] end
+	local map = {}
+	for k, nc in pairs(new) do
+		local oc = old[k]
+		if oc then
+			local r = math.floor(oc.R * 255 + 0.5)
+			local g = math.floor(oc.G * 255 + 0.5)
+			local b = math.floor(oc.B * 255 + 0.5)
+			map[r] = map[r] or {}
+			map[r][g] = map[r][g] or {}
+			if map[r][g][b] == nil then map[r][g][b] = nc end
 		end
-		return nil
+	end
+	local function swapColor(cur)
+		if not cur then return nil end
+		local rm = map[math.floor(cur.R * 255 + 0.5)]
+		if not rm then return nil end
+		local gm = rm[math.floor(cur.G * 255 + 0.5)]
+		if not gm then return nil end
+		return gm[math.floor(cur.B * 255 + 0.5)]
 	end
 	local function visit(o)
 		if o:IsA("GuiObject") then
