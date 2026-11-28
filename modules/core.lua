@@ -1,4 +1,4 @@
-local S = _G.__OSAGE
+local S = select(1, ...) or _G.__OSAGE
 
 local Core = {}
 S.Core = Core
@@ -26,10 +26,13 @@ function Core.bgSourceFor(assetId, file)
 	if assetId and assetId ~= "" then
 		return "rbxassetid://" .. assetId
 	end
-	if getcustomasset then
-		local ok, res = pcall(getcustomasset, file or S.Settings.BackgroundFile)
-		if ok and type(res) == "string" and res ~= "" then
-			return res
+	local target = file or S.Settings.BackgroundFile
+	for _, getter in ipairs({ getcustomasset, getsynasset, getasset }) do
+		if getter then
+			local ok, res = pcall(getter, target)
+			if ok and type(res) == "string" and res ~= "" then
+				return res
+			end
 		end
 	end
 	return ""
@@ -39,21 +42,33 @@ function Core.bgSource()
 	return Core.bgSourceFor(S.Settings.BackgroundAssetId, S.Settings.BackgroundFile)
 end
 
-function Core.clampGuiParent(lp)
+function Core.guiParents(lp)
+	local list = {}
 	local pg = lp:FindFirstChildOfClass("PlayerGui") or lp:WaitForChild("PlayerGui", 5)
-	if pg then return pg end
+	if pg then table.insert(list, pg) end
+	pcall(function()
+		local cg = game:GetService("CoreGui")
+		if cg then table.insert(list, cg) end
+	end)
 	if gethui then
 		local ok, hui = pcall(gethui)
-		if ok and hui then return hui end
+		if ok and hui then table.insert(list, hui) end
 	end
-	return lp
+	table.insert(list, lp)
+	return list
+end
+
+function Core.clampGuiParent(lp)
+	return Core.guiParents(lp)[1]
 end
 
 function Core.destroyStale(name)
-	if gethui then
-		local ok, hui = pcall(gethui)
-		if ok and hui and hui ~= Core.clampGuiParent(game:GetService("Players").LocalPlayer) then
-			local stale = hui:FindFirstChild(name)
+	local lp = game:GetService("Players").LocalPlayer
+	if not lp then return end
+	local main = Core.clampGuiParent(lp)
+	for _, parent in ipairs(Core.guiParents(lp)) do
+		if parent ~= main then
+			local stale = parent:FindFirstChild(name)
 			if stale then stale:Destroy() end
 		end
 	end
