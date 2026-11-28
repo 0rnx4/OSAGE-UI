@@ -47,7 +47,7 @@ Flagを付けた設定は `osage_config.json` に自動保存される。
 
 ## 背景画像
 
-executorのワークスペースに `ui_bg.jpg` を置くか、`CreateWindow` で `BackgroundAssetId` を指定する。
+背景画像はスクリプトに内蔵されているので、置く物は何もない。差し替えたい場合は `CreateWindow` で `BackgroundAssetId` を指定するか、ワークスペースに `ui_bg.jpg` を置く（内蔵より優先されるのは AssetId のみ）。
 
 ## 対応環境
 
