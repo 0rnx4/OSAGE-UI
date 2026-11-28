@@ -160,7 +160,8 @@ local function makeApi(container, scrollPage)
 		return f
 	end
 
-	function api.Paragraph(text)
+	function api.Paragraph(text, opt)
+		opt = norm(opt or {})
 		if type(text) == "table" then
 			text = tostring(text.Title or "") .. (text.Content and ("\n" .. tostring(text.Content)) or "")
 		end
@@ -174,10 +175,13 @@ local function makeApi(container, scrollPage)
 		l.Position = UDim2.new(0, 8, 0, 3)
 		l.TextWrapped = true
 		l.TextYAlignment = Enum.TextYAlignment.Top
+		depend(f, opt)
+		tooltip(f, opt)
 		return f
 	end
 
-	function api.Section(text)
+	function api.Section(text, opt)
+		opt = norm(opt or {})
 		local f = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ZIndex = 15,
@@ -216,6 +220,8 @@ local function makeApi(container, scrollPage)
 			content.Visible = not collapsed
 			chev.Text = collapsed and "▶" or "▼"
 		end)
+		depend(f, opt)
+		tooltip(f, opt)
 		return makeApi(content, scrollPage)
 	end
 
@@ -225,11 +231,16 @@ local function makeApi(container, scrollPage)
 			opt = cb
 			cb = opt.Callback
 		end
-		local f = card(text, 44)
+		local f = card(text, 44 + (opt and extraH(opt) or 0))
 		local b = Core.mk("TextButton", {
-			Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = text,
+			Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Text = text,
 			TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 14, ZIndex = 16,
 		}, f)
+		if opt then
+			descIn(f, opt.Desc, 26)
+			depend(f, opt)
+			tooltip(f, opt)
+		end
 		if opt and opt.DoubleClick then
 			local armed = false
 			b.Activated:Connect(function()
@@ -252,8 +263,10 @@ local function makeApi(container, scrollPage)
 		return f
 	end
 
-	function api.Code(text)
-		local f = card(text, 44)
+	function api.Code(text, opt)
+		opt = norm(opt or {})
+		local f = card(text, 44 + extraH(opt))
+		descIn(f, opt.Desc, 26)
 		local l = titleIn(f, text, 90)
 		l.Font = Enum.Font.Code
 		l.TextSize = 12
@@ -263,6 +276,8 @@ local function makeApi(container, scrollPage)
 			TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 16,
 		}, f)
 		Core.corner(b, 7)
+		depend(f, opt)
+		tooltip(f, opt)
 		b.Activated:Connect(function()
 			local setter = setclipboard or toclipboard or writeclipboard
 			if setter then
@@ -359,7 +374,7 @@ local function makeApi(container, scrollPage)
 		local plus = stepBtn("+", -24)
 		local dec = opt.Decimals or 0
 		local function render()
-			local p = (value - minV) / math.max(1, maxV - minV)
+			local p = (value - minV) / math.max(0.000001, maxV - minV)
 			fill.Size = UDim2.new(p, 0, 1, 0)
 			if dec > 0 then
 				lab.Text = string.format("%." .. dec .. "f", value) .. (opt.Suffix or "")
@@ -415,175 +430,6 @@ local function makeApi(container, scrollPage)
 		return obj
 	end
 
-	local function dropShell(text, opt, baseH)
-		local f = card(text, baseH)
-		f.ClipsDescendants = true
-		titleIn(f, text, 170)
-		local btn = Core.mk("TextButton", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8),
-			Size = UDim2.new(0, 150, 0, 32), BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
-			Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 16,
-		}, f)
-		Core.corner(btn, 7)
-		local list = Core.mk("Frame", {
-			Position = UDim2.new(0, 8, 0, baseH - 2), Size = UDim2.new(1, -16, 0, 0),
-			BackgroundTransparency = 1, Visible = false, ZIndex = 16,
-		}, f)
-		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
-		return f, btn, list
-	end
-
-	local function dropToggle(f, btn, list, count, baseH, render)
-		local open = false
-		btn.Activated:Connect(function()
-			open = not open
-			list.Visible = open
-			list.Size = UDim2.new(1, -16, 0, count * 34)
-			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and (count * 34 + 6) or 0))
-			render(open)
-		end)
-		return function()
-			open = false
-			list.Visible = false
-			f.Size = UDim2.new(1, 0, 0, rowH(baseH))
-			render(false)
-		end
-	end
-
-	function api.Dropdown(text, opt)
-		opt = norm(opt or {})
-		if opt.Multi then return api.MultiDropdown(text, opt) end
-		local options = opt.Options or {}
-		local value = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
-		local baseH = 48 + extraH(opt)
-		local f, btn, list = dropShell(text, opt, baseH)
-		descIn(f, opt.Desc, 26)
-		local withSearch = #options > 6
-		local rows = #options + (withSearch and 1 or 0)
-		local render
-		local buildOpts = nil
-		local close = dropToggle(f, btn, list, rows, baseH, function(open)
-			if open and buildOpts then buildOpts() end
-			render(open)
-		end)
-		render = function(open) btn.Text = tostring(value) .. (open and "  ▲" or "  ▼") end
-		local btns = {}
-		local builtOpts = false
-		buildOpts = function()
-			if builtOpts then return end
-			builtOpts = true
-		for i, name in ipairs(options) do
-			local ob = Core.mk("TextButton", {
-				Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
-				Text = name, TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17, LayoutOrder = i + 1,
-			}, list)
-			Core.corner(ob, 6)
-			btns[i] = ob
-			ob.Activated:Connect(function()
-				value = name
-				close()
-				S.Store.Set(opt.Flag, value)
-				if opt.Callback then pcall(opt.Callback, value) end
-			end)
-		end
-		end
-		if withSearch then
-			local sb = Core.mk("TextBox", {
-				Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
-				Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
-				Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 17, LayoutOrder = 0,
-			}, list)
-			Core.corner(sb, 6)
-			sb:GetPropertyChangedSignal("Text"):Connect(function()
-				local q = string.lower(sb.Text or "")
-				for i, ob in ipairs(btns) do
-					ob.Visible = (q == "") or (string.find(string.lower(options[i]), q, 1, true) ~= nil)
-				end
-			end)
-		end
-		render(false)
-		if opt.Flag then
-			regRef(f, function()
-				value = S.Store.Get(opt.Flag, value)
-				render(false)
-			end)
-		end
-		depend(f, opt)
-		tooltip(f, opt)
-		local obj = { Frame = f }
-		function obj.Get() return value end
-		return obj
-	end
-
-	function api.MultiDropdown(text, opt)
-		opt = norm(opt or {})
-		local options = opt.Options or {}
-		local saved = S.Store.Get(opt.Flag, opt.Default or {})
-		local chosen = {}
-		for _, v in ipairs(saved) do chosen[v] = true end
-		local baseH = 48 + extraH(opt)
-		local f, btn, list = dropShell(text, opt, baseH)
-		descIn(f, opt.Desc, 26)
-		local function selectedList()
-			local out = {}
-			for _, name in ipairs(options) do
-				if chosen[name] then table.insert(out, name) end
-			end
-			return out
-		end
-		local render
-		local buildMRef = nil
-		local close = dropToggle(f, btn, list, #options, baseH, function(open)
-			if open and buildMRef then buildMRef() end
-			render(open)
-		end)
-		render = function(open)
-			local n = #selectedList()
-			btn.Text = (n == 0 and "未選択" or (n .. "個選択")) .. (open and "  ▲" or "  ▼")
-		end
-		local painters = {}
-		local builtM = false
-		local buildM
-		buildM = function()
-			if builtM then return end
-			builtM = true
-		for _, name in ipairs(options) do
-			local ob = Core.mk("TextButton", {
-				Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
-				TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17,
-			}, list)
-			Core.corner(ob, 6)
-			local function paint() ob.Text = (chosen[name] and "✓ " or "　") .. name end
-			painters[name] = paint
-			paint()
-			ob.Activated:Connect(function()
-				chosen[name] = not chosen[name] or nil
-				paint()
-				render(true)
-				local out = selectedList()
-				S.Store.Set(opt.Flag, out)
-				if opt.Callback then pcall(opt.Callback, out) end
-			end)
-		end
-		end
-		buildMRef = buildM
-		render(false)
-		if opt.Flag then
-			regRef(f, function()
-				local sv = S.Store.Get(opt.Flag, {})
-				for k in pairs(chosen) do chosen[k] = nil end
-				for _, v in ipairs(sv) do chosen[v] = true end
-				for _, paint in pairs(painters) do paint() end
-				render(false)
-			end)
-		end
-		depend(f, opt)
-		tooltip(f, opt)
-		local obj = { Frame = f }
-		function obj.Get() return selectedList() end
-		return obj
-	end
-
 	function api.Textbox(text, opt)
 		opt = norm(opt or {})
 		local f = card(text, 48 + extraH(opt))
@@ -621,112 +467,11 @@ local function makeApi(container, scrollPage)
 		return f
 	end
 
-	function api.Keybind(text, opt)
-		opt = norm(opt or {})
-		local mode = opt.Mode or "実行"
-		local f = card(text, 48 + extraH(opt))
-		titleIn(f, text, 170)
-		descIn(f, opt.Desc, 26)
-		local btn = Core.mk("TextButton", {
-			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
-			Size = UDim2.new(0, 150, 0, 32), BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
-			Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 16,
-		}, f)
-		Core.corner(btn, 7)
-		local keyName = S.Store.Get(opt.Flag, opt.Default or "None")
-		local capturing = false
-		local held = false
-		local function render()
-			local _, touch = S.Input.Get()
-			if capturing then btn.Text = "入力待ち"
-			elseif touch then
-				if mode == "切替" then btn.Text = held and "タップ: オン" or "タップ: オフ"
-				elseif mode == "長押し" then btn.Text = "長押しで実行"
-				else btn.Text = "タップで実行" end
-			elseif keyName == "None" then btn.Text = "未設定"
-			else btn.Text = keyName .. (mode == "切替" and (held and " オン" or " オフ") or "") end
-		end
-		local function fire(v)
-			if opt.Callback then pcall(opt.Callback, v) end
-		end
-		local function press()
-			if mode == "切替" then
-				held = not held
-				render()
-				fire(held)
-			elseif mode == "長押し" then
-				if not held then held = true render() fire(true) end
-			else
-				fire()
-			end
-		end
-		local function release()
-			if mode == "長押し" and held then
-				held = false
-				render()
-				fire(false)
-			end
-		end
-		btn.Activated:Connect(function()
-			local _, touch = S.Input.Get()
-			if touch then
-				if mode ~= "長押し" then press() end
-			else
-				capturing = true
-				render()
-			end
-		end)
-		btn.InputBegan:Connect(function(input)
-			local _, touch = S.Input.Get()
-			if touch and mode == "長押し" and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
-				press()
-			end
-		end)
-		btn.InputEnded:Connect(function(input)
-			local _, touch = S.Input.Get()
-			if touch and mode == "長押し" then release() end
-		end)
-		local offKey = S.Input.OnKey(function(input, gpe, ended)
-			if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
-			if not ended and capturing then
-				capturing = false
-				keyName = input.KeyCode.Name
-				S.Store.Set(opt.Flag, keyName)
-				render()
-				return true
-			end
-			if keyName == "None" or input.KeyCode.Name ~= keyName then return end
-			if ended then
-				release()
-			elseif not gpe then
-				press()
-			end
-		end)
-		local offChange = S.Input.OnChange(render)
-		f.Destroying:Connect(function()
-			offKey()
-			offChange()
-		end)
-		render()
-		depend(f, opt)
-		tooltip(f, opt)
-		local obj = { Frame = f }
-		function obj.GetState() return held end
-		function obj.SetValue(key, m)
-			if key then
-				keyName = key.Name or tostring(key)
-				S.Store.Set(opt.Flag, keyName)
-			end
-			if m then mode = m end
-			render()
-		end
-		return obj
-	end
-
 	function api.Progress(text, opt)
 		opt = norm(opt or {})
 		local value = math.clamp(opt.Default or 0, 0, 100)
-		local f = card(text, 52)
+		local f = card(text, 52 + extraH(opt))
+		descIn(f, opt.Desc, 24)
 		titleIn(f, text, 60)
 		local lab = Core.mk("TextLabel", {
 			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 3),
@@ -748,176 +493,14 @@ local function makeApi(container, scrollPage)
 		end
 		function obj.Get() return value end
 		obj.Set(value)
+		depend(f, opt)
+		tooltip(f, opt)
 		return obj
 	end
 
-	function api.ColorPicker(text, opt)
-		opt = norm(opt or {})
-		local saved = S.Store.Get(opt.Flag, nil)
-		local col = opt.Default or Color3.fromRGB(20, 20, 20)
-		if type(saved) == "table" and saved[1] then
-			col = Color3.fromRGB(math.clamp(saved[1], 0, 255), math.clamp(saved[2] or 0, 0, 255), math.clamp(saved[3] or 0, 0, 255))
-		end
-		local baseH = 48
-		local f = card(text, baseH)
-		f.ClipsDescendants = true
-		titleIn(f, text, 70)
-		local swatch = Core.mk("TextButton", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 9),
-			Size = UDim2.new(0, 52, 0, 30), BackgroundColor3 = col, Text = "", ZIndex = 16,
-		}, f)
-		Core.corner(swatch, 7)
-		Core.stroke(swatch, 0.5)
-		local panel = Core.mk("Frame", {
-			Position = UDim2.new(0, 8, 0, baseH), Size = UDim2.new(1, -16, 0, 250),
-			BackgroundTransparency = 1, Visible = false, ZIndex = 16,
-		}, f)
-		local alpha = 1
-		if type(saved) == "table" and saved[4] then alpha = math.clamp(saved[4] / 255, 0, 1) end
-		local channels = { { "色相", "H" }, { "赤", "R" }, { "緑", "G" }, { "青", "B" }, { "透明", "A" } }
-		local fills = {}
-		local hexBox = nil
-		local hexEditing = false
-		local function commit()
-			S.Store.Set(opt.Flag, { math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5), math.floor(alpha * 255 + 0.5) })
-			if opt.Callback then pcall(opt.Callback, col, alpha) end
-		end
-		local function paint()
-			swatch.BackgroundColor3 = col
-			swatch.BackgroundTransparency = 1 - alpha
-			local hueNow = col:ToHSV()
-			local vals = { hueNow, col.R, col.G, col.B, alpha }
-			for i, fl in ipairs(fills) do
-				fl.Size = UDim2.new(vals[i], 0, 1, 0)
-			end
-			if hexBox and not hexEditing then
-				hexBox.Text = string.format("#%02X%02X%02X", math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5))
-			end
-		end
-
-		local builtPanel = false
-		local function buildPanel()
-			if builtPanel then return end
-			builtPanel = true
-			for i, ch in ipairs(channels) do
-				Core.mk("TextLabel", {
-					Position = UDim2.new(0, 2, 0, (i - 1) * 36), Size = UDim2.new(0, 26, 0, 24),
-					BackgroundTransparency = 1, Text = ch[1], TextColor3 = T.Text,
-					Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 16,
-				}, panel)
-				local track = Core.mk("Frame", {
-					Position = UDim2.new(0, 32, 0, (i - 1) * 36 + 6), Size = UDim2.new(1, -34, 0, 12),
-					BackgroundColor3 = T.Track, Active = true, ZIndex = 16,
-				}, panel)
-				Core.corner(track, 6)
-				if i == 1 then
-					Core.mk("UIGradient", {
-						Color = ColorSequence.new({
-							ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
-							ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 255, 0)),
-							ColorSequenceKeypoint.new(0.33, Color3.fromRGB(0, 255, 0)),
-							ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 255, 255)),
-							ColorSequenceKeypoint.new(0.67, Color3.fromRGB(0, 0, 255)),
-							ColorSequenceKeypoint.new(0.83, Color3.fromRGB(255, 0, 255)),
-							ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 0, 0)),
-						}),
-					}, track)
-				end
-				local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
-				Core.corner(fill, 6)
-				fills[i] = fill
-				track.InputBegan:Connect(function(input)
-					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-						scrollPage.ScrollingEnabled = false
-						S.Input.Start(input, function(inp)
-							local p = math.clamp((inp.Position.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
-							if i == 5 then
-								alpha = p
-							elseif i == 1 then
-								local _, sv, vv = col:ToHSV()
-								col = Color3.fromHSV(p, sv, vv)
-							else
-								local r, g, b = col.R, col.G, col.B
-								if i == 2 then r = p elseif i == 3 then g = p else b = p end
-								col = Color3.new(r, g, b)
-							end
-							paint()
-						end, function()
-							scrollPage.ScrollingEnabled = true
-							commit()
-						end)
-					end
-				end)
-			end
-			local presets = {
-				Color3.fromRGB(0, 0, 0), Color3.fromRGB(80, 80, 80), Color3.fromRGB(160, 160, 160), Color3.fromRGB(255, 255, 255),
-				Color3.fromRGB(220, 60, 60), Color3.fromRGB(60, 200, 90), Color3.fromRGB(60, 120, 230), Color3.fromRGB(240, 200, 60),
-			}
-			for i, pc in ipairs(presets) do
-				local pb = Core.mk("TextButton", {
-					Position = UDim2.new(0, (i - 1) * 34 + 2, 0, 182), Size = UDim2.new(0, 28, 0, 28),
-					BackgroundColor3 = pc, Text = "", ZIndex = 16,
-				}, panel)
-				Core.corner(pb, 6)
-				Core.stroke(pb, 0.6)
-				pb.Activated:Connect(function()
-					col = pc
-					paint()
-					commit()
-				end)
-			end
-			hexBox = Core.mk("TextBox", {
-				Position = UDim2.new(0, 2, 0, 218), Size = UDim2.new(0, 110, 0, 28),
-				BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05, Text = "",
-				TextColor3 = T.Text, Font = Enum.Font.Code, TextSize = 13, ClearTextOnFocus = false, ZIndex = 16,
-			}, panel)
-			Core.corner(hexBox, 6)
-			Core.stroke(hexBox, 0.8)
-			hexBox.Focused:Connect(function() hexEditing = true end)
-			hexBox.FocusLost:Connect(function(enter)
-				hexEditing = false
-				if enter then
-					local h = string.gsub(hexBox.Text, "#", "")
-					local r, g, b = string.match(h, "^(%x%x)(%x%x)(%x%x)$")
-					if r then
-						col = Color3.fromRGB(tonumber(r, 16), tonumber(g, 16), tonumber(b, 16))
-						paint()
-						commit()
-					else
-						paint()
-					end
-				end
-			end)
-		end
-
-		local open = false
-		swatch.Activated:Connect(function()
-			open = not open
-			if open then buildPanel() paint() end
-			panel.Visible = open
-			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and 254 or 0))
-		end)
-		paint()
-		if opt.Flag then
-			regRef(f, function()
-				local sv = S.Store.Get(opt.Flag, nil)
-				if type(sv) == "table" and sv[1] then
-					col = Color3.fromRGB(sv[1], sv[2] or 0, sv[3] or 0)
-					if sv[4] then alpha = math.clamp(sv[4] / 255, 0, 1) end
-					paint()
-				end
-			end)
-		end
-		depend(f, opt)
-		tooltip(f, opt)
-		local obj = { Frame = f }
-		function obj.Set(c)
-			col = c
-			paint()
-			commit()
-		end
-		function obj.Get() return col end
-		return obj
+	for _, part in pairs(S.ElementsParts or {}) do
+		local t = part({ card = card, titleIn = titleIn, descIn = descIn, depend = depend, tooltip = tooltip, norm = norm, extraH = extraH, regRef = regRef, trackAll = trackAll, rowH = rowH, scrollPage = scrollPage })
+		for k, v in pairs(t) do api[k] = v end
 	end
 
 	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Textbox", "Keybind", "Progress", "ColorPicker", "Code" }) do
