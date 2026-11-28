@@ -23,8 +23,8 @@ function Window.Create(opts)
 	local cam = workspace.CurrentCamera
 	local vp = cam and cam.ViewportSize or Vector2.new(1024, 768)
 	local compact, _ = S.Input.Get()
-	local winW = compact and (vp.X - 16) or math.min(480, vp.X - 24)
-	local winH = compact and (vp.Y - 200) or math.min(350, vp.Y - 90)
+	local winW = compact and (vp.X - 16) or math.min(440, vp.X - 24)
+	local winH = compact and (vp.Y - 230) or math.min(320, vp.Y - 90)
 	winW = math.max(320, winW)
 	winH = math.max(300, winH)
 
@@ -51,6 +51,10 @@ function Window.Create(opts)
 	local header = Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ZIndex = 13,
 	}, win)
+	Core.mk("Frame", {
+		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
+		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
+	}, header)
 	local titleLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, 14, 0, 2), Size = UDim2.new(0, 180, 0, 22), BackgroundTransparency = 1,
 		Text = cfg.Title, TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 16,
@@ -88,9 +92,13 @@ function Window.Create(opts)
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 13, Visible = false,
 	}, win)
 	local sidebar = Core.mk("Frame", {
-		Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(0, 128, 1, -46),
+		Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(0, 120, 1, -46),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 13,
 	}, win)
+	Core.mk("Frame", {
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 1, 1, 0),
+		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
+	}, sidebar)
 	Core.mk("TextLabel", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -8),
 		Size = UDim2.new(1, -20, 0, 20), BackgroundTransparency = 1, Text = cfg.Footer,
@@ -190,8 +198,8 @@ function Window.Create(opts)
 			tabHolder.Size = UDim2.new(1, -16, 1, -44)
 			tabLayout.FillDirection = Enum.FillDirection.Vertical
 			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
-			pageHolder.Position = UDim2.new(0, 128, 0, 46)
-			pageHolder.Size = UDim2.new(1, -128, 1, -46)
+			pageHolder.Position = UDim2.new(0, 120, 0, 46)
+			pageHolder.Size = UDim2.new(1, -120, 1, -46)
 		end
 		for _, t in ipairs(tabs) do
 			if isCompact then
@@ -421,6 +429,7 @@ function Window.Create(opts)
 	local savedScale = S.Store.Get("__osage_scale", nil)
 	if savedScale then winScale.Scale = math.clamp(savedScale, 0.5, 2) end
 	if opts.Scale then winScale.Scale = math.clamp(opts.Scale, 0.5, 2) end
+	if not savedScale and not opts.Scale then winScale.Scale = 0.9 end
 
 	local offRelayout = S.Input.OnChange(function() relayout() end)
 	gui.Destroying:Connect(function()
