@@ -348,6 +348,7 @@ local function makeApi(container, scrollPage)
 			state = not state
 			render()
 			S.Store.Set(opt.Flag, state)
+			S.Store.Flush()
 			S.Safe(opt.Callback, state)
 		end)
 		render(true)
@@ -364,6 +365,7 @@ local function makeApi(container, scrollPage)
 			state = v and true or false
 			render()
 			S.Store.Set(opt.Flag, state)
+			S.Store.Flush()
 			if not silent then S.Safe(opt.Callback, state) end
 		end
 		function obj.Get() return state end
