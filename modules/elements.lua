@@ -57,6 +57,41 @@ local function makeApi(container, scrollPage)
 		return (opt and opt.Desc) and 18 or 0
 	end
 
+	local function depend(f, opt)
+		if not (opt and opt.Depend and opt.Depend.Flag) then return end
+		local flag, want = opt.Depend.Flag, opt.Depend.Value
+		local function check()
+			f.Visible = (S.Store.Get(flag, nil) == want)
+		end
+		S.Store.OnChange(function(fl)
+			if fl == flag then check() end
+		end)
+		check()
+	end
+
+	local tip = nil
+	local function tooltip(f, opt)
+		if not (opt and opt.Tooltip) then return end
+		f.MouseEnter:Connect(function()
+			local root = f:FindFirstAncestorOfClass("ScreenGui")
+			if not root then return end
+			if not tip or not tip.Parent then
+				tip = Core.mk("TextLabel", {
+					BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
+					Font = Enum.Font.BuilderSans, TextSize = 12, ZIndex = 90,
+				}, root)
+				Core.corner(tip, 6)
+			end
+			tip.Text = opt.Tooltip
+			tip.Size = UDim2.new(0, math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 16), 0, 24)
+			tip.Position = UDim2.new(0, f.AbsolutePosition.X, 0, math.max(0, f.AbsolutePosition.Y - 28))
+			tip.Visible = true
+		end)
+		f.MouseLeave:Connect(function()
+			if tip then tip.Visible = false end
+		end)
+	end
+
 	function api.Label(text)
 		local f = card(text, 34)
 		local l = titleIn(f, text)
@@ -151,6 +186,14 @@ local function makeApi(container, scrollPage)
 		end)
 		render()
 		if opt.Callback then pcall(opt.Callback, state) end
+		if opt.Flag then
+			table.insert(S.Refreshers, function()
+				state = S.Store.Get(opt.Flag, state)
+				render()
+			end)
+		end
+		depend(f, opt)
+		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(v)
 			state = v and true or false
@@ -192,10 +235,15 @@ local function makeApi(container, scrollPage)
 		end
 		local minus = stepBtn("-", -52)
 		local plus = stepBtn("+", -24)
+		local dec = opt.Decimals or 0
 		local function render()
 			local p = (value - minV) / math.max(1, maxV - minV)
 			fill.Size = UDim2.new(p, 0, 1, 0)
-			lab.Text = tostring(value)
+			if dec > 0 then
+				lab.Text = string.format("%." .. dec .. "f", value)
+			else
+				lab.Text = tostring(value)
+			end
 		end
 		local function commit()
 			S.Store.Set(opt.Flag, value)
@@ -204,6 +252,7 @@ local function makeApi(container, scrollPage)
 		local function setFromX(x)
 			local p = math.clamp((x - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
 			local nv = math.floor((minV + (maxV - minV) * p) / step + 0.5) * step
+			if dec > 0 then nv = math.floor(nv * (10 ^ dec) + 0.5) / (10 ^ dec) end
 			nv = math.clamp(nv, minV, maxV)
 			if nv ~= value then value = nv render() end
 		end
@@ -220,6 +269,14 @@ local function makeApi(container, scrollPage)
 		plus.Activated:Connect(function() value = math.clamp(value + step, minV, maxV) render() commit() end)
 		render()
 		if opt.Callback then pcall(opt.Callback, value) end
+		if opt.Flag then
+			table.insert(S.Refreshers, function()
+				value = math.clamp(S.Store.Get(opt.Flag, value), minV, maxV)
+				render()
+			end)
+		end
+		depend(f, opt)
+		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(v)
 			value = math.clamp(v, minV, maxV)
@@ -272,15 +329,19 @@ local function makeApi(container, scrollPage)
 		local baseH = 48 + extraH(opt)
 		local f, btn, list = dropShell(text, opt, baseH)
 		descIn(f, opt.Desc, 26)
+		local withSearch = #options > 6
+		local rows = #options + (withSearch and 1 or 0)
 		local render
-		local close = dropToggle(f, btn, list, #options, baseH, function(open) render(open) end)
+		local close = dropToggle(f, btn, list, rows, baseH, function(open) render(open) end)
 		render = function(open) btn.Text = tostring(value) .. (open and "  ▲" or "  ▼") end
-		for _, name in ipairs(options) do
+		local btns = {}
+		for i, name in ipairs(options) do
 			local ob = Core.mk("TextButton", {
 				Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
-				Text = name, TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17,
+				Text = name, TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17, LayoutOrder = i + 1,
 			}, list)
 			Core.corner(ob, 6)
+			btns[i] = ob
 			ob.Activated:Connect(function()
 				value = name
 				close()
@@ -288,7 +349,29 @@ local function makeApi(container, scrollPage)
 				if opt.Callback then pcall(opt.Callback, value) end
 			end)
 		end
+		if withSearch then
+			local sb = Core.mk("TextBox", {
+				Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
+				Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
+				Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 17, LayoutOrder = 0,
+			}, list)
+			Core.corner(sb, 6)
+			sb:GetPropertyChangedSignal("Text"):Connect(function()
+				local q = string.lower(sb.Text or "")
+				for i, ob in ipairs(btns) do
+					ob.Visible = (q == "") or (string.find(string.lower(options[i]), q, 1, true) ~= nil)
+				end
+			end)
+		end
 		render(false)
+		if opt.Flag then
+			table.insert(S.Refreshers, function()
+				value = S.Store.Get(opt.Flag, value)
+				render(false)
+			end)
+		end
+		depend(f, opt)
+		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Get() return value end
 		return obj
@@ -316,6 +399,7 @@ local function makeApi(container, scrollPage)
 			local n = #selectedList()
 			btn.Text = (n == 0 and "未選択" or (n .. "個選択")) .. (open and "  ▲" or "  ▼")
 		end
+		local painters = {}
 		for _, name in ipairs(options) do
 			local ob = Core.mk("TextButton", {
 				Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
@@ -323,6 +407,7 @@ local function makeApi(container, scrollPage)
 			}, list)
 			Core.corner(ob, 6)
 			local function paint() ob.Text = (chosen[name] and "✓ " or "　") .. name end
+			painters[name] = paint
 			paint()
 			ob.Activated:Connect(function()
 				chosen[name] = not chosen[name] or nil
@@ -334,6 +419,17 @@ local function makeApi(container, scrollPage)
 			end)
 		end
 		render(false)
+		if opt.Flag then
+			table.insert(S.Refreshers, function()
+				local sv = S.Store.Get(opt.Flag, {})
+				for k in pairs(chosen) do chosen[k] = nil end
+				for _, v in ipairs(sv) do chosen[v] = true end
+				for _, paint in pairs(painters) do paint() end
+				render(false)
+			end)
+		end
+		depend(f, opt)
+		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Get() return selectedList() end
 		return obj
@@ -358,11 +454,19 @@ local function makeApi(container, scrollPage)
 				if opt.Callback then pcall(opt.Callback, box.Text) end
 			end
 		end)
+		if opt.Flag then
+			table.insert(S.Refreshers, function()
+				box.Text = tostring(S.Store.Get(opt.Flag, box.Text))
+			end)
+		end
+		depend(f, opt)
+		tooltip(f, opt)
 		return f
 	end
 
 	function api.Keybind(text, opt)
 		opt = opt or {}
+		local mode = opt.Mode or "実行"
 		local f = card(text, 48 + extraH(opt))
 		titleIn(f, text, 170)
 		descIn(f, opt.Desc, 26)
@@ -374,21 +478,57 @@ local function makeApi(container, scrollPage)
 		Core.corner(btn, 7)
 		local keyName = S.Store.Get(opt.Flag, opt.Default or "None")
 		local capturing = false
+		local held = false
 		local function render()
 			local _, touch = S.Input.Get()
 			if capturing then btn.Text = "入力待ち"
-			elseif touch then btn.Text = "タップで実行"
+			elseif touch then
+				if mode == "切替" then btn.Text = held and "タップ: オン" or "タップ: オフ"
+				elseif mode == "長押し" then btn.Text = "長押しで実行"
+				else btn.Text = "タップで実行" end
 			elseif keyName == "None" then btn.Text = "未設定"
-			else btn.Text = keyName end
+			else btn.Text = keyName .. (mode == "切替" and (held and " オン" or " オフ") or "") end
+		end
+		local function fire(v)
+			if opt.Callback then pcall(opt.Callback, v) end
+		end
+		local function press()
+			if mode == "切替" then
+				held = not held
+				render()
+				fire(held)
+			elseif mode == "長押し" then
+				if not held then held = true render() fire(true) end
+			else
+				fire()
+			end
+		end
+		local function release()
+			if mode == "長押し" and held then
+				held = false
+				render()
+				fire(false)
+			end
 		end
 		btn.Activated:Connect(function()
 			local _, touch = S.Input.Get()
 			if touch then
-				if opt.Callback then pcall(opt.Callback) end
+				if mode == "長押し" then press() task.delay(0.25, release)
+				else press() end
 			else
 				capturing = true
 				render()
 			end
+		end)
+		btn.InputBegan:Connect(function(input)
+			local _, touch = S.Input.Get()
+			if touch and mode == "長押し" and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+				press()
+			end
+		end)
+		btn.InputEnded:Connect(function(input)
+			local _, touch = S.Input.Get()
+			if touch and mode == "長押し" then release() end
 		end)
 		UIS.InputBegan:Connect(function(input, gpe)
 			if capturing and input.UserInputType == Enum.UserInputType.Keyboard then
@@ -399,11 +539,18 @@ local function makeApi(container, scrollPage)
 				return
 			end
 			if not gpe and input.UserInputType == Enum.UserInputType.Keyboard and keyName ~= "None" then
-				if input.KeyCode.Name == keyName and opt.Callback then pcall(opt.Callback) end
+				if input.KeyCode.Name == keyName then press() end
+			end
+		end)
+		UIS.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Keyboard and keyName ~= "None" then
+				if input.KeyCode.Name == keyName then release() end
 			end
 		end)
 		S.Input.OnChange(render)
 		render()
+		depend(f, opt)
+		tooltip(f, opt)
 		return f
 	end
 
@@ -506,6 +653,17 @@ local function makeApi(container, scrollPage)
 			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and 112 or 0))
 		end)
 		paint()
+		if opt.Flag then
+			table.insert(S.Refreshers, function()
+				local sv = S.Store.Get(opt.Flag, nil)
+				if type(sv) == "table" and sv[1] then
+					col = Color3.fromRGB(sv[1], sv[2] or 0, sv[3] or 0)
+					paint()
+				end
+			end)
+		end
+		depend(f, opt)
+		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(c)
 			col = c
