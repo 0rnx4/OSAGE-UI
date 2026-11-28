@@ -1,6 +1,6 @@
 # OSAGE-UI
 
-なう original UI library for Roblox. Monochrome, background image, mobile and PC.
+OSAGE UI library for Roblox. Monochrome, background image, mobile and PC.
 
 ## Load
 
