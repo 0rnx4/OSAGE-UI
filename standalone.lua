@@ -684,7 +684,7 @@ function Store.LoadRemembered()
 		local ok, isf = pcall(isfile, "osage_profile.txt")
 		if ok and isf then
 			local okR, raw = pcall(readfile, "osage_profile.txt")
-			if okR and type(raw) == "string" and raw ~= "" then
+			if okR and type(raw) == "string" and raw ~= "" and raw ~= "default" then
 				Store.Profile = raw
 				Store.Loaded = false
 			end
@@ -694,6 +694,7 @@ end
 
 function Store.SetProfile(name)
 	Store.Flush()
+	if name == "" or name == "default" then name = nil end
 	Store.Profile = name
 	Store.RememberProfile()
 	Store.Data = {}
@@ -708,32 +709,42 @@ local S = select(1, ...) or _G.__OSAGE
 local Core = S.Core
 local T = S.Theme
 
-local Notify = { Holder = nil, Count = 0 }
+local Notify = { Holder = nil, Count = 0, Holders = {}, Seq = 0 }
 S.Notify = Notify
 
 function Notify.Init(gui)
-	Notify.Count = 0
 	local holder = Core.mk("Frame", {
 		Name = "Notify", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 48),
 		Size = UDim2.new(0, 250, 0, 300), BackgroundTransparency = 1, ZIndex = 60,
 	}, gui)
 	Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Right }, holder)
+	table.insert(Notify.Holders, holder)
 	Notify.Holder = holder
 	return holder
 end
 
+local function liveHolder()
+	for i = #Notify.Holders, 1, -1 do
+		local h = Notify.Holders[i]
+		if h and h.Parent then return h end
+		table.remove(Notify.Holders, i)
+	end
+	return nil
+end
+
 function Notify.Push(text, dur)
-	if not Notify.Holder or not Notify.Holder.Parent then return end
+	local holder = liveHolder()
+	if not holder then return end
 	if Notify.Count >= 4 then return end
 	Notify.Count += 1
+	Notify.Seq += 1
 	local b = Core.mk("TextButton", {
 		Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.08,
 		Text = tostring(text), TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSans, TextSize = 13,
-		AutoButtonColor = true, ZIndex = 61, LayoutOrder = math.floor(os.clock() * 1000),
-	}, Notify.Holder)
+		AutoButtonColor = true, ZIndex = 61, LayoutOrder = Notify.Seq,
+	}, holder)
 	Core.corner(b, 10)
 	Core.stroke(b, 0.85)
-	Core.corner(b, 10)
 	local gone = false
 	local function dismiss()
 		if gone then return end
@@ -1069,7 +1080,8 @@ local function makeApi(container, scrollPage)
 		render()
 		if opt.Flag then
 			regRef(f, function()
-				state = S.Store.Get(opt.Flag, state)
+				local sv = S.Store.Get(opt.Flag, opt.Default or false)
+				state = sv and true or false
 				render()
 			end)
 		end
@@ -1090,7 +1102,11 @@ local function makeApi(container, scrollPage)
 		opt = norm(opt or {})
 		local minV, maxV = opt.Min or 0, opt.Max or 100
 		local step = opt.Step or (opt.Decimals and opt.Decimals > 0 and (10 ^ -opt.Decimals) or 1)
-		local value = math.clamp(S.Store.Get(opt.Flag, opt.Default or minV), minV, maxV)
+		local function sane(v)
+			if type(v) ~= "number" or v ~= v then return minV end
+			return math.clamp(v, minV, maxV)
+		end
+		local value = sane(S.Store.Get(opt.Flag, opt.Default or minV))
 		local f = card(text, 56 + extraH(opt))
 		titleIn(f, text, 90)
 		descIn(f, opt.Desc, 24)
@@ -1158,7 +1174,7 @@ local function makeApi(container, scrollPage)
 		render()
 		if opt.Flag then
 			regRef(f, function()
-				value = math.clamp(S.Store.Get(opt.Flag, value), minV, maxV)
+				value = sane(S.Store.Get(opt.Flag, opt.Default or minV))
 				render()
 			end)
 		end
@@ -1166,7 +1182,7 @@ local function makeApi(container, scrollPage)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
-			value = math.clamp(v, minV, maxV)
+			value = sane(v)
 			if step and step > 0 then
 				value = math.floor(value / step + 0.5) * step
 			end
@@ -1209,7 +1225,7 @@ local function makeApi(container, scrollPage)
 		end)
 		if opt.Flag then
 			regRef(f, function()
-				box.Text = tostring(S.Store.Get(opt.Flag, box.Text))
+				box.Text = tostring(S.Store.Get(opt.Flag, opt.Default or ""))
 			end)
 		end
 		depend(f, opt)
@@ -1237,6 +1253,7 @@ local function makeApi(container, scrollPage)
 		Core.corner(fill, 6)
 		local obj = { Frame = f }
 		function obj.Set(v)
+			if type(v) ~= "number" or v ~= v then v = 0 end
 			value = math.clamp(v, 0, 100)
 			fill.Size = UDim2.new(value / 100, 0, 1, 0)
 			lab.Text = tostring(math.floor(value + 0.5)) .. "%"
@@ -1413,7 +1430,11 @@ S.ElementsParts.Selects = function(ctx)
 		render(false)
 		if opt.Flag then
 			regRef(f, function()
-				value = S.Store.Get(opt.Flag, value)
+				local sv = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
+				if type(sv) ~= "string" and type(sv) ~= "number" then
+					sv = (type(opt.Default) == "string" or type(opt.Default) == "number") and opt.Default or (options[1] or "")
+				end
+				value = sv
 				render(false)
 			end)
 		end
@@ -1512,7 +1533,7 @@ S.ElementsParts.Selects = function(ctx)
 		render(false)
 		if opt.Flag then
 			regRef(f, function()
-				local sv = S.Store.Get(opt.Flag, {})
+				local sv = S.Store.Get(opt.Flag, opt.Default or {})
 				if type(sv) ~= "table" then sv = {} end
 				for k in pairs(chosen) do chosen[k] = nil end
 				for _, v in ipairs(sv) do chosen[v] = true end
@@ -1666,6 +1687,13 @@ S.ElementsParts.Pickers = function(ctx)
 			offChange()
 		end)
 		render()
+		if opt.Flag then
+			regRef(f, function()
+				local sv = S.Store.Get(opt.Flag, opt.Default or "None")
+				if type(sv) == "string" then keyName = sv end
+				render()
+			end)
+		end
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
@@ -1833,10 +1861,13 @@ S.ElementsParts.Pickers = function(ctx)
 			regRef(f, function()
 				local sv = S.Store.Get(opt.Flag, nil)
 				if type(sv) == "table" and sv[1] then
-					col = Color3.fromRGB(sv[1], sv[2] or 0, sv[3] or 0)
-					if sv[4] then alpha = math.clamp(sv[4] / 255, 0, 1) end
-					paint()
+					col = Color3.fromRGB(math.clamp(sv[1], 0, 255), math.clamp(sv[2] or 0, 0, 255), math.clamp(sv[3] or 0, 0, 255))
+					alpha = sv[4] and math.clamp(sv[4] / 255, 0, 1) or 1
+				else
+					col = opt.Default or Color3.fromRGB(20, 20, 20)
+					alpha = 1
 				end
+				paint()
 			end)
 		end
 		depend(f, opt)
@@ -1872,8 +1903,15 @@ function Window.Create(opts)
 	}
 	local parent = Core.clampGuiParent(LP)
 	Core.destroyStale("OSAGE UI")
-	local old = parent:FindFirstChild("OSAGE UI")
-	if old then old:Destroy() end
+	for _, old in ipairs(parent:GetChildren()) do
+		if old.Name == "OSAGE UI" and old:IsA("ScreenGui") then
+			local live = false
+			for _, w in ipairs(S.Windows or {}) do
+				if w.Gui == old then live = true break end
+			end
+			if not live then old:Destroy() end
+		end
+	end
 
 	local gui = Core.mk("ScreenGui", { Name = "OSAGE UI", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 50 }, parent)
 	local cam = workspace.CurrentCamera
@@ -2185,16 +2223,26 @@ function Window.Create(opts)
 
 	applySearch = function()
 		local q = string.lower(search.Text or "")
+		local function inWindow(e)
+			local node = e
+			while node do
+				if node == gui then return true end
+				node = node.Parent
+			end
+			return false
+		end
 		for _, e in ipairs(S.Elements.All) do
-			if q == "" then
-				e.Visible = true
-			else
-				e.Visible = string.find(string.lower(e:GetAttribute("SearchName") or ""), q, 1, true) ~= nil
+			if inWindow(e) then
+				if q == "" then
+					e.Visible = true
+				else
+					e.Visible = string.find(string.lower(e:GetAttribute("SearchName") or ""), q, 1, true) ~= nil
+				end
 			end
 		end
 		if q ~= "" then
 			for _, e in ipairs(S.Elements.All) do
-				if e.Visible then
+				if e.Visible and inWindow(e) then
 					local par = e.Parent
 					while par and par ~= pageHolder do
 						if par:IsA("Frame") and par:GetAttribute("SearchName") then
@@ -2382,7 +2430,7 @@ local S = select(1, ...) or _G.__OSAGE
 S.Store.LoadRemembered()
 
 local Lib = {}
-Lib.Version = "1.2"
+Lib.Version = "1.3"
 
 function Lib.CreateWindow(a, b)
 	local opts = (a == Lib) and b or a
@@ -2421,7 +2469,9 @@ end
 
 function Lib.Unload()
 	S.Store.Flush()
-	for _, w in ipairs(S.Windows or {}) do
+	local wins = {}
+	for _, w in ipairs(S.Windows or {}) do table.insert(wins, w) end
+	for _, w in ipairs(wins) do
 		pcall(function() w.Gui:Destroy() end)
 	end
 	S.Windows = {}
