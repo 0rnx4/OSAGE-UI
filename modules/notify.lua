@@ -15,7 +15,7 @@ function Notify.Init(gui)
 	return holder
 end
 
-function Notify.Push(text)
+function Notify.Push(text, dur)
 	if not Notify.Holder or not Notify.Holder.Parent then return end
 	if Notify.Count >= 4 then return end
 	Notify.Count += 1
@@ -33,5 +33,5 @@ function Notify.Push(text)
 		b:Destroy()
 	end
 	b.Activated:Connect(dismiss)
-	task.delay(4, dismiss)
+	task.delay(dur or 4, dismiss)
 end
