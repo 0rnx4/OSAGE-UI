@@ -228,7 +228,18 @@ function Window.Create(opts)
 		return S.Elements.New(page)
 	end
 
+	local applySearch
+	local searchToken = 0
 	search:GetPropertyChangedSignal("Text"):Connect(function()
+		searchToken += 1
+		local my = searchToken
+		task.delay(0.15, function()
+			if my ~= searchToken or not search.Parent then return end
+			if applySearch then applySearch() end
+		end)
+	end)
+
+	applySearch = function()
 		local q = string.lower(search.Text or "")
 		for _, e in ipairs(S.Elements.All) do
 			if q == "" then
@@ -250,7 +261,7 @@ function Window.Create(opts)
 				end
 			end
 		end
-	end)
+	end
 
 	function lib.Prompt(opts)
 		opts = opts or {}
@@ -353,7 +364,23 @@ function Window.Create(opts)
 		end)
 	end
 
-	S.Input.OnChange(function() relayout() end)
+	function lib.SetScale(v)
+		winScale.Scale = math.clamp(v, 0.5, 2)
+		S.Store.Set("__osage_scale", winScale.Scale)
+	end
+	local savedScale = S.Store.Get("__osage_scale", nil)
+	if savedScale then winScale.Scale = math.clamp(savedScale, 0.5, 2) end
+	if opts.Scale then winScale.Scale = math.clamp(opts.Scale, 0.5, 2) end
+
+	local offRelayout = S.Input.OnChange(function() relayout() end)
+	gui.Destroying:Connect(function()
+		offRelayout()
+		if S.Windows then
+			for i, w in ipairs(S.Windows) do
+				if w == lib then table.remove(S.Windows, i) break end
+			end
+		end
+	end)
 	relayout()
 
 	S.Notify.Init(gui)
