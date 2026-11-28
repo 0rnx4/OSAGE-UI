@@ -22,7 +22,9 @@ Tab:Button("通知", function() OSAGE:Notify("テスト") end)
 
 - `Tooltip`（ホバー説明）と `Depend` は全ての部品で使える。`Desc`（説明文）は Paragraph 以外の全ての部品で使える
 - `Depend = { Flag = "フラグ名", Value = true }` で、他の設定の値に応じて表示・非表示を切り替えられる
-- Toggle と Slider は `Set` / `Get` で後から操作できる。Slider は `Decimals` で小数対応
+- 全ての設定部品は `Set` / `Get` で後から操作できる。`Set(値, true)` でコールバックなしの無音変更。Slider は `Decimals` で小数対応
+- Dropdown と MultiDropdown は戻り値の `SetOptions({ ... })` で選択肢を後から差し替えられる（今の値が消える場合は自動で先頭に移る）
+- ライブラリの版は `OSAGE.Version` で確認できる
 - Dropdown は選択肢が多いと自動で検索欄が出る
 - Keybind は `Mode` で「実行」「切替」「長押し」の3方式。タッチでは方式ごとにタップ操作へ置き換わる
 - テーマは `OSAGE:SetTheme("ダーク")` で生成済みのUIごと即切替（モノクロ / ダーク / ライト）
