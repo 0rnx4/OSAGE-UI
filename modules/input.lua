@@ -1,4 +1,4 @@
-local S = _G.__OSAGE
+local S = select(1, ...) or _G.__OSAGE
 local UIS = game:GetService("UserInputService")
 
 local Input = { Callbacks = {}, Compact = false, Touch = false }
