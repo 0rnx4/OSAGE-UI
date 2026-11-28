@@ -1,4 +1,4 @@
-local PIN = "100c23874bdeecfb7a5e53347497ae766fe58137"
+local PIN = "d52279f0d4a345f6c3d21a7e21614df73ab96318"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
 	{ name = "theme", size = 3310, hash = 2491397581 },
@@ -6,12 +6,11 @@ local MODULES = {
 	{ name = "asset", size = 44711, hash = 3838599225 },
 	{ name = "input", size = 2368, hash = 2557736857 },
 	{ name = "storage", size = 2762, hash = 3884345595 },
-	{ name = "notify", size = 1552, hash = 3410456377 },
-	{ name = "elements", size = 18131, hash = 3286575290 },
+	{ name = "elements", size = 18024, hash = 4139031765 },
 	{ name = "selects", size = 8672, hash = 3791433030 },
 	{ name = "pickers", size = 9983, hash = 1150670804 },
-	{ name = "window", size = 19526, hash = 271922476 },
-	{ name = "main", size = 1308, hash = 2592946662 },
+	{ name = "window", size = 19506, hash = 1297044821 },
+	{ name = "main", size = 1228, hash = 2798656355 },
 }
 
 local function fnv(s)
