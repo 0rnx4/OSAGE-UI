@@ -322,7 +322,8 @@ local function makeApi(container, scrollPage)
 		render()
 		if opt.Flag then
 			regRef(f, function()
-				state = S.Store.Get(opt.Flag, state)
+				local sv = S.Store.Get(opt.Flag, opt.Default or false)
+				state = sv and true or false
 				render()
 			end)
 		end
@@ -343,7 +344,11 @@ local function makeApi(container, scrollPage)
 		opt = norm(opt or {})
 		local minV, maxV = opt.Min or 0, opt.Max or 100
 		local step = opt.Step or (opt.Decimals and opt.Decimals > 0 and (10 ^ -opt.Decimals) or 1)
-		local value = math.clamp(S.Store.Get(opt.Flag, opt.Default or minV), minV, maxV)
+		local function sane(v)
+			if type(v) ~= "number" or v ~= v then return minV end
+			return math.clamp(v, minV, maxV)
+		end
+		local value = sane(S.Store.Get(opt.Flag, opt.Default or minV))
 		local f = card(text, 56 + extraH(opt))
 		titleIn(f, text, 90)
 		descIn(f, opt.Desc, 24)
@@ -411,7 +416,7 @@ local function makeApi(container, scrollPage)
 		render()
 		if opt.Flag then
 			regRef(f, function()
-				value = math.clamp(S.Store.Get(opt.Flag, value), minV, maxV)
+				value = sane(S.Store.Get(opt.Flag, opt.Default or minV))
 				render()
 			end)
 		end
@@ -419,7 +424,7 @@ local function makeApi(container, scrollPage)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
-			value = math.clamp(v, minV, maxV)
+			value = sane(v)
 			if step and step > 0 then
 				value = math.floor(value / step + 0.5) * step
 			end
@@ -462,7 +467,7 @@ local function makeApi(container, scrollPage)
 		end)
 		if opt.Flag then
 			regRef(f, function()
-				box.Text = tostring(S.Store.Get(opt.Flag, box.Text))
+				box.Text = tostring(S.Store.Get(opt.Flag, opt.Default or ""))
 			end)
 		end
 		depend(f, opt)
@@ -490,6 +495,7 @@ local function makeApi(container, scrollPage)
 		Core.corner(fill, 6)
 		local obj = { Frame = f }
 		function obj.Set(v)
+			if type(v) ~= "number" or v ~= v then v = 0 end
 			value = math.clamp(v, 0, 100)
 			fill.Size = UDim2.new(value / 100, 0, 1, 0)
 			lab.Text = tostring(math.floor(value + 0.5)) .. "%"
