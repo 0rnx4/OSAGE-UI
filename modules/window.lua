@@ -38,7 +38,7 @@ function Window.Create(opts)
 	if vp.Y > 120 then winH = math.min(winH, vp.Y - 8) end
 
 	local win = Core.mk("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), ClipsDescendants = true,
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
 		Size = UDim2.new(0, winW, 0, winH), BackgroundColor3 = T.Bg, ClipsDescendants = true, ZIndex = 10,
 	}, gui)
 	Core.corner(win, 18)
@@ -49,6 +49,8 @@ function Window.Create(opts)
 		BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 9,
 	}, gui)
 	Core.corner(shadow, 24)
+	local shadowScale = Core.mk("UIScale", { Scale = 1 }, shadow)
+	local winScale
 	local function syncShadow()
 		shadow.Position = UDim2.new(win.Position.X.Scale, win.Position.X.Offset, win.Position.Y.Scale, win.Position.Y.Offset + 5)
 		shadow.Size = UDim2.new(0, win.Size.X.Offset + 14, 0, win.Size.Y.Offset + 14)
@@ -57,15 +59,20 @@ function Window.Create(opts)
 	win:GetPropertyChangedSignal("Position"):Connect(syncShadow)
 	win:GetPropertyChangedSignal("Size"):Connect(syncShadow)
 	win:GetPropertyChangedSignal("Visible"):Connect(syncShadow)
-	local winScale = Core.mk("UIScale", { Scale = 1 }, win)
+	winScale = Core.mk("UIScale", { Scale = 1 }, win)
+	winScale:GetPropertyChangedSignal("Scale"):Connect(function()
+		shadowScale.Scale = winScale.Scale
+		syncShadow()
+	end)
 
+	local bgSrc = Core.bgSourceFor(opts.BackgroundAssetId, opts.BackgroundFile)
 	local bgImg = Core.mk("ImageLabel", {
-		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Image = Core.bgSourceFor(opts.BackgroundAssetId, opts.BackgroundFile),
+		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Image = bgSrc,
 		ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.5, ZIndex = 11,
 	}, win)
 	Core.corner(bgImg, 18)
 	local veil = Core.mk("Frame", {
-		Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(235, 235, 235),
+		Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = T.Veil,
 		BackgroundTransparency = 0.85, ZIndex = 12,
 	}, win)
 	Core.corner(veil, 18)
@@ -94,12 +101,12 @@ function Window.Create(opts)
 	local titleLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, 14, 0, 2), Size = UDim2.new(0, 180, 0, 22), BackgroundTransparency = 1,
 		Text = cfg.Title, TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 16,
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
+		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, 14, 0, 24), Size = UDim2.new(0, 180, 0, 16), BackgroundTransparency = 1,
 		Text = cfg.Subtitle, TextColor3 = T.Sub, Font = Enum.Font.BuilderSans, TextSize = 12,
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
+		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
 
 	local search = Core.mk("TextBox", {
@@ -162,10 +169,27 @@ function Window.Create(opts)
 	local floatBtn = Core.mk("ImageButton", {
 		Position = UDim2.new(0, 12, 0, 12), Size = UDim2.new(0, 48, 0, 48),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.1,
-		Image = Core.bgSource(), ScaleType = Enum.ScaleType.Crop, Visible = false, ZIndex = 40,
+		Image = bgSrc, ScaleType = Enum.ScaleType.Crop, Visible = false, ZIndex = 40,
 	}, gui)
 	Core.corner(floatBtn, 24)
 	Core.stroke(floatBtn, 0.35)
+	if bgSrc == "" then
+		Core.mk("TextLabel", {
+			Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "OS", TextColor3 = T.TextOnDark,
+			Font = Enum.Font.BuilderSansBold, TextSize = 16, ZIndex = 41,
+		}, floatBtn)
+	end
+
+	local function clampPos(pos, h, margin)
+		local camNow = workspace.CurrentCamera
+		local v = camNow and camNow.ViewportSize or Vector2.new(1024, 768)
+		if v.X <= 120 or v.Y <= 120 then return pos end
+		local cx = pos.X.Scale * v.X + pos.X.Offset
+		local cy = pos.Y.Scale * v.Y + pos.Y.Offset
+		cx = math.clamp(cx, margin, v.X - margin)
+		cy = math.clamp(cy, h, v.Y - margin)
+		return UDim2.new(pos.X.Scale, cx - pos.X.Scale * v.X, pos.Y.Scale, cy - pos.Y.Scale * v.Y)
+	end
 
 
 	local isOpen = true
@@ -195,7 +219,13 @@ function Window.Create(opts)
 			S.Input.Start(input, function(i)
 				local d = i.Position - startIn
 				if math.abs(d.X) + math.abs(d.Y) > 8 then moved = true end
-				floatBtn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+				local np = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+				local cam2 = workspace.CurrentCamera
+				local v2 = cam2 and cam2.ViewportSize or Vector2.new(1024, 768)
+				if v2.X > 120 and v2.Y > 120 then
+					np = UDim2.new(0, math.clamp(np.X.Offset + np.X.Scale * v2.X, 0, v2.X - 48) - np.X.Scale * v2.X, 0, math.clamp(np.Y.Offset + np.Y.Scale * v2.Y, 0, v2.Y - 48) - np.Y.Scale * v2.Y)
+				end
+				floatBtn.Position = np
 			end, function()
 				if not moved then setOpen(true) end
 			end)
@@ -214,7 +244,8 @@ function Window.Create(opts)
 					local d = i.Position - startIn
 					for j, t in ipairs(targets) do
 						local sp = starts[j]
-						t.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
+						local np2 = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
+						t.Position = clampPos(np2, win.Size.Y.Offset * winScale.Scale / 2, 60)
 					end
 				end, nil)
 			end
@@ -297,7 +328,7 @@ function Window.Create(opts)
 			AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = idx == 1, ZIndex = 14,
 		}, pageHolder)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, page)
-		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2) }, page)
+		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2), PaddingBottom = UDim.new(0, 26) }, page)
 		local tab = { Button = btn, Page = page, Name = name, Accent = accent }
 		tabs[idx] = tab
 		tab.Select = nil
@@ -344,28 +375,37 @@ function Window.Create(opts)
 			end
 			return false
 		end
+		local function nameHit(e)
+			return string.find(string.lower(e:GetAttribute("SearchName") or ""), q, 1, true) ~= nil
+		end
+		local function matches(e)
+			if nameHit(e) then return true end
+			local par = e.Parent
+			while par and par ~= pageHolder do
+				if par:GetAttribute("SearchName") and nameHit(par) then return true end
+				par = par.Parent
+			end
+			return false
+		end
+		local mine = {}
 		for _, e in ipairs(S.Elements.All) do
 			if inWindow(e) then
-				if q == "" then
-					e.Visible = true
-				else
-					e.Visible = string.find(string.lower(e:GetAttribute("SearchName") or ""), q, 1, true) ~= nil
-				end
+				table.insert(mine, e)
+				e:SetAttribute("SearchHidden", q ~= "" and not matches(e))
 			end
 		end
 		if q ~= "" then
-			for _, e in ipairs(S.Elements.All) do
-				if e.Visible and inWindow(e) then
+			for _, e in ipairs(mine) do
+				if not e:GetAttribute("SearchHidden") then
 					local par = e.Parent
 					while par and par ~= pageHolder do
-						if par:IsA("Frame") and par:GetAttribute("SearchName") then
-							par.Visible = true
-						end
+						if par:GetAttribute("SearchName") then par:SetAttribute("SearchHidden", false) end
 						par = par.Parent
 					end
 				end
 			end
 		end
+		for _, e in ipairs(mine) do S.Elements.UpdateVisible(e) end
 	end
 
 	function lib.Prompt(a, b)
@@ -373,7 +413,7 @@ function Window.Create(opts)
 		opts = opts or {}
 		local overlay = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-			BackgroundTransparency = 0.45, ZIndex = 80,
+			BackgroundTransparency = 0.45, Active = true, ZIndex = 80,
 		}, gui)
 		local boxW = math.min(360, win.Size.X.Offset - 32)
 		local card = Core.mk("Frame", {
@@ -398,7 +438,9 @@ function Window.Create(opts)
 		}, card)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right }, holder)
 		local function close() overlay:Destroy() end
-		for i, b in ipairs(opts.Buttons or { { Text = "閉じる" } }) do
+		local pbuttons = opts.Buttons
+		if type(pbuttons) ~= "table" or #pbuttons == 0 then pbuttons = { { Text = "閉じる" } } end
+		for i, b in ipairs(pbuttons) do
 			local btn = Core.mk("TextButton", {
 				Size = UDim2.new(0, 96, 0, 36), BackgroundColor3 = T.PanelDark, Text = b.Text,
 				TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 13,
@@ -407,7 +449,7 @@ function Window.Create(opts)
 			Core.corner(btn, 8)
 			btn.Activated:Connect(function()
 				close()
-				if b.Callback then pcall(b.Callback) end
+				S.Safe(b.Callback)
 			end)
 		end
 		return close
@@ -424,17 +466,23 @@ function Window.Create(opts)
 			local startSize = win.Size
 			local startIn = input.Position
 			S.Input.Start(input, function(i)
-				local d = i.Position - startIn
-				local nw = math.clamp(startSize.X.Offset + d.X, 340, 980)
-				local nh = math.clamp(startSize.Y.Offset + d.Y, 300, 760)
+				local sc = math.max(0.5, winScale.Scale)
+				local d = (i.Position - startIn) / sc
+				local camNow = workspace.CurrentCamera
+				local v = camNow and camNow.ViewportSize or Vector2.new(1024, 768)
+				local maxW = (v.X > 120) and math.min(980, (v.X - 8) / sc) or 980
+				local maxH = (v.Y > 120) and math.min(760, (v.Y - 8) / sc) or 760
+				local nw = math.clamp(startSize.X.Offset + d.X, math.min(340, maxW), maxW)
+				local nh = math.clamp(startSize.Y.Offset + d.Y, math.min(300, maxH), maxH)
 				win.Size = UDim2.new(0, nw, 0, nh)
 			end, nil)
 		end
 	end)
 
-	function lib.SetTheme(a, b)
-		local name = (a == lib) and b or a
-		if S.Theme.Swap(gui, name) then
+	function lib.SetTheme(a, b, c)
+		local name, from
+		if a == lib then name, from = b, c else name, from = a, b end
+		if S.Theme.Swap(gui, name, from) then
 			if lib._bg then
 				lib._bg.Veil.BackgroundColor3 = S.Theme.Veil
 			end
@@ -504,6 +552,7 @@ function Window.Create(opts)
 
 	local offRelayout = S.Input.OnChange(function() relayout() end)
 	gui.Destroying:Connect(function()
+		S.Store.Flush()
 		offRelayout()
 		if keyConn then keyConn:Disconnect() end
 		if S.Windows then
