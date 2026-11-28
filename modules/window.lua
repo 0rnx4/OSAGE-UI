@@ -124,8 +124,6 @@ function Window.Create(opts)
 	Core.corner(floatBtn, 24)
 	Core.stroke(floatBtn, 0.35)
 
-	local alive = true
-	gui.Destroying:Connect(function() alive = false end)
 
 	local isOpen = true
 	local function setOpen(open)
@@ -457,7 +455,6 @@ function Window.Create(opts)
 	S.Notify.Init(gui)
 
 	lib._bg = Window.Bg
-	Window.Current = lib
 	S.Windows = S.Windows or {}
 	table.insert(S.Windows, lib)
 	return lib
