@@ -25,15 +25,15 @@ function Window.Create(opts)
 	local cam = workspace.CurrentCamera
 	local vp = cam and cam.ViewportSize or Vector2.new(1024, 768)
 	local compact, _ = S.Input.Get()
-	local winW = compact and (vp.X - 16) or math.min(540, vp.X - 24)
-	local winH = compact and (vp.Y - 170) or math.min(400, vp.Y - 90)
+	local winW = compact and (vp.X - 16) or math.min(480, vp.X - 24)
+	local winH = compact and (vp.Y - 200) or math.min(350, vp.Y - 90)
 	winW = math.max(320, winW)
 	winH = math.max(300, winH)
 
 	local top = Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8),
 		Size = UDim2.new(0, math.min(400, winW), 0, 30), BackgroundColor3 = T.PanelDark,
-		BackgroundTransparency = 0.1, ZIndex = 30,
+		BackgroundTransparency = 0.3, ZIndex = 30,
 	}, gui)
 	Core.corner(top, 14)
 	local topText = Core.mk("TextLabel", {
@@ -57,28 +57,28 @@ function Window.Create(opts)
 	Core.corner(bgImg, 18)
 	local veil = Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(235, 235, 235),
-		BackgroundTransparency = 0.5, ZIndex = 12,
+		BackgroundTransparency = 0.85, ZIndex = 12,
 	}, win)
 	Core.corner(veil, 18)
 	Window.Bg = { Img = bgImg, Veil = veil }
 
 	local header = Core.mk("Frame", {
-		Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.12, ZIndex = 13,
+		Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ZIndex = 13,
 	}, win)
 	local titleLbl = Core.mk("TextLabel", {
-		Position = UDim2.new(0, 14, 0, 4), Size = UDim2.new(0, 180, 0, 24), BackgroundTransparency = 1,
+		Position = UDim2.new(0, 14, 0, 2), Size = UDim2.new(0, 180, 0, 22), BackgroundTransparency = 1,
 		Text = cfg.Title, TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 16,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
 	}, header)
 	local subLbl = Core.mk("TextLabel", {
-		Position = UDim2.new(0, 14, 0, 27), Size = UDim2.new(0, 180, 0, 18), BackgroundTransparency = 1,
+		Position = UDim2.new(0, 14, 0, 24), Size = UDim2.new(0, 180, 0, 16), BackgroundTransparency = 1,
 		Text = cfg.Subtitle, TextColor3 = T.Sub, Font = Enum.Font.BuilderSans, TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
 	}, header)
 
 	local search = Core.mk("TextBox", {
 		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -86, 0.5, 0),
-		Size = UDim2.new(0, 160, 0, 32), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
+		Size = UDim2.new(0, 150, 0, 28), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.25,
 		Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
 		Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 14,
 	}, header)
@@ -88,22 +88,22 @@ function Window.Create(opts)
 	local function headBtn(txt, off, color)
 		local b = Core.mk("TextButton", {
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, off, 0.5, 0),
-			Size = UDim2.new(0, 32, 0, 32), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
+			Size = UDim2.new(0, 28, 0, 28), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.25,
 			Text = txt, TextColor3 = color, Font = Enum.Font.BuilderSansBold, TextSize = 15, ZIndex = 14,
 		}, header)
 		Core.corner(b, 8)
 		return b
 	end
-	local minBtn = headBtn("-", -44, T.Text)
+	local minBtn = headBtn("-", -42, T.Text)
 	local closeBtn = headBtn("X", -8, Color3.fromRGB(170, 30, 30))
 
 	local strip = Core.mk("Frame", {
-		Position = UDim2.new(0, 0, 0, 52), Size = UDim2.new(1, 0, 0, 46),
-		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.2, ZIndex = 13, Visible = false,
+		Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(1, 0, 0, 38),
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 13, Visible = false,
 	}, win)
 	local sidebar = Core.mk("Frame", {
-		Position = UDim2.new(0, 0, 0, 52), Size = UDim2.new(0, 168, 1, -52),
-		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.18, ZIndex = 13,
+		Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(0, 128, 1, -46),
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 13,
 	}, win)
 	Core.mk("TextLabel", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -8),
@@ -116,16 +116,17 @@ function Window.Create(opts)
 		BackgroundTransparency = 1, ZIndex = 14, BorderSizePixel = 0, ScrollBarThickness = 0,
 		CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	}, sidebar)
-	local tabLayout = Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, tabHolder)
+	local tabLayout = Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, tabHolder)
 
 	local pageHolder = Core.mk("Frame", { BackgroundTransparency = 1, ZIndex = 13 }, win)
 
-	local floatBtn = Core.mk("TextButton", {
-		Position = UDim2.new(0, 12, 0, 52), Size = UDim2.new(0, 56, 0, 56),
-		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.05, Text = cfg.Title,
-		TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 9, Visible = false, ZIndex = 40,
+	local floatBtn = Core.mk("ImageButton", {
+		Position = UDim2.new(0, 12, 0, 46), Size = UDim2.new(0, 48, 0, 48),
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.1,
+		Image = Core.bgSource(), ScaleType = Enum.ScaleType.Crop, Visible = false, ZIndex = 40,
 	}, gui)
-	Core.corner(floatBtn, 28)
+	Core.corner(floatBtn, 24)
+	Core.stroke(floatBtn, 0.35)
 
 	local alive = true
 	gui.Destroying:Connect(function() alive = false end)
@@ -144,7 +145,20 @@ function Window.Create(opts)
 		end
 	end
 	minBtn.Activated:Connect(function() setOpen(false) end)
-	floatBtn.Activated:Connect(function() setOpen(true) end)
+	floatBtn.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			local startPos = floatBtn.Position
+			local startIn = input.Position
+			local moved = false
+			S.Input.Start(input, function(i)
+				local d = i.Position - startIn
+				if math.abs(d.X) + math.abs(d.Y) > 8 then moved = true end
+				floatBtn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+			end, function()
+				if not moved then setOpen(true) end
+			end)
+		end
+	end)
 	closeBtn.Activated:Connect(function() gui:Destroy() end)
 
 	local function dragify(handle)
@@ -178,28 +192,28 @@ function Window.Create(opts)
 			sidebar.Visible = false
 			strip.Visible = true
 			tabHolder.Parent = strip
-			tabHolder.Position = UDim2.new(0, 8, 0, 6)
-			tabHolder.Size = UDim2.new(1, -16, 1, -12)
+			tabHolder.Position = UDim2.new(0, 6, 0, 4)
+			tabHolder.Size = UDim2.new(1, -12, 1, -8)
 			tabLayout.FillDirection = Enum.FillDirection.Horizontal
 			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.X
-			pageHolder.Position = UDim2.new(0, 0, 0, 98)
-			pageHolder.Size = UDim2.new(1, 0, 1, -98)
+			pageHolder.Position = UDim2.new(0, 0, 0, 84)
+			pageHolder.Size = UDim2.new(1, 0, 1, -84)
 		else
 			sidebar.Visible = true
 			strip.Visible = false
 			tabHolder.Parent = sidebar
 			tabHolder.Position = UDim2.new(0, 8, 0, 10)
-			tabHolder.Size = UDim2.new(1, -16, 1, -48)
+			tabHolder.Size = UDim2.new(1, -16, 1, -44)
 			tabLayout.FillDirection = Enum.FillDirection.Vertical
 			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
-			pageHolder.Position = UDim2.new(0, 168, 0, 52)
-			pageHolder.Size = UDim2.new(1, -168, 1, -52)
+			pageHolder.Position = UDim2.new(0, 128, 0, 46)
+			pageHolder.Size = UDim2.new(1, -128, 1, -46)
 		end
 		for _, t in ipairs(tabs) do
 			if isCompact then
-				t.Button.Size = UDim2.new(0, 104, 1, 0)
+				t.Button.Size = UDim2.new(0, 88, 1, 0)
 			else
-				t.Button.Size = UDim2.new(1, 0, 0, 38)
+				t.Button.Size = UDim2.new(1, 0, 0, 32)
 			end
 		end
 		S.Elements.ResizeAll()
@@ -214,7 +228,7 @@ function Window.Create(opts)
 		end
 		local idx = #tabs + 1
 		local btn = Core.mk("TextButton", {
-			BackgroundColor3 = T.Panel, AutoButtonColor = true, Text = name,
+			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.25, AutoButtonColor = true, Text = name,
 			Font = Enum.Font.BuilderSansBold, TextSize = 13, LayoutOrder = idx, ZIndex = 15,
 		}, tabHolder)
 		Core.corner(btn, 8)
@@ -230,7 +244,7 @@ function Window.Create(opts)
 			ScrollBarImageColor3 = T.Line, CanvasSize = UDim2.new(0, 0, 0, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = idx == 1, ZIndex = 14,
 		}, pageHolder)
-		Core.mk("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, page)
+		Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, page)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 4) }, page)
 		local tab = { Button = btn, Page = page, Name = name }
 		tabs[idx] = tab
@@ -238,11 +252,11 @@ function Window.Create(opts)
 		local function select()
 			for _, t in ipairs(tabs) do
 				t.Page.Visible = false
-				t.Button.BackgroundTransparency = 0.45
+				t.Button.BackgroundTransparency = 0.55
 				t.Button.TextColor3 = T.TextOnDark
 			end
 			page.Visible = true
-			btn.BackgroundTransparency = 0.05
+			btn.BackgroundTransparency = 0.25
 			btn.TextColor3 = T.Text
 		end
 		tab.Select = select
@@ -371,11 +385,11 @@ function Window.Create(opts)
 		elseif mode == "薄く" then
 			bg.Img.Visible = true
 			bg.Img.ImageTransparency = 0.5
-			bg.Veil.BackgroundTransparency = 0.75
+			bg.Veil.BackgroundTransparency = 0.92
 		else
 			bg.Img.Visible = true
 			bg.Img.ImageTransparency = 0.08
-			bg.Veil.BackgroundTransparency = 0.5
+			bg.Veil.BackgroundTransparency = 0.85
 		end
 	end
 
@@ -465,10 +479,10 @@ function Window.SetBackground(mode)
 	elseif mode == "薄く" then
 		bg.Img.Visible = true
 		bg.Img.ImageTransparency = 0.5
-		bg.Veil.BackgroundTransparency = 0.75
+		bg.Veil.BackgroundTransparency = 0.92
 	else
 		bg.Img.Visible = true
 		bg.Img.ImageTransparency = 0.08
-		bg.Veil.BackgroundTransparency = 0.6
+		bg.Veil.BackgroundTransparency = 0.85
 	end
 end
