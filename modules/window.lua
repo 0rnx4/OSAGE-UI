@@ -16,8 +16,15 @@ function Window.Create(opts)
 	}
 	local parent = Core.clampGuiParent(LP)
 	Core.destroyStale("OSAGE UI")
-	local old = parent:FindFirstChild("OSAGE UI")
-	if old then old:Destroy() end
+	for _, old in ipairs(parent:GetChildren()) do
+		if old.Name == "OSAGE UI" and old:IsA("ScreenGui") then
+			local live = false
+			for _, w in ipairs(S.Windows or {}) do
+				if w.Gui == old then live = true break end
+			end
+			if not live then old:Destroy() end
+		end
+	end
 
 	local gui = Core.mk("ScreenGui", { Name = "OSAGE UI", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 50 }, parent)
 	local cam = workspace.CurrentCamera
@@ -329,16 +336,26 @@ function Window.Create(opts)
 
 	applySearch = function()
 		local q = string.lower(search.Text or "")
+		local function inWindow(e)
+			local node = e
+			while node do
+				if node == gui then return true end
+				node = node.Parent
+			end
+			return false
+		end
 		for _, e in ipairs(S.Elements.All) do
-			if q == "" then
-				e.Visible = true
-			else
-				e.Visible = string.find(string.lower(e:GetAttribute("SearchName") or ""), q, 1, true) ~= nil
+			if inWindow(e) then
+				if q == "" then
+					e.Visible = true
+				else
+					e.Visible = string.find(string.lower(e:GetAttribute("SearchName") or ""), q, 1, true) ~= nil
+				end
 			end
 		end
 		if q ~= "" then
 			for _, e in ipairs(S.Elements.All) do
-				if e.Visible then
+				if e.Visible and inWindow(e) then
 					local par = e.Parent
 					while par and par ~= pageHolder do
 						if par:IsA("Frame") and par:GetAttribute("SearchName") then
