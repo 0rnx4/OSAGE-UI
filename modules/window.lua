@@ -9,8 +9,15 @@ local LP = Players.LocalPlayer
 local Window = {}
 S.Window = Window
 
-function Window.Create()
+function Window.Create(opts)
+	opts = opts or {}
+	local cfg = {
+		Title = opts.Title or S.Settings.Title,
+		Subtitle = opts.Subtitle or opts.Author or S.Settings.Subtitle,
+		Footer = opts.Footer or S.Settings.Footer,
+	}
 	local parent = Core.clampGuiParent(LP)
+	Core.destroyStale("OSAGE UI")
 	local old = parent:FindFirstChild("OSAGE UI")
 	if old then old:Destroy() end
 
@@ -44,7 +51,7 @@ function Window.Create()
 	local winScale = Core.mk("UIScale", { Scale = 1 }, win)
 
 	local bgImg = Core.mk("ImageLabel", {
-		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Image = Core.bgSource(),
+		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Image = Core.bgSourceFor(opts.BackgroundAssetId, opts.BackgroundFile),
 		ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.08, ZIndex = 11,
 	}, win)
 	Core.corner(bgImg, 12)
@@ -60,12 +67,12 @@ function Window.Create()
 	}, win)
 	Core.mk("TextLabel", {
 		Position = UDim2.new(0, 14, 0, 4), Size = UDim2.new(0, 180, 0, 24), BackgroundTransparency = 1,
-		Text = S.Settings.Title, TextColor3 = T.Text, Font = Enum.Font.GothamBold, TextSize = 16,
+		Text = cfg.Title, TextColor3 = T.Text, Font = Enum.Font.GothamBold, TextSize = 16,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
 	}, header)
 	Core.mk("TextLabel", {
 		Position = UDim2.new(0, 14, 0, 27), Size = UDim2.new(0, 180, 0, 18), BackgroundTransparency = 1,
-		Text = S.Settings.Subtitle, TextColor3 = T.Sub, Font = Enum.Font.Gotham, TextSize = 12,
+		Text = cfg.Subtitle, TextColor3 = T.Sub, Font = Enum.Font.Gotham, TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
 	}, header)
 
@@ -100,7 +107,7 @@ function Window.Create()
 	}, win)
 	Core.mk("TextLabel", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -8),
-		Size = UDim2.new(1, -20, 0, 20), BackgroundTransparency = 1, Text = S.Settings.Footer,
+		Size = UDim2.new(1, -20, 0, 20), BackgroundTransparency = 1, Text = cfg.Footer,
 		TextColor3 = T.SubOnDark, Font = Enum.Font.Gotham, TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
 	}, sidebar)
@@ -112,7 +119,7 @@ function Window.Create()
 
 	local floatBtn = Core.mk("TextButton", {
 		Position = UDim2.new(0, 12, 0, 52), Size = UDim2.new(0, 56, 0, 56),
-		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.05, Text = S.Settings.Title,
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.05, Text = cfg.Title,
 		TextColor3 = T.TextOnDark, Font = Enum.Font.GothamBold, TextSize = 9, Visible = false, ZIndex = 40,
 	}, gui)
 	Core.corner(floatBtn, 28)
@@ -185,7 +192,8 @@ function Window.Create()
 		S.Elements.ResizeAll()
 	end
 
-	function lib.Tab(name)
+	function lib.Tab(a, b)
+		local name = (type(a) == "table") and b or a
 		local idx = #tabs + 1
 		local btn = Core.mk("TextButton", {
 			BackgroundColor3 = T.Panel, AutoButtonColor = true, Text = name,
@@ -248,7 +256,7 @@ function Window.Create()
 				if item then ping = math.floor(item:GetValue()) end
 			end)
 			if ping == 0 then pcall(function() ping = math.floor(LP:GetNetworkPing() * 1000) end) end
-			topText.Text = string.format("OSAGE UI  |  %d fps  |  %d ms  |  %s  |  %s", fps, ping, os.date("%H:%M"), LP.Name)
+			topText.Text = string.format("%s  |  %d fps  |  %d ms  |  %s  |  %s", cfg.Title, fps, ping, os.date("%H:%M"), LP.Name)
 			task.wait(0.5)
 		end
 		conn:Disconnect()
