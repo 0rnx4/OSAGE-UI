@@ -25,7 +25,7 @@ function Notify.Push(text, dur)
 		Text = tostring(text), TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSans, TextSize = 13,
 		AutoButtonColor = true, ZIndex = 61, LayoutOrder = math.floor(os.clock() * 1000),
 	}, Notify.Holder)
-	Core.corner(b, 8)
+	Core.corner(b, 10)
 	local gone = false
 	local function dismiss()
 		if gone then return end
