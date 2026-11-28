@@ -39,14 +39,14 @@ function Elements.New(page)
 		return Core.mk("TextLabel", {
 			Size = UDim2.new(1, -(size or 16), 1, 0), Position = UDim2.new(0, 8, 0, 0),
 			BackgroundTransparency = 1, Text = text, TextColor3 = T.Text,
-			Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
+			Font = Enum.Font.BuilderSansBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
 		}, f)
 	end
 
 	function api.Label(text)
 		local f = card(text, 34)
 		local l = labelIn(f, text)
-		l.Font = Enum.Font.Gotham
+		l.Font = Enum.Font.BuilderSans
 		return f
 	end
 
@@ -54,7 +54,7 @@ function Elements.New(page)
 		local f = card(text, 44)
 		local b = Core.mk("TextButton", {
 			Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = text,
-			TextColor3 = T.Text, Font = Enum.Font.GothamBold, TextSize = 14, ZIndex = 16,
+			TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 14, ZIndex = 16,
 		}, f)
 		b.Activated:Connect(function() if cb then pcall(cb) end end)
 		return f
@@ -77,7 +77,7 @@ function Elements.New(page)
 		Core.corner(knob, 11)
 		local mark = Core.mk("TextLabel", {
 			Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "",
-			TextColor3 = T.Text, Font = Enum.Font.GothamBold, TextSize = 13, ZIndex = 18,
+			TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 18,
 		}, knob)
 		local function render()
 			sw.BackgroundColor3 = state and T.PanelDark or T.Off
@@ -102,7 +102,7 @@ function Elements.New(page)
 		local f = card(text, 60)
 		local lab = Core.mk("TextLabel", {
 			Size = UDim2.new(1, -16, 0, 20), Position = UDim2.new(0, 10, 0, 4),
-			BackgroundTransparency = 1, TextColor3 = T.Text, Font = Enum.Font.GothamBold,
+			BackgroundTransparency = 1, TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold,
 			TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
 		}, f)
 		local track = Core.mk("Frame", {
@@ -116,13 +116,13 @@ function Elements.New(page)
 		Core.corner(fill, 6)
 		local minus = Core.mk("TextButton", {
 			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -52, 0, 2), Size = UDim2.new(0, 24, 0, 20),
-			BackgroundColor3 = T.PanelDark, Text = "-", TextColor3 = T.TextOnDark, Font = Enum.Font.GothamBold,
+			BackgroundColor3 = T.PanelDark, Text = "-", TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold,
 			TextSize = 13, ZIndex = 17,
 		}, f)
 		Core.corner(minus, 6)
 		local plus = Core.mk("TextButton", {
 			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 2), Size = UDim2.new(0, 24, 0, 20),
-			BackgroundColor3 = T.PanelDark, Text = "+", TextColor3 = T.TextOnDark, Font = Enum.Font.GothamBold,
+			BackgroundColor3 = T.PanelDark, Text = "+", TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold,
 			TextSize = 13, ZIndex = 17,
 		}, f)
 		Core.corner(plus, 6)
@@ -166,7 +166,7 @@ function Elements.New(page)
 		local btn = Core.mk("TextButton", {
 			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8),
 			Size = UDim2.new(0, 150, 0, 32), BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
-			Font = Enum.Font.GothamBold, TextSize = 13, ZIndex = 16,
+			Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 16,
 		}, f)
 		Core.corner(btn, 7)
 		local list = Core.mk("Frame", {
@@ -179,7 +179,7 @@ function Elements.New(page)
 		for _, name in ipairs(options) do
 			local ob = Core.mk("TextButton", {
 				Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
-				Text = name, TextColor3 = T.Text, Font = Enum.Font.Gotham, TextSize = 13, ZIndex = 17,
+				Text = name, TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17,
 			}, list)
 			Core.corner(ob, 6)
 			ob.Activated:Connect(function()
@@ -210,7 +210,7 @@ function Elements.New(page)
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
 			Size = UDim2.new(0, 170, 0, 32), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
 			Text = tostring(S.Store.Get(opt.Flag, opt.Default or "")), PlaceholderText = opt.Placeholder or "",
-			TextColor3 = T.Text, Font = Enum.Font.Gotham, TextSize = 13, ClearTextOnFocus = false, ZIndex = 16,
+			TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 16,
 		}, f)
 		Core.corner(box, 7)
 		Core.stroke(box, 0.8)
@@ -230,15 +230,16 @@ function Elements.New(page)
 		local btn = Core.mk("TextButton", {
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
 			Size = UDim2.new(0, 150, 0, 32), BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
-			Font = Enum.Font.GothamBold, TextSize = 13, ZIndex = 16,
+			Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 16,
 		}, f)
 		Core.corner(btn, 7)
 		local keyName = S.Store.Get(opt.Flag, opt.Default or "None")
 		local capturing = false
 		local function render()
 			local _, touch = S.Input.Get()
-			if capturing then btn.Text = "..."
+			if capturing then btn.Text = "入力待ち"
 			elseif touch then btn.Text = "タップで実行"
+			elseif keyName == "None" then btn.Text = "未設定"
 			else btn.Text = keyName end
 		end
 		btn.Activated:Connect(function()
