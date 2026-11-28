@@ -45,7 +45,6 @@ local function b64decode(data)
 	end
 	return table.concat(out)
 end
-Core.B64Decode = b64decode
 
 local function tryGetters(name)
 	for _, getter in ipairs({ getcustomasset, getsynasset, getasset }) do
