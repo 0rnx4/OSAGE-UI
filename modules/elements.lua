@@ -267,5 +267,13 @@ function Elements.New(page)
 		return f
 	end
 
+	for _, k in ipairs({ "Label", "Button", "Toggle", "Slider", "Dropdown", "Textbox", "Keybind" }) do
+		local fn = api[k]
+		api[k] = function(a, b, c)
+			if a == api then return fn(b, c) end
+			return fn(a, b, c)
+		end
+	end
+
 	return api
 end
