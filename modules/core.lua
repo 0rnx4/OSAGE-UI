@@ -130,3 +130,31 @@ function S.Delay(t, fn, ...)
 	end
 	return false
 end
+
+function S.Tween(obj, props, dur)
+	if S._tweenOk == nil then
+		S._tweenOk = false
+		pcall(function()
+			local ts = game:GetService("TweenService")
+			if ts and ts.Create and TweenInfo and TweenInfo.new then
+				S._tweenSvc = ts
+				S._tweenOk = true
+			end
+		end)
+	end
+	local done = false
+	if S._tweenOk then
+		pcall(function()
+			local tw = S._tweenSvc:Create(obj, TweenInfo.new(dur or 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
+			if tw and tw.Play then
+				tw:Play()
+				done = true
+			end
+		end)
+	end
+	if not done then
+		for k, v in pairs(props) do
+			pcall(function() obj[k] = v end)
+		end
+	end
+end
