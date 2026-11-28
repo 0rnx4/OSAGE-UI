@@ -130,12 +130,15 @@ local function makeApi(container, scrollPage)
 		end)
 	end
 
-	function api.Label(text)
+	function api.Label(text, opt)
+		opt = norm(opt or {})
 		local f = card(text, 34)
 		local l = titleIn(f, text)
 		l.Font = Enum.Font.BuilderSans
 		l.Size = UDim2.new(1, -16, 1, 0)
 		l.Position = UDim2.new(0, 8, 0, 0)
+		depend(f, opt)
+		tooltip(f, opt)
 		return f
 	end
 
@@ -286,7 +289,6 @@ local function makeApi(container, scrollPage)
 			if opt.Callback then pcall(opt.Callback, state) end
 		end)
 		render()
-		if opt.Callback then pcall(opt.Callback, state) end
 		if opt.Flag then
 			table.insert(S.Refreshers, function()
 				state = S.Store.Get(opt.Flag, state)
@@ -300,6 +302,7 @@ local function makeApi(container, scrollPage)
 			state = v and true or false
 			render()
 			S.Store.Set(opt.Flag, state)
+			if opt.Callback then pcall(opt.Callback, state) end
 		end
 		function obj.Get() return state end
 		return obj
@@ -308,7 +311,7 @@ local function makeApi(container, scrollPage)
 	function api.Slider(text, opt)
 		opt = norm(opt or {})
 		local minV, maxV = opt.Min or 0, opt.Max or 100
-		local step = opt.Step or 1
+		local step = opt.Step or (opt.Decimals and opt.Decimals > 0 and (10 ^ -opt.Decimals) or 1)
 		local value = math.clamp(S.Store.Get(opt.Flag, opt.Default or minV), minV, maxV)
 		local f = card(text, 60 + extraH(opt))
 		titleIn(f, text, 90)
@@ -381,6 +384,12 @@ local function makeApi(container, scrollPage)
 		local obj = { Frame = f }
 		function obj.Set(v)
 			value = math.clamp(v, minV, maxV)
+			if step and step > 0 then
+				value = math.floor(value / step + 0.5) * step
+			end
+			local m = 10 ^ (opt.Decimals or 0)
+			value = math.floor(value * m + 0.5) / m
+			value = math.clamp(value, minV, maxV)
 			render()
 			commit()
 		end
@@ -884,6 +893,14 @@ local function makeApi(container, scrollPage)
 		return obj
 	end
 
+	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Textbox", "Keybind", "Progress", "ColorPicker", "Code" }) do
+		local fn = api[k]
+		api[k] = function(a, b, c)
+			if a == api then return fn(b, c) end
+			return fn(a, b, c)
+		end
+	end
+
 	api.AddToggle = api.Toggle
 	api.AddSlider = api.Slider
 	api.AddButton = api.Button
@@ -894,14 +911,6 @@ local function makeApi(container, scrollPage)
 	api.AddKeybind = api.Keybind
 	api.AddColorPicker = api.ColorPicker
 	api.AddLabel = api.Label
-	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Textbox", "Keybind", "Progress", "ColorPicker", "Code" }) do
-		local fn = api[k]
-		api[k] = function(a, b, c)
-			if a == api then return fn(b, c) end
-			return fn(a, b, c)
-		end
-	end
-
 	return api
 end
 
