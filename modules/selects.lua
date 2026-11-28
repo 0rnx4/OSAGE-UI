@@ -22,7 +22,7 @@ S.ElementsParts.Selects = function(ctx)
 		f.ClipsDescendants = true
 		titleIn(f, text, 170)
 		local btn = Core.mk("TextButton", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 10),
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8),
 			Size = UDim2.new(0, 132, 0, 28), BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
 			Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 16,
 		}, f)
@@ -57,9 +57,9 @@ S.ElementsParts.Selects = function(ctx)
 		if opt.Multi then return P.MultiDropdown(text, opt) end
 		local options = opt.Options or {}
 		local value = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
-		local baseH = 48 + extraH(opt)
+		local baseH = 44 + extraH(opt)
 		local f, btn, list = dropShell(text, opt, baseH)
-		descIn(f, opt.Desc, 26)
+		descIn(f, opt.Desc, 24, 150)
 		local withSearch = #options > 6
 		local rowsCell = { n = #options + (withSearch and 1 or 0) }
 		local render
