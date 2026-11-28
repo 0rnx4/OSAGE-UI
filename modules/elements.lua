@@ -53,6 +53,15 @@ local function makeApi(container, scrollPage)
 		}, f)
 	end
 
+	local function norm(opt)
+		if type(opt) == "table" then
+			if opt.Default == nil then opt.Default = opt.Value end
+			if opt.Decimals == nil then opt.Decimals = opt.Rounding end
+			if opt.Options == nil then opt.Options = opt.Values end
+		end
+		return opt
+	end
+
 	local function extraH(opt)
 		return (opt and opt.Desc) and 18 or 0
 	end
@@ -63,9 +72,10 @@ local function makeApi(container, scrollPage)
 		local function check()
 			f.Visible = (S.Store.Get(flag, nil) == want)
 		end
-		S.Store.OnChange(function(fl)
+		local off = S.Store.OnChange(function(fl)
 			if fl == flag then check() end
 		end)
+		f.Destroying:Connect(off)
 		check()
 	end
 
@@ -90,6 +100,34 @@ local function makeApi(container, scrollPage)
 		f.MouseLeave:Connect(function()
 			if tip then tip.Visible = false end
 		end)
+		local pressing = false
+		f.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch then
+				pressing = true
+				task.delay(0.5, function()
+					if pressing and f.Parent then
+						local root = f:FindFirstAncestorOfClass("ScreenGui")
+						if root then
+							if not tip or not tip.Parent then
+								tip = Core.mk("TextLabel", {
+									BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
+									Font = Enum.Font.BuilderSans, TextSize = 12, ZIndex = 90,
+								}, root)
+								Core.corner(tip, 6)
+							end
+							tip.Text = opt.Tooltip
+							tip.Size = UDim2.new(0, math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 16), 0, 24)
+							tip.Position = UDim2.new(0, f.AbsolutePosition.X, 0, math.max(0, f.AbsolutePosition.Y - 28))
+							tip.Visible = true
+							task.delay(2, function() if tip then tip.Visible = false end end)
+						end
+					end
+				end)
+			end
+		end)
+		f.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch then pressing = false end
+		end)
 	end
 
 	function api.Label(text)
@@ -102,6 +140,9 @@ local function makeApi(container, scrollPage)
 	end
 
 	function api.Paragraph(text)
+		if type(text) == "table" then
+			text = tostring(text.Title or "") .. (text.Content and ("\n" .. tostring(text.Content)) or "")
+		end
 		local lines = math.max(1, math.ceil(#tostring(text) / 34))
 		local f = card(text, 16 + lines * 16)
 		local l = titleIn(f, text)
@@ -144,17 +185,63 @@ local function makeApi(container, scrollPage)
 	end
 
 	function api.Button(text, cb)
+		local opt = nil
+		if type(cb) == "table" then
+			opt = cb
+			cb = opt.Callback
+		end
 		local f = card(text, 44)
 		local b = Core.mk("TextButton", {
 			Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = text,
 			TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 14, ZIndex = 16,
 		}, f)
-		b.Activated:Connect(function() if cb then pcall(cb) end end)
+		if opt and opt.DoubleClick then
+			local armed = false
+			b.Activated:Connect(function()
+				if not armed then
+					armed = true
+					b.Text = "もう一度押すと実行"
+					task.delay(1.2, function()
+						armed = false
+						if b.Parent then b.Text = text end
+					end)
+				else
+					armed = false
+					b.Text = text
+					if cb then pcall(cb) end
+				end
+			end)
+		else
+			b.Activated:Connect(function() if cb then pcall(cb) end end)
+		end
+		return f
+	end
+
+	function api.Code(text)
+		local f = card(text, 44)
+		local l = titleIn(f, text, 90)
+		l.Font = Enum.Font.Code
+		l.TextSize = 12
+		local b = Core.mk("TextButton", {
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
+			Size = UDim2.new(0, 74, 0, 30), BackgroundColor3 = T.PanelDark, Text = "コピー",
+			TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 16,
+		}, f)
+		Core.corner(b, 7)
+		b.Activated:Connect(function()
+			local setter = setclipboard or toclipboard or writeclipboard
+			if setter then
+				pcall(setter, text)
+				S.Notify.Push("コピーした")
+			else
+				S.Notify.Push("この環境ではコピー不可")
+			end
+		end)
 		return f
 	end
 
 	function api.Toggle(text, opt)
-		opt = opt or {}
+		opt = norm(opt or {})
 		local state = S.Store.Get(opt.Flag, opt.Default and true or false)
 		local f = card(text, 48 + extraH(opt))
 		titleIn(f, text, 70)
@@ -205,7 +292,7 @@ local function makeApi(container, scrollPage)
 	end
 
 	function api.Slider(text, opt)
-		opt = opt or {}
+		opt = norm(opt or {})
 		local minV, maxV = opt.Min or 0, opt.Max or 100
 		local step = opt.Step or 1
 		local value = math.clamp(S.Store.Get(opt.Flag, opt.Default or minV), minV, maxV)
@@ -323,7 +410,8 @@ local function makeApi(container, scrollPage)
 	end
 
 	function api.Dropdown(text, opt)
-		opt = opt or {}
+		opt = norm(opt or {})
+		if opt.Multi then return api.MultiDropdown(text, opt) end
 		local options = opt.Options or {}
 		local value = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
 		local baseH = 48 + extraH(opt)
@@ -378,7 +466,7 @@ local function makeApi(container, scrollPage)
 	end
 
 	function api.MultiDropdown(text, opt)
-		opt = opt or {}
+		opt = norm(opt or {})
 		local options = opt.Options or {}
 		local saved = S.Store.Get(opt.Flag, opt.Default or {})
 		local chosen = {}
@@ -436,7 +524,7 @@ local function makeApi(container, scrollPage)
 	end
 
 	function api.Textbox(text, opt)
-		opt = opt or {}
+		opt = norm(opt or {})
 		local f = card(text, 48 + extraH(opt))
 		titleIn(f, text, 190)
 		descIn(f, opt.Desc, 26)
@@ -473,7 +561,7 @@ local function makeApi(container, scrollPage)
 	end
 
 	function api.Keybind(text, opt)
-		opt = opt or {}
+		opt = norm(opt or {})
 		local mode = opt.Mode or "実行"
 		local f = card(text, 48 + extraH(opt))
 		titleIn(f, text, 170)
@@ -537,32 +625,45 @@ local function makeApi(container, scrollPage)
 			local _, touch = S.Input.Get()
 			if touch and mode == "長押し" then release() end
 		end)
-		UIS.InputBegan:Connect(function(input, gpe)
-			if capturing and input.UserInputType == Enum.UserInputType.Keyboard then
+		local offKey = S.Input.OnKey(function(input, gpe, ended)
+			if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+			if not ended and capturing then
 				capturing = false
 				keyName = input.KeyCode.Name
 				S.Store.Set(opt.Flag, keyName)
 				render()
-				return
+				return true
 			end
-			if not gpe and input.UserInputType == Enum.UserInputType.Keyboard and keyName ~= "None" then
-				if input.KeyCode.Name == keyName then press() end
-			end
-		end)
-		UIS.InputEnded:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.Keyboard and keyName ~= "None" then
-				if input.KeyCode.Name == keyName then release() end
+			if keyName == "None" or input.KeyCode.Name ~= keyName then return end
+			if ended then
+				release()
+			elseif not gpe then
+				press()
 			end
 		end)
-		S.Input.OnChange(render)
+		local offChange = S.Input.OnChange(render)
+		f.Destroying:Connect(function()
+			offKey()
+			offChange()
+		end)
 		render()
 		depend(f, opt)
 		tooltip(f, opt)
-		return f
+		local obj = { Frame = f }
+		function obj.GetState() return held end
+		function obj.SetValue(key, m)
+			if key then
+				keyName = key.Name or tostring(key)
+				S.Store.Set(opt.Flag, keyName)
+			end
+			if m then mode = m end
+			render()
+		end
+		return obj
 	end
 
 	function api.Progress(text, opt)
-		opt = opt or {}
+		opt = norm(opt or {})
 		local value = math.clamp(opt.Default or 0, 0, 100)
 		local f = card(text, 52)
 		titleIn(f, text, 60)
@@ -590,7 +691,7 @@ local function makeApi(container, scrollPage)
 	end
 
 	function api.ColorPicker(text, opt)
-		opt = opt or {}
+		opt = norm(opt or {})
 		local saved = S.Store.Get(opt.Flag, nil)
 		local col = opt.Default or Color3.fromRGB(20, 20, 20)
 		if type(saved) == "table" and saved[1] then
@@ -607,20 +708,28 @@ local function makeApi(container, scrollPage)
 		Core.corner(swatch, 7)
 		Core.stroke(swatch, 0.5)
 		local panel = Core.mk("Frame", {
-			Position = UDim2.new(0, 8, 0, baseH), Size = UDim2.new(1, -16, 0, 142),
+			Position = UDim2.new(0, 8, 0, baseH), Size = UDim2.new(1, -16, 0, 214),
 			BackgroundTransparency = 1, Visible = false, ZIndex = 16,
 		}, f)
-		local channels = { { "赤", "R" }, { "緑", "G" }, { "青", "B" } }
+		local alpha = 1
+		if type(saved) == "table" and saved[4] then alpha = math.clamp(saved[4] / 255, 0, 1) end
+		local channels = { { "赤", "R" }, { "緑", "G" }, { "青", "B" }, { "透明", "A" } }
 		local fills = {}
+		local hexBox = nil
+		local hexEditing = false
 		local function commit()
-			S.Store.Set(opt.Flag, { math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5) })
-			if opt.Callback then pcall(opt.Callback, col) end
+			S.Store.Set(opt.Flag, { math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5), math.floor(alpha * 255 + 0.5) })
+			if opt.Callback then pcall(opt.Callback, col, alpha) end
 		end
 		local function paint()
 			swatch.BackgroundColor3 = col
-			local vals = { col.R, col.G, col.B }
+			swatch.BackgroundTransparency = 1 - alpha
+			local vals = { col.R, col.G, col.B, alpha }
 			for i, fl in ipairs(fills) do
 				fl.Size = UDim2.new(vals[i], 0, 1, 0)
+			end
+			if hexBox and not hexEditing then
+				hexBox.Text = string.format("#%02X%02X%02X", math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5))
 			end
 		end
 		for i, ch in ipairs(channels) do
@@ -642,9 +751,13 @@ local function makeApi(container, scrollPage)
 					scrollPage.ScrollingEnabled = false
 					S.Input.Start(input, function(inp)
 						local p = math.clamp((inp.Position.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
-						local r, g, b = col.R, col.G, col.B
-						if i == 1 then r = p elseif i == 2 then g = p else b = p end
-						col = Color3.new(r, g, b)
+						if i == 4 then
+							alpha = p
+						else
+							local r, g, b = col.R, col.G, col.B
+							if i == 1 then r = p elseif i == 2 then g = p else b = p end
+							col = Color3.new(r, g, b)
+						end
 						paint()
 					end, function()
 						scrollPage.ScrollingEnabled = true
@@ -659,7 +772,7 @@ local function makeApi(container, scrollPage)
 		}
 		for i, pc in ipairs(presets) do
 			local pb = Core.mk("TextButton", {
-				Position = UDim2.new(0, (i - 1) * 34 + 2, 0, 110), Size = UDim2.new(0, 28, 0, 28),
+				Position = UDim2.new(0, (i - 1) * 34 + 2, 0, 146), Size = UDim2.new(0, 28, 0, 28),
 				BackgroundColor3 = pc, Text = "", ZIndex = 16,
 			}, panel)
 			Core.corner(pb, 6)
@@ -670,11 +783,33 @@ local function makeApi(container, scrollPage)
 				commit()
 			end)
 		end
+		hexBox = Core.mk("TextBox", {
+			Position = UDim2.new(0, 2, 0, 182), Size = UDim2.new(0, 110, 0, 28),
+			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05, Text = "",
+			TextColor3 = T.Text, Font = Enum.Font.Code, TextSize = 13, ClearTextOnFocus = false, ZIndex = 16,
+		}, panel)
+		Core.corner(hexBox, 6)
+		Core.stroke(hexBox, 0.8)
+		hexBox.Focused:Connect(function() hexEditing = true end)
+		hexBox.FocusLost:Connect(function(enter)
+			hexEditing = false
+			if enter then
+				local h = string.gsub(hexBox.Text, "#", "")
+				local r, g, b = string.match(h, "^(%x%x)(%x%x)(%x%x)$")
+				if r then
+					col = Color3.fromRGB(tonumber(r, 16), tonumber(g, 16), tonumber(b, 16))
+					paint()
+					commit()
+				else
+					paint()
+				end
+			end
+		end)
 		local open = false
 		swatch.Activated:Connect(function()
 			open = not open
 			panel.Visible = open
-			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and 146 or 0))
+			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and 218 or 0))
 		end)
 		paint()
 		if opt.Flag then
@@ -698,7 +833,17 @@ local function makeApi(container, scrollPage)
 		return obj
 	end
 
-	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Textbox", "Keybind", "Progress", "ColorPicker" }) do
+	api.AddToggle = api.Toggle
+	api.AddSlider = api.Slider
+	api.AddButton = api.Button
+	api.AddDropdown = api.Dropdown
+	api.AddInput = api.Textbox
+	api.AddParagraph = api.Paragraph
+	api.AddSection = api.Section
+	api.AddKeybind = api.Keybind
+	api.AddColorPicker = api.ColorPicker
+	api.AddLabel = api.Label
+	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Textbox", "Keybind", "Progress", "ColorPicker", "Code" }) do
 		local fn = api[k]
 		api[k] = function(a, b, c)
 			if a == api then return fn(b, c) end
