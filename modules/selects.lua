@@ -35,13 +35,13 @@ S.ElementsParts.Selects = function(ctx)
 		return f, btn, list
 	end
 
-	local function dropToggle(f, btn, list, count, baseH, render)
+	local function dropToggle(f, btn, list, rowsCell, baseH, render)
 		local open = false
 		btn.Activated:Connect(function()
 			open = not open
 			list.Visible = open
-			list.Size = UDim2.new(1, -16, 0, count * 34)
-			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and (count * 34 + 6) or 0))
+			list.Size = UDim2.new(1, -16, 0, rowsCell.n * 34)
+			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and (rowsCell.n * 34 + 6) or 0))
 			render(open)
 		end)
 		return function()
@@ -61,10 +61,10 @@ S.ElementsParts.Selects = function(ctx)
 		local f, btn, list = dropShell(text, opt, baseH)
 		descIn(f, opt.Desc, 26)
 		local withSearch = #options > 6
-		local rows = #options + (withSearch and 1 or 0)
+		local rowsCell = { n = #options + (withSearch and 1 or 0) }
 		local render
 		local buildOpts = nil
-		local close = dropToggle(f, btn, list, rows, baseH, function(open)
+		local close = dropToggle(f, btn, list, rowsCell, baseH, function(open)
 			if open and buildOpts then buildOpts() end
 			render(open)
 		end)
@@ -114,6 +114,28 @@ S.ElementsParts.Selects = function(ctx)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Get() return value end
+		function obj.Set(v, silent)
+			value = v
+			render(false)
+			S.Store.Set(opt.Flag, value)
+			if opt.Callback and not silent then pcall(opt.Callback, value) end
+		end
+		function obj.SetOptions(newOpts)
+			options = newOpts or {}
+			rowsCell.n = #options + (withSearch and 1 or 0)
+			for _, ob in ipairs(btns) do ob:Destroy() end
+			btns = {}
+			builtOpts = false
+			local found = false
+			for _, n in ipairs(options) do
+				if n == value then found = true break end
+			end
+			if not found then
+				value = options[1] or ""
+				S.Store.Set(opt.Flag, value)
+			end
+			render(false)
+		end
 		return obj
 	end
 
@@ -135,7 +157,8 @@ S.ElementsParts.Selects = function(ctx)
 		end
 		local render
 		local buildMRef = nil
-		local close = dropToggle(f, btn, list, #options, baseH, function(open)
+		local rowsCell = { n = #options }
+		local close = dropToggle(f, btn, list, rowsCell, baseH, function(open)
 			if open and buildMRef then buildMRef() end
 			render(open)
 		end)
@@ -144,6 +167,7 @@ S.ElementsParts.Selects = function(ctx)
 			btn.Text = (n == 0 and "未選択" or (n .. "個選択")) .. (open and "  ▲" or "  ▼")
 		end
 		local painters = {}
+		local obs = {}
 		local builtM = false
 		local buildM
 		buildM = function()
@@ -157,6 +181,7 @@ S.ElementsParts.Selects = function(ctx)
 			Core.corner(ob, 6)
 			local function paint() ob.Text = (chosen[name] and "✓ " or "　") .. name end
 			painters[name] = paint
+			obs[name] = ob
 			paint()
 			ob.Activated:Connect(function()
 				chosen[name] = not chosen[name] or nil
@@ -183,6 +208,30 @@ S.ElementsParts.Selects = function(ctx)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Get() return selectedList() end
+		function obj.Set(list, silent)
+			for k in pairs(chosen) do chosen[k] = nil end
+			for _, v in ipairs(list or {}) do chosen[v] = true end
+			for _, paint in pairs(painters) do paint() end
+			render(false)
+			local out = selectedList()
+			S.Store.Set(opt.Flag, out)
+			if opt.Callback and not silent then pcall(opt.Callback, out) end
+		end
+		function obj.SetOptions(newOpts)
+			options = newOpts or {}
+			rowsCell.n = #options
+			for _, ob in pairs(obs) do ob:Destroy() end
+			obs = {}
+			painters = {}
+			builtM = false
+			local valid = {}
+			for _, n in ipairs(options) do valid[n] = true end
+			for k in pairs(chosen) do
+				if not valid[k] then chosen[k] = nil end
+			end
+			S.Store.Set(opt.Flag, selectedList())
+			render(false)
+		end
 		return obj
 	end
 
