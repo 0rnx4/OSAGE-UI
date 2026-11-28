@@ -794,98 +794,106 @@ local function makeApi(container, scrollPage)
 				hexBox.Text = string.format("#%02X%02X%02X", math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5))
 			end
 		end
-		for i, ch in ipairs(channels) do
-			Core.mk("TextLabel", {
-				Position = UDim2.new(0, 2, 0, (i - 1) * 36), Size = UDim2.new(0, 26, 0, 24),
-				BackgroundTransparency = 1, Text = ch[1], TextColor3 = T.Text,
-				Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 16,
-			}, panel)
-			local track = Core.mk("Frame", {
-				Position = UDim2.new(0, 32, 0, (i - 1) * 36 + 6), Size = UDim2.new(1, -34, 0, 12),
-				BackgroundColor3 = T.Track, Active = true, ZIndex = 16,
-			}, panel)
-			Core.corner(track, 6)
-			if i == 1 then
-				Core.mk("UIGradient", {
-					Color = ColorSequence.new({
-						ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
-						ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 255, 0)),
-						ColorSequenceKeypoint.new(0.33, Color3.fromRGB(0, 255, 0)),
-						ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 255, 255)),
-						ColorSequenceKeypoint.new(0.67, Color3.fromRGB(0, 0, 255)),
-						ColorSequenceKeypoint.new(0.83, Color3.fromRGB(255, 0, 255)),
-						ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 0, 0)),
-					}),
-				}, track)
-			end
-			local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
-			Core.corner(fill, 6)
-			fills[i] = fill
-			track.InputBegan:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-					scrollPage.ScrollingEnabled = false
-					S.Input.Start(input, function(inp)
-						local p = math.clamp((inp.Position.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
-						if i == 5 then
-							alpha = p
-						elseif i == 1 then
-							local _, sv, vv = col:ToHSV()
-							col = Color3.fromHSV(p, sv, vv)
-						else
-							local r, g, b = col.R, col.G, col.B
-							if i == 2 then r = p elseif i == 3 then g = p else b = p end
-							col = Color3.new(r, g, b)
-						end
-						paint()
-					end, function()
-						scrollPage.ScrollingEnabled = true
-						commit()
-					end)
+
+		local builtPanel = false
+		local function buildPanel()
+			if builtPanel then return end
+			builtPanel = true
+			for i, ch in ipairs(channels) do
+				Core.mk("TextLabel", {
+					Position = UDim2.new(0, 2, 0, (i - 1) * 36), Size = UDim2.new(0, 26, 0, 24),
+					BackgroundTransparency = 1, Text = ch[1], TextColor3 = T.Text,
+					Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 16,
+				}, panel)
+				local track = Core.mk("Frame", {
+					Position = UDim2.new(0, 32, 0, (i - 1) * 36 + 6), Size = UDim2.new(1, -34, 0, 12),
+					BackgroundColor3 = T.Track, Active = true, ZIndex = 16,
+				}, panel)
+				Core.corner(track, 6)
+				if i == 1 then
+					Core.mk("UIGradient", {
+						Color = ColorSequence.new({
+							ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
+							ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 255, 0)),
+							ColorSequenceKeypoint.new(0.33, Color3.fromRGB(0, 255, 0)),
+							ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 255, 255)),
+							ColorSequenceKeypoint.new(0.67, Color3.fromRGB(0, 0, 255)),
+							ColorSequenceKeypoint.new(0.83, Color3.fromRGB(255, 0, 255)),
+							ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 0, 0)),
+						}),
+					}, track)
 				end
-			end)
-		end
-		local presets = {
-			Color3.fromRGB(0, 0, 0), Color3.fromRGB(80, 80, 80), Color3.fromRGB(160, 160, 160), Color3.fromRGB(255, 255, 255),
-			Color3.fromRGB(220, 60, 60), Color3.fromRGB(60, 200, 90), Color3.fromRGB(60, 120, 230), Color3.fromRGB(240, 200, 60),
-		}
-		for i, pc in ipairs(presets) do
-			local pb = Core.mk("TextButton", {
-				Position = UDim2.new(0, (i - 1) * 34 + 2, 0, 182), Size = UDim2.new(0, 28, 0, 28),
-				BackgroundColor3 = pc, Text = "", ZIndex = 16,
-			}, panel)
-			Core.corner(pb, 6)
-			Core.stroke(pb, 0.6)
-			pb.Activated:Connect(function()
-				col = pc
-				paint()
-				commit()
-			end)
-		end
-		hexBox = Core.mk("TextBox", {
-			Position = UDim2.new(0, 2, 0, 218), Size = UDim2.new(0, 110, 0, 28),
-			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05, Text = "",
-			TextColor3 = T.Text, Font = Enum.Font.Code, TextSize = 13, ClearTextOnFocus = false, ZIndex = 16,
-		}, panel)
-		Core.corner(hexBox, 6)
-		Core.stroke(hexBox, 0.8)
-		hexBox.Focused:Connect(function() hexEditing = true end)
-		hexBox.FocusLost:Connect(function(enter)
-			hexEditing = false
-			if enter then
-				local h = string.gsub(hexBox.Text, "#", "")
-				local r, g, b = string.match(h, "^(%x%x)(%x%x)(%x%x)$")
-				if r then
-					col = Color3.fromRGB(tonumber(r, 16), tonumber(g, 16), tonumber(b, 16))
+				local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
+				Core.corner(fill, 6)
+				fills[i] = fill
+				track.InputBegan:Connect(function(input)
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+						scrollPage.ScrollingEnabled = false
+						S.Input.Start(input, function(inp)
+							local p = math.clamp((inp.Position.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
+							if i == 5 then
+								alpha = p
+							elseif i == 1 then
+								local _, sv, vv = col:ToHSV()
+								col = Color3.fromHSV(p, sv, vv)
+							else
+								local r, g, b = col.R, col.G, col.B
+								if i == 2 then r = p elseif i == 3 then g = p else b = p end
+								col = Color3.new(r, g, b)
+							end
+							paint()
+						end, function()
+							scrollPage.ScrollingEnabled = true
+							commit()
+						end)
+					end
+				end)
+			end
+			local presets = {
+				Color3.fromRGB(0, 0, 0), Color3.fromRGB(80, 80, 80), Color3.fromRGB(160, 160, 160), Color3.fromRGB(255, 255, 255),
+				Color3.fromRGB(220, 60, 60), Color3.fromRGB(60, 200, 90), Color3.fromRGB(60, 120, 230), Color3.fromRGB(240, 200, 60),
+			}
+			for i, pc in ipairs(presets) do
+				local pb = Core.mk("TextButton", {
+					Position = UDim2.new(0, (i - 1) * 34 + 2, 0, 182), Size = UDim2.new(0, 28, 0, 28),
+					BackgroundColor3 = pc, Text = "", ZIndex = 16,
+				}, panel)
+				Core.corner(pb, 6)
+				Core.stroke(pb, 0.6)
+				pb.Activated:Connect(function()
+					col = pc
 					paint()
 					commit()
-				else
-					paint()
-				end
+				end)
 			end
-		end)
+			hexBox = Core.mk("TextBox", {
+				Position = UDim2.new(0, 2, 0, 218), Size = UDim2.new(0, 110, 0, 28),
+				BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05, Text = "",
+				TextColor3 = T.Text, Font = Enum.Font.Code, TextSize = 13, ClearTextOnFocus = false, ZIndex = 16,
+			}, panel)
+			Core.corner(hexBox, 6)
+			Core.stroke(hexBox, 0.8)
+			hexBox.Focused:Connect(function() hexEditing = true end)
+			hexBox.FocusLost:Connect(function(enter)
+				hexEditing = false
+				if enter then
+					local h = string.gsub(hexBox.Text, "#", "")
+					local r, g, b = string.match(h, "^(%x%x)(%x%x)(%x%x)$")
+					if r then
+						col = Color3.fromRGB(tonumber(r, 16), tonumber(g, 16), tonumber(b, 16))
+						paint()
+						commit()
+					else
+						paint()
+					end
+				end
+			end)
+		end
+
 		local open = false
 		swatch.Activated:Connect(function()
 			open = not open
+			if open then buildPanel() paint() end
 			panel.Visible = open
 			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and 254 or 0))
 		end)
