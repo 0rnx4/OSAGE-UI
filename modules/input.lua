@@ -48,7 +48,37 @@ end
 
 function Input.OnChange(cb)
 	table.insert(Input.Callbacks, cb)
+	return function()
+		for i, v in ipairs(Input.Callbacks) do
+			if v == cb then table.remove(Input.Callbacks, i) break end
+		end
+	end
 end
+
+Input.KeyHandlers = {}
+
+function Input.OnKey(cb)
+	table.insert(Input.KeyHandlers, cb)
+	return function()
+		for i, v in ipairs(Input.KeyHandlers) do
+			if v == cb then table.remove(Input.KeyHandlers, i) break end
+		end
+	end
+end
+
+UIS.InputBegan:Connect(function(input, gpe)
+	for _, cb in ipairs(Input.KeyHandlers) do
+		local ok, stop = pcall(cb, input, gpe, false)
+		if ok and stop then break end
+	end
+end)
+
+UIS.InputEnded:Connect(function(input, gpe)
+	for _, cb in ipairs(Input.KeyHandlers) do
+		local ok, stop = pcall(cb, input, gpe, true)
+		if ok and stop then break end
+	end
+end)
 
 pcall(function()
 	UIS:GetPropertyChangedSignal("PreferredInput"):Connect(evaluate)
