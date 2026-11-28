@@ -1,15 +1,15 @@
-# OSAGE-UI
+# OSAGE UI
 
-OSAGE UI library for Roblox. Monochrome, background image, mobile and PC.
+Roblox用UIライブラリ。モノクロ、背景画像対応、モバイルとPC両対応。
 
-## Load and use (WindUI style)
+## 使い方
 
 ```lua
 local OSAGE = loadstring(game:HttpGet("https://raw.githubusercontent.com/0rnx4/OSAGE-UI/main/main.lua"))()
 
 local Window = OSAGE:CreateWindow({
 	Title = "OSAGE UI",
-	Subtitle = "original",
+	Subtitle = "説明",
 })
 
 local Tab = Window:Tab("メイン")
@@ -18,28 +18,23 @@ Tab:Slider("数値", { Flag = "my_slider", Min = 0, Max = 100, Default = 50, Cal
 Tab:Button("通知", function() OSAGE:Notify("テスト") end)
 ```
 
-Running the loadstring alone also opens a demo window after a few seconds.
+部品は Toggle / Slider / Button / Dropdown / Textbox / Keybind / Label。
+Flagを付けた設定は `osage_config.json` に自動保存される。
 
-## Executor compatibility
+## 背景画像
 
-No executor-specific function is required. Optional capabilities are detected and degrade gracefully:
+executorのワークスペースに `ui_bg.jpg` を置くか、`CreateWindow` で `BackgroundAssetId` を指定する。
 
-- GUI parent: PlayerGui first, then CoreGui, then gethui, then the player instance.
-- Module sharing: passed directly between modules, getgenv and _G are only fallbacks.
-- Fetch: game:HttpGet, HttpGetAsync, then request / syn.request.
-- Background file: getcustomasset, getsynasset, then getasset.
-- Config save: writefile / readfile / isfile when present, otherwise in-memory only.
-- Input: mouse, touch and gamepad through Activated, PreferredInput watched live.
+## 対応環境
 
-## Background
+特定のexecutor専用の関数は使っていない。
 
-Put `ui_bg.jpg` in the executor workspace folder, or set `BackgroundAssetId` in `modules/theme.lua`.
+- GUIの置き場所: PlayerGui → CoreGui → gethui → プレイヤー本体
+- 取得: HttpGet → HttpGetAsync → request / syn.request
+- 背景: getcustomasset → getsynasset → getasset
+- 保存: writefile等が無い環境ではメモリ内のみ
+- 入力: マウス、タッチ、パッド（Activated一本化、PreferredInputをライブ監視）
 
-## Modules
+## モジュール
 
 theme / core / input / storage / notify / elements / window / main
-
-- Layout switches by viewport size, input behaviour switches by PreferredInput (live).
-- Compact: larger rows, top tab strip, floating open button.
-- Wide: left sidebar, mouse hover and keybind capture, touch equivalents included.
-- Settings with a Flag are saved to `osage_config.json`.
