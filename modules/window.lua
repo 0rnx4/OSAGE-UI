@@ -132,10 +132,16 @@ function Window.Create(opts)
 
 	local isOpen = true
 	local function setOpen(open)
+		if isOpen == open then return end
 		isOpen = open
 		win.Visible = open
 		top.Visible = open
 		floatBtn.Visible = not open
+		if open then
+			if opts.OnOpen then pcall(opts.OnOpen) end
+		else
+			if opts.OnClose then pcall(opts.OnClose) end
+		end
 	end
 	minBtn.Activated:Connect(function() setOpen(false) end)
 	floatBtn.Activated:Connect(function() setOpen(true) end)
@@ -192,14 +198,25 @@ function Window.Create(opts)
 		S.Elements.ResizeAll()
 	end
 
-	function lib.Tab(a, b)
-		local name = (type(a) == "table") and b or a
+	function lib.Tab(a, b, c)
+		local name, icon
+		if type(a) == "table" then
+			name, icon = b, c
+		else
+			name, icon = a, b
+		end
 		local idx = #tabs + 1
 		local btn = Core.mk("TextButton", {
 			BackgroundColor3 = T.Panel, AutoButtonColor = true, Text = name,
 			Font = Enum.Font.BuilderSansBold, TextSize = 13, LayoutOrder = idx, ZIndex = 15,
 		}, tabHolder)
 		Core.corner(btn, 8)
+		if icon then
+			Core.mk("ImageLabel", {
+				Size = UDim2.new(0, 18, 0, 18), Position = UDim2.new(0, 8, 0.5, -9),
+				BackgroundTransparency = 1, Image = tostring(icon), ZIndex = 16,
+			}, btn)
+		end
 		local page = Core.mk("ScrollingFrame", {
 			Size = UDim2.new(1, -14, 1, -14), Position = UDim2.new(0, 7, 0, 7),
 			BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3,
