@@ -47,15 +47,15 @@ local function makeApi(container, scrollPage)
 	local function card(name, baseH)
 		local f = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 0, rowH(baseH)), BackgroundColor3 = T.Panel,
-			BackgroundTransparency = 0.1, ZIndex = 15, LayoutOrder = Core.nextOrder(),
+			BackgroundTransparency = 0.35, ZIndex = 15, LayoutOrder = Core.nextOrder(),
 		}, container)
 		Core.corner(f, 10)
 		f:SetAttribute("SearchName", name)
 		f:SetAttribute("BaseH", baseH)
 		f.MouseEnter:Connect(function()
-			if not (S.Input and S.Input.Touch) then S.Tween(f, { BackgroundTransparency = 0.04 }, 0.1) end
+			if not (S.Input and S.Input.Touch) then S.Tween(f, { BackgroundTransparency = 0.28 }, 0.1) end
 		end)
-		f.MouseLeave:Connect(function() S.Tween(f, { BackgroundTransparency = 0.1 }, 0.1) end)
+		f.MouseLeave:Connect(function() S.Tween(f, { BackgroundTransparency = 0.35 }, 0.1) end)
 		trackAll(f)
 		return f
 	end
@@ -200,7 +200,7 @@ local function makeApi(container, scrollPage)
 		opt = norm(opt or {})
 		local f = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ZIndex = 15,
+			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.45, ZIndex = 15,
 			LayoutOrder = Core.nextOrder(),
 		}, container)
 		Core.corner(f, 9)
@@ -255,10 +255,10 @@ local function makeApi(container, scrollPage)
 		}, f)
 		b.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				f.BackgroundTransparency = 0.05
+				f.BackgroundTransparency = 0.22
 			end
 		end)
-		b.InputEnded:Connect(function() f.BackgroundTransparency = 0.1 end)
+		b.InputEnded:Connect(function() f.BackgroundTransparency = 0.35 end)
 		if opt then
 			local dl = descIn(f, opt.Desc, 26)
 			if dl then dl.Position = UDim2.new(0, 10, 1, -20) end
