@@ -7,12 +7,17 @@ S.Input = Input
 local active = nil
 
 function Input.Start(input, move, done)
+	if active then
+		local prev = active.done
+		active = nil
+		if prev then pcall(prev) end
+	end
 	active = { input = input, move = move, done = done }
 	move(input)
 end
 
 UIS.InputChanged:Connect(function(input)
-	if active and input == active.input then
+	if active and (input == active.input or input.UserInputType == Enum.UserInputType.MouseMovement) then
 		active.move(input)
 	end
 end)
