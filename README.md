@@ -15,7 +15,7 @@ local Window = OSAGE:CreateWindow({
 local Tab = Window:Tab("メイン")
 Tab:Toggle("機能", { Flag = "my_toggle", Default = false, Callback = function(v) print(v) end })
 Tab:Slider("数値", { Flag = "my_slider", Min = 0, Max = 100, Default = 50, Callback = function(v) print(v) end })
-Tab:Button("通知", function() OSAGE:Notify("テスト") end)
+Tab:Button("ボタン", function() print("押された") end)
 ```
 
 部品は Label / Paragraph / Section / Toggle / Slider / Button / Dropdown / MultiDropdown / Textbox / Keybind / Progress / ColorPicker / Code。
