@@ -31,6 +31,9 @@ Tab:Button("通知", function() OSAGE:Notify("テスト") end)
 - 窓は右下のつまみでリサイズできる。タブが多い場合はタブ欄がスクロールする
 - 窓は `Window:Toggle()` / `Window:Select("タブ名")` / `Window:Destroy()` でも操作できる
 - 終了は `OSAGE:Unload()`
+- 互換: `AddToggle` 等の別名や、Fluent式の `Value` / `Rounding` / `Values` という引数名でも書ける。Dropdown の `Multi = true` も使える
+- `Window:SetScale(1.2)` で拡大率を変更でき、自動で保存される。前回のプロファイルは自動で読み込まれる
+- 色は透明度と16進入力（#RRGGBB）対応。`Code` 部品はワンタップコピー、二度押し確認ボタンは `DoubleClick = true`
 - 確認ダイアログは `Window:Prompt({ Title = "確認", Text = "消しますか", Buttons = { { Text = "はい", Callback = function() end }, { Text = "いいえ" } } })`
 - Slider は `Suffix` で単位、Textbox は `Number = true` で数値専用にできる
 - ColorPicker にはプリセット色つき
