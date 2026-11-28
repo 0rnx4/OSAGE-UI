@@ -283,12 +283,7 @@ local function makeApi(container, scrollPage)
 		tooltip(f, opt)
 		b.Activated:Connect(function()
 			local setter = setclipboard or toclipboard or writeclipboard
-			if setter then
-				pcall(setter, text)
-				S.Notify.Push("コピーした")
-			else
-				S.Notify.Push("この環境ではコピー不可")
-			end
+			if setter then pcall(setter, text) end
 		end)
 		return f
 	end
