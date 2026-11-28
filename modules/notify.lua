@@ -34,5 +34,5 @@ function Notify.Push(text, dur)
 		b:Destroy()
 	end
 	b.Activated:Connect(dismiss)
-	task.delay(dur or 4, dismiss)
+	S.Delay(dur or 4, dismiss)
 end
