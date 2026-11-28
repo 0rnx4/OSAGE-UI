@@ -46,8 +46,8 @@ local function makeApi(container, scrollPage)
 			Size = UDim2.new(1, 0, 0, rowH(baseH)), BackgroundColor3 = T.Panel,
 			BackgroundTransparency = 0.28, ZIndex = 15, LayoutOrder = #Elements.All + 1,
 		}, container)
-		Core.corner(f, 9)
-		Core.stroke(f, 0.8)
+		Core.corner(f, 10)
+		Core.stroke(f, 0.7)
 		f:SetAttribute("SearchName", name)
 		f:SetAttribute("BaseH", baseH)
 		trackAll(f)
@@ -306,14 +306,10 @@ local function makeApi(container, scrollPage)
 			BackgroundColor3 = T.Panel, ZIndex = 17,
 		}, sw)
 		Core.corner(knob, 11)
-		local mark = Core.mk("TextLabel", {
-			Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "",
-			TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 18,
-		}, knob)
+		Core.stroke(knob, 0.75)
 		local function render()
 			sw.BackgroundColor3 = state and T.PanelDark or T.Off
 			knob.Position = state and UDim2.new(1, -24, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
-			mark.Text = state and "✓" or ""
 		end
 		sw.Activated:Connect(function()
 			state = not state
@@ -361,6 +357,12 @@ local function makeApi(container, scrollPage)
 		Core.corner(track, 6)
 		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
 		Core.corner(fill, 6)
+		local knob = Core.mk("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 14, 0, 14),
+			BackgroundColor3 = T.Panel, ZIndex = 18,
+		}, track)
+		Core.corner(knob, 7)
+		Core.stroke(knob, 0.6)
 		local function stepBtn(txt, off)
 			local b = Core.mk("TextButton", {
 				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, off, 0, 3), Size = UDim2.new(0, 24, 0, 20),
@@ -376,6 +378,7 @@ local function makeApi(container, scrollPage)
 		local function render()
 			local p = (value - minV) / math.max(0.000001, maxV - minV)
 			fill.Size = UDim2.new(p, 0, 1, 0)
+			knob.Position = UDim2.new(p, 0, 0.5, 0)
 			if dec > 0 then
 				lab.Text = string.format("%." .. dec .. "f", value) .. (opt.Suffix or "")
 			else
