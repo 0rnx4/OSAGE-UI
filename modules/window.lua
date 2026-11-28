@@ -280,7 +280,8 @@ function Window.Create(opts)
 		end
 	end
 
-	function lib.Prompt(opts)
+	function lib.Prompt(a, b)
+		local opts = (a == lib) and b or a
 		opts = opts or {}
 		local overlay = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(0, 0, 0),
@@ -343,14 +344,32 @@ function Window.Create(opts)
 		end
 	end)
 
-	function lib.SetTheme(name)
+	function lib.SetTheme(a, b)
+		local name = (a == lib) and b or a
 		if S.Theme.Swap(gui, name) then
-			if Window.Bg then
-				Window.Bg.Veil.BackgroundColor3 = S.Theme.Veil
+			if lib._bg then
+				lib._bg.Veil.BackgroundColor3 = S.Theme.Veil
 			end
 			return true
 		end
 		return false
+	end
+
+	function lib.SetBackground(a, b)
+		local mode = (a == lib) and b or a
+		local bg = lib._bg
+		if not bg then return end
+		if mode == "オフ" then
+			bg.Img.Visible = false
+		elseif mode == "薄く" then
+			bg.Img.Visible = true
+			bg.Img.ImageTransparency = 0.5
+			bg.Veil.BackgroundTransparency = 0.75
+		else
+			bg.Img.Visible = true
+			bg.Img.ImageTransparency = 0.08
+			bg.Veil.BackgroundTransparency = 0.6
+		end
 	end
 
 	function lib.Toggle()
@@ -361,7 +380,8 @@ function Window.Create(opts)
 		gui:Destroy()
 	end
 
-	function lib.Select(nameOrIndex)
+	function lib.Select(a, b)
+		local nameOrIndex = (a == lib) and b or a
 		for _, t in ipairs(tabs) do
 			if t.Name == nameOrIndex or tabs[nameOrIndex] == t then
 				if t.Select then t.Select() end
@@ -381,7 +401,8 @@ function Window.Create(opts)
 		end)
 	end
 
-	function lib.SetScale(v)
+	function lib.SetScale(a, b)
+		local v = (a == lib) and b or a
 		winScale.Scale = math.clamp(v, 0.5, 2)
 		S.Store.Set("__osage_scale", winScale.Scale)
 	end
@@ -422,6 +443,7 @@ function Window.Create(opts)
 		conn:Disconnect()
 	end)
 
+	lib._bg = Window.Bg
 	Window.Current = lib
 	S.Windows = S.Windows or {}
 	table.insert(S.Windows, lib)
