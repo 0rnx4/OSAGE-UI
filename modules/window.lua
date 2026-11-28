@@ -127,7 +127,9 @@ function Window.Create(opts)
 	local alive = true
 	gui.Destroying:Connect(function() alive = false end)
 
+	local isOpen = true
 	local function setOpen(open)
+		isOpen = open
 		win.Visible = open
 		top.Visible = open
 		floatBtn.Visible = not open
@@ -201,8 +203,9 @@ function Window.Create(opts)
 		}, pageHolder)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, page)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 4) }, page)
-		local tab = { Button = btn, Page = page }
+		local tab = { Button = btn, Page = page, Name = name }
 		tabs[idx] = tab
+		tab.Select = nil
 		local function select()
 			for _, t in ipairs(tabs) do
 				t.Page.Visible = false
@@ -213,6 +216,7 @@ function Window.Create(opts)
 			btn.BackgroundTransparency = 0.05
 			btn.TextColor3 = T.Text
 		end
+		tab.Select = select
 		btn.Activated:Connect(select)
 		if idx == 1 then select() end
 		relayout()
@@ -229,6 +233,34 @@ function Window.Create(opts)
 			end
 		end
 	end)
+
+	function lib.Toggle()
+		setOpen(not isOpen)
+	end
+
+	function lib.Destroy()
+		gui:Destroy()
+	end
+
+	function lib.Select(nameOrIndex)
+		for _, t in ipairs(tabs) do
+			if t.Name == nameOrIndex or tabs[nameOrIndex] == t then
+				if t.Select then t.Select() end
+				return
+			end
+		end
+	end
+
+	if opts.ToggleKey then
+		local UIS = game:GetService("UserInputService")
+		UIS.InputBegan:Connect(function(input, gpe)
+			if gpe then return end
+			if UIS:GetFocusedTextBox() then return end
+			if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode.Name == opts.ToggleKey then
+				setOpen(not isOpen)
+			end
+		end)
+	end
 
 	S.Input.OnChange(function() relayout() end)
 	relayout()
