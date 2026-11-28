@@ -397,6 +397,7 @@ function Window.Create(opts)
 	end
 
 	function lib.Destroy()
+		S.Store.Flush()
 		gui:Destroy()
 	end
 
