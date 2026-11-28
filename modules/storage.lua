@@ -9,6 +9,7 @@ local function fileFor(name)
 	if name and name ~= "" then
 		local safe = string.gsub(tostring(name), "[^%w%-_]", "")
 		if safe ~= "" then return "osage_" .. safe .. ".json" end
+		return "osage_" .. tostring(name) .. ".json"
 	end
 	return S.Settings.ConfigFile
 end
