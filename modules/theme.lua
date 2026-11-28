@@ -30,7 +30,7 @@ local Palettes = {
 	},
 }
 
-local Theme = { Radius = 10, RowWide = 44, RowCompact = 52, Current = "モノクロ", Palettes = Palettes }
+local Theme = { Radius = 12, RowWide = 44, RowCompact = 52, Current = "モノクロ", Palettes = Palettes }
 S.Theme = Theme
 
 local function applyPalette(name)
