@@ -1,5 +1,7 @@
 local S = select(1, ...) or _G.__OSAGE
 
+S.Store.LoadRemembered()
+
 local Lib = {}
 S.Lib = Lib
 
