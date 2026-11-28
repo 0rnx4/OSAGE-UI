@@ -2,11 +2,23 @@
 
 OSAGE UI library for Roblox. Monochrome, background image, mobile and PC.
 
-## Load
+## Load and use (WindUI style)
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/0rnx4/OSAGE-UI/main/main.lua"))()
+local OSAGE = loadstring(game:HttpGet("https://raw.githubusercontent.com/0rnx4/OSAGE-UI/main/main.lua"))()
+
+local Window = OSAGE:CreateWindow({
+	Title = "OSAGE UI",
+	Subtitle = "original",
+})
+
+local Tab = Window:Tab("メイン")
+Tab:Toggle("機能", { Flag = "my_toggle", Default = false, Callback = function(v) print(v) end })
+Tab:Slider("数値", { Flag = "my_slider", Min = 0, Max = 100, Default = 50, Callback = function(v) print(v) end })
+Tab:Button("通知", function() OSAGE:Notify("テスト") end)
 ```
+
+Running the loadstring alone also opens a demo window after a few seconds.
 
 ## Background
 
