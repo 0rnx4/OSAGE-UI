@@ -19,9 +19,18 @@ Tab:Button("通知", function() OSAGE:Notify("テスト") end)
 ```
 
 部品は Label / Paragraph / Section / Toggle / Slider / Button / Dropdown / MultiDropdown / Textbox / Keybind / Progress / ColorPicker。
-Toggle と Slider は `Desc` で説明文を付けられ、`Set` / `Get` で後から操作できる。
-`CreateWindow` の `ToggleKey` にキー名を渡すと、そのキーで窓を開閉できる（PC用、モバイルは浮動ボタン）。
-窓は `Window:Toggle()` / `Window:Select("タブ名")` / `Window:Destroy()` でも操作できる。
+
+- 全ての部品に `Desc`（説明文）と `Tooltip`（ホバー説明）が付けられる
+- `Depend = { Flag = "フラグ名", Value = true }` で、他の設定の値に応じて表示・非表示を切り替えられる
+- Toggle と Slider は `Set` / `Get` で後から操作できる。Slider は `Decimals` で小数対応
+- Dropdown は選択肢が多いと自動で検索欄が出る
+- Keybind は `Mode` で「実行」「切替」「長押し」の3方式。タッチでは方式ごとにタップ操作へ置き換わる
+- テーマは `OSAGE:SetTheme("ダーク")` で生成済みのUIごと即切替（モノクロ / ダーク / ライト）
+- 設定プロファイルは `OSAGE:SetProfile("名前")` でファイルごと切替、全ての部品が即再描画される
+- `CreateWindow` の `ToggleKey` にキー名を渡すと、そのキーで窓を開閉できる（PC用、モバイルは浮動ボタン）
+- 窓は右下のつまみでリサイズできる。タブが多い場合はタブ欄がスクロールする
+- 窓は `Window:Toggle()` / `Window:Select("タブ名")` / `Window:Destroy()` でも操作できる
+- 終了は `OSAGE:Unload()`
 Flagを付けた設定は `osage_config.json` に自動保存される。
 
 ## 背景画像
