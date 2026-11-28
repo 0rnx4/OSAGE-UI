@@ -53,10 +53,16 @@ end
 pcall(function()
 	UIS:GetPropertyChangedSignal("PreferredInput"):Connect(evaluate)
 end)
-task.spawn(function()
-	while true do
-		evaluate()
-		task.wait(1)
+local function bindCamera()
+	local cam = workspace.CurrentCamera
+	if cam then
+		pcall(function()
+			cam:GetPropertyChangedSignal("ViewportSize"):Connect(evaluate)
+		end)
 	end
+end
+pcall(function()
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
 end)
+bindCamera()
 evaluate()
