@@ -23,6 +23,24 @@ end
 local function makeApi(container, scrollPage)
 	local api = {}
 
+	local function regRef(f, fn)
+		table.insert(S.Refreshers, fn)
+		f.Destroying:Connect(function()
+			for i, v in ipairs(S.Refreshers) do
+				if v == fn then table.remove(S.Refreshers, i) break end
+			end
+		end)
+	end
+
+	local function trackAll(f)
+		table.insert(Elements.All, f)
+		f.Destroying:Connect(function()
+			for i, v in ipairs(Elements.All) do
+				if v == f then table.remove(Elements.All, i) break end
+			end
+		end)
+	end
+
 	local function card(name, baseH)
 		local f = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 0, rowH(baseH)), BackgroundColor3 = T.Panel,
@@ -32,7 +50,7 @@ local function makeApi(container, scrollPage)
 		Core.stroke(f, 0.8)
 		f:SetAttribute("SearchName", name)
 		f:SetAttribute("BaseH", baseH)
-		table.insert(Elements.All, f)
+		trackAll(f)
 		return f
 	end
 
@@ -168,7 +186,7 @@ local function makeApi(container, scrollPage)
 		Core.corner(f, 9)
 		Core.stroke(f, 0.7)
 		f:SetAttribute("SearchName", text)
-		table.insert(Elements.All, f)
+		trackAll(f)
 		local head = Core.mk("TextLabel", {
 			Size = UDim2.new(1, -16, 0, 26), Position = UDim2.new(0, 8, 0, 2),
 			BackgroundTransparency = 1, Text = text, TextColor3 = T.Text,
@@ -290,7 +308,7 @@ local function makeApi(container, scrollPage)
 		end)
 		render()
 		if opt.Flag then
-			table.insert(S.Refreshers, function()
+			regRef(f, function()
 				state = S.Store.Get(opt.Flag, state)
 				render()
 			end)
@@ -374,7 +392,7 @@ local function makeApi(container, scrollPage)
 		render()
 		if opt.Callback then pcall(opt.Callback, value) end
 		if opt.Flag then
-			table.insert(S.Refreshers, function()
+			regRef(f, function()
 				value = math.clamp(S.Store.Get(opt.Flag, value), minV, maxV)
 				render()
 			end)
@@ -485,7 +503,7 @@ local function makeApi(container, scrollPage)
 		end
 		render(false)
 		if opt.Flag then
-			table.insert(S.Refreshers, function()
+			regRef(f, function()
 				value = S.Store.Get(opt.Flag, value)
 				render(false)
 			end)
@@ -551,7 +569,7 @@ local function makeApi(container, scrollPage)
 		buildMRef = buildM
 		render(false)
 		if opt.Flag then
-			table.insert(S.Refreshers, function()
+			regRef(f, function()
 				local sv = S.Store.Get(opt.Flag, {})
 				for k in pairs(chosen) do chosen[k] = nil end
 				for _, v in ipairs(sv) do chosen[v] = true end
@@ -594,7 +612,7 @@ local function makeApi(container, scrollPage)
 			end
 		end)
 		if opt.Flag then
-			table.insert(S.Refreshers, function()
+			regRef(f, function()
 				box.Text = tostring(S.Store.Get(opt.Flag, box.Text))
 			end)
 		end
@@ -873,7 +891,7 @@ local function makeApi(container, scrollPage)
 		end)
 		paint()
 		if opt.Flag then
-			table.insert(S.Refreshers, function()
+			regRef(f, function()
 				local sv = S.Store.Get(opt.Flag, nil)
 				if type(sv) == "table" and sv[1] then
 					col = Color3.fromRGB(sv[1], sv[2] or 0, sv[3] or 0)
