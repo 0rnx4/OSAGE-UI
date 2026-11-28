@@ -36,6 +36,6 @@ task.spawn(function()
 	end
 end)
 
-if getgenv then getgenv().OSAGEUI = Lib end
-_G.OSAGEUI = Lib
+if getgenv then pcall(function() getgenv().OSAGEUI = Lib end) end
+pcall(function() _G.OSAGEUI = Lib end)
 return Lib
