@@ -1,16 +1,26 @@
 local S = select(1, ...) or _G.__OSAGE
 local Http = game:GetService("HttpService")
 
-local Store = { Data = {}, Loaded = false, Pending = false }
+local Store = { Data = {}, Loaded = false, Pending = false, Profile = nil, Listeners = {} }
 S.Store = Store
+S.Refreshers = S.Refreshers or {}
+
+local function fileFor(name)
+	if name and name ~= "" then
+		local safe = string.gsub(tostring(name), "[^%w%-_]", "")
+		if safe ~= "" then return "osage_" .. safe .. ".json" end
+	end
+	return S.Settings.ConfigFile
+end
 
 function Store.Load()
 	if Store.Loaded then return end
 	Store.Loaded = true
 	if readfile and isfile then
-		local ok, isf = pcall(isfile, S.Settings.ConfigFile)
+		local file = fileFor(Store.Profile)
+		local ok, isf = pcall(isfile, file)
 		if ok and isf then
-			local okR, raw = pcall(readfile, S.Settings.ConfigFile)
+			local okR, raw = pcall(readfile, file)
 			if okR and type(raw) == "string" then
 				local okJ, data = pcall(function() return Http:JSONDecode(raw) end)
 				if okJ and type(data) == "table" then Store.Data = data end
@@ -26,7 +36,7 @@ function Store.Save()
 		Store.Pending = false
 		if writefile then
 			pcall(function()
-				writefile(S.Settings.ConfigFile, Http:JSONEncode(Store.Data))
+				writefile(fileFor(Store.Profile), Http:JSONEncode(Store.Data))
 			end)
 		end
 	end)
@@ -43,4 +53,21 @@ function Store.Set(flag, value)
 	if flag == nil then return end
 	Store.Data[flag] = value
 	Store.Save()
+	for _, cb in ipairs(Store.Listeners) do
+		pcall(cb, flag, value)
+	end
+end
+
+function Store.OnChange(cb)
+	table.insert(Store.Listeners, cb)
+end
+
+function Store.SetProfile(name)
+	Store.Profile = name
+	Store.Data = {}
+	Store.Loaded = false
+	Store.Load()
+	for _, fn in ipairs(S.Refreshers) do
+		pcall(fn)
+	end
 end
