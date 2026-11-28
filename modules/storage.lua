@@ -100,7 +100,7 @@ function Store.LoadRemembered()
 		local ok, isf = pcall(isfile, "osage_profile.txt")
 		if ok and isf then
 			local okR, raw = pcall(readfile, "osage_profile.txt")
-			if okR and type(raw) == "string" and raw ~= "" then
+			if okR and type(raw) == "string" and raw ~= "" and raw ~= "default" then
 				Store.Profile = raw
 				Store.Loaded = false
 			end
@@ -110,6 +110,7 @@ end
 
 function Store.SetProfile(name)
 	Store.Flush()
+	if name == "" or name == "default" then name = nil end
 	Store.Profile = name
 	Store.RememberProfile()
 	Store.Data = {}
