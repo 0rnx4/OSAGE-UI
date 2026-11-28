@@ -22,13 +22,12 @@ function Core.stroke(parent, a)
 	return Core.mk("UIStroke", { Color = S.Theme.Line, Transparency = a or 0.6, Thickness = 1 }, parent)
 end
 
-function Core.bgSource()
-	local cfg = S.Settings
-	if cfg.BackgroundAssetId ~= "" then
-		return "rbxassetid://" .. cfg.BackgroundAssetId
+function Core.bgSourceFor(assetId, file)
+	if assetId and assetId ~= "" then
+		return "rbxassetid://" .. assetId
 	end
 	if getcustomasset then
-		local ok, res = pcall(getcustomasset, cfg.BackgroundFile)
+		local ok, res = pcall(getcustomasset, file or S.Settings.BackgroundFile)
 		if ok and type(res) == "string" and res ~= "" then
 			return res
 		end
@@ -36,11 +35,26 @@ function Core.bgSource()
 	return ""
 end
 
+function Core.bgSource()
+	return Core.bgSourceFor(S.Settings.BackgroundAssetId, S.Settings.BackgroundFile)
+end
+
 function Core.clampGuiParent(lp)
-	local parent = lp:WaitForChild("PlayerGui")
+	local pg = lp:FindFirstChildOfClass("PlayerGui") or lp:WaitForChild("PlayerGui", 5)
+	if pg then return pg end
 	if gethui then
 		local ok, hui = pcall(gethui)
-		if ok and hui then parent = hui end
+		if ok and hui then return hui end
 	end
-	return parent
+	return lp
+end
+
+function Core.destroyStale(name)
+	if gethui then
+		local ok, hui = pcall(gethui)
+		if ok and hui and hui ~= Core.clampGuiParent(game:GetService("Players").LocalPlayer) then
+			local stale = hui:FindFirstChild(name)
+			if stale then stale:Destroy() end
+		end
+	end
 end
