@@ -6,7 +6,7 @@ if getgenv then pcall(function() getgenv().__OSAGE = S end) end
 local Palettes = {
 	["モノクロ"] = {
 		Bg = Color3.fromRGB(154, 154, 154), Panel = Color3.fromRGB(255, 255, 255),
-		PanelDark = Color3.fromRGB(14, 14, 14), Text = Color3.fromRGB(14, 14, 14),
+		PanelDark = Color3.fromRGB(14, 14, 14), Text = Color3.fromRGB(12, 12, 12),
 		TextOnDark = Color3.fromRGB(242, 242, 242), Sub = Color3.fromRGB(70, 70, 70),
 		SubOnDark = Color3.fromRGB(184, 184, 184), Line = Color3.fromRGB(30, 30, 30),
 		Track = Color3.fromRGB(110, 110, 110), Off = Color3.fromRGB(120, 120, 120),
@@ -16,7 +16,7 @@ local Palettes = {
 		Bg = Color3.fromRGB(18, 18, 18), Panel = Color3.fromRGB(30, 30, 30),
 		PanelDark = Color3.fromRGB(240, 240, 240), Text = Color3.fromRGB(242, 242, 242),
 		TextOnDark = Color3.fromRGB(14, 14, 14), Sub = Color3.fromRGB(170, 170, 170),
-		SubOnDark = Color3.fromRGB(40, 40, 40), Line = Color3.fromRGB(70, 70, 70),
+		SubOnDark = Color3.fromRGB(40, 40, 40), Line = Color3.fromRGB(74, 74, 74),
 		Track = Color3.fromRGB(70, 70, 70), Off = Color3.fromRGB(80, 80, 80),
 		Veil = Color3.fromRGB(10, 10, 10),
 	},
@@ -26,7 +26,7 @@ local Palettes = {
 		TextOnDark = Color3.fromRGB(250, 250, 250), Sub = Color3.fromRGB(100, 100, 100),
 		SubOnDark = Color3.fromRGB(200, 200, 200), Line = Color3.fromRGB(160, 160, 160),
 		Track = Color3.fromRGB(190, 190, 190), Off = Color3.fromRGB(180, 180, 180),
-		Veil = Color3.fromRGB(255, 255, 255),
+		Veil = Color3.fromRGB(254, 254, 254),
 	},
 }
 
@@ -42,8 +42,8 @@ local function applyPalette(name)
 end
 applyPalette("モノクロ")
 
-function Theme.Swap(root, name)
-	local old = Palettes[Theme.Current]
+function Theme.Swap(root, name, from)
+	local old = Palettes[from or Theme.Current]
 	local new = Palettes[name]
 	if not old or not new or not root then return false end
 	local map = {}
@@ -67,6 +67,7 @@ function Theme.Swap(root, name)
 		return gm[math.floor(cur.B * 255 + 0.5)]
 	end
 	local function visit(o)
+		if o:GetAttribute("NoTheme") then return end
 		if o:IsA("GuiObject") then
 			local bg = swapColor(o.BackgroundColor3)
 			if bg then o.BackgroundColor3 = bg end
@@ -78,6 +79,14 @@ function Theme.Swap(root, name)
 		if o:IsA("UIStroke") then
 			local sc = swapColor(o.Color)
 			if sc then o.Color = sc end
+		end
+		if o:IsA("ScrollingFrame") then
+			local sc = swapColor(o.ScrollBarImageColor3)
+			if sc then o.ScrollBarImageColor3 = sc end
+		end
+		if o:IsA("TextBox") then
+			local pc = swapColor(o.PlaceholderColor3)
+			if pc then o.PlaceholderColor3 = pc end
 		end
 	end
 	visit(root)
