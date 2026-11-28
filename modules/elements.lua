@@ -1,7 +1,6 @@
 local S = select(1, ...) or _G.__OSAGE
 local Core = S.Core
 local T = S.Theme
-local UIS = game:GetService("UserInputService")
 
 local Elements = { All = {} }
 S.Elements = Elements
