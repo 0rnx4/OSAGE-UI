@@ -1,4 +1,4 @@
-local S = _G.__OSAGE
+local S = select(1, ...) or _G.__OSAGE
 local Http = game:GetService("HttpService")
 
 local Store = { Data = {}, Loaded = false, Pending = false }
