@@ -21,7 +21,7 @@ S.ElementsParts.Pickers = function(ctx)
 	function P.Keybind(text, opt)
 		opt = norm(opt or {})
 		local mode = opt.Mode or "実行"
-		local f = card(text, 48 + extraH(opt))
+		local f = card(text, 44 + extraH(opt))
 		titleIn(f, text, 170)
 		descIn(f, opt.Desc, 26)
 		local btn = Core.mk("TextButton", {
@@ -127,7 +127,7 @@ S.ElementsParts.Pickers = function(ctx)
 		if type(saved) == "table" and saved[1] then
 			col = Color3.fromRGB(math.clamp(saved[1], 0, 255), math.clamp(saved[2] or 0, 0, 255), math.clamp(saved[3] or 0, 0, 255))
 		end
-		local baseH = 48 + extraH(opt)
+		local baseH = 44 + extraH(opt)
 		local f = card(text, baseH)
 		descIn(f, opt.Desc, 26)
 		f.ClipsDescendants = true
