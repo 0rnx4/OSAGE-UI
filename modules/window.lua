@@ -11,10 +11,10 @@ S.Window = Window
 
 function Window.Create()
 	local parent = Core.clampGuiParent(LP)
-	local old = parent:FindFirstChild("NauOriginalUI")
+	local old = parent:FindFirstChild("OSAGE UI")
 	if old then old:Destroy() end
 
-	local gui = Core.mk("ScreenGui", { Name = "NauOriginalUI", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 50 }, parent)
+	local gui = Core.mk("ScreenGui", { Name = "OSAGE UI", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 50 }, parent)
 	local cam = workspace.CurrentCamera
 	local vp = cam and cam.ViewportSize or Vector2.new(1024, 768)
 	local compact, _ = S.Input.Get()
@@ -113,7 +113,7 @@ function Window.Create()
 	local floatBtn = Core.mk("TextButton", {
 		Position = UDim2.new(0, 12, 0, 52), Size = UDim2.new(0, 56, 0, 56),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.05, Text = S.Settings.Title,
-		TextColor3 = T.TextOnDark, Font = Enum.Font.GothamBold, TextSize = 13, Visible = false, ZIndex = 40,
+		TextColor3 = T.TextOnDark, Font = Enum.Font.GothamBold, TextSize = 9, Visible = false, ZIndex = 40,
 	}, gui)
 	Core.corner(floatBtn, 28)
 
@@ -248,7 +248,7 @@ function Window.Create()
 				if item then ping = math.floor(item:GetValue()) end
 			end)
 			if ping == 0 then pcall(function() ping = math.floor(LP:GetNetworkPing() * 1000) end) end
-			topText.Text = string.format("なう  |  %d fps  |  %d ms  |  %s  |  %s", fps, ping, os.date("%H:%M"), LP.Name)
+			topText.Text = string.format("OSAGE UI  |  %d fps  |  %d ms  |  %s  |  %s", fps, ping, os.date("%H:%M"), LP.Name)
 			task.wait(0.5)
 		end
 		conn:Disconnect()
