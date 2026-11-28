@@ -18,9 +18,9 @@ Tab:Slider("数値", { Flag = "my_slider", Min = 0, Max = 100, Default = 50, Cal
 Tab:Button("通知", function() OSAGE:Notify("テスト") end)
 ```
 
-部品は Label / Paragraph / Section / Toggle / Slider / Button / Dropdown / MultiDropdown / Textbox / Keybind / Progress / ColorPicker。
+部品は Label / Paragraph / Section / Toggle / Slider / Button / Dropdown / MultiDropdown / Textbox / Keybind / Progress / ColorPicker / Code。
 
-- 全ての部品に `Desc`（説明文）と `Tooltip`（ホバー説明）が付けられる
+- `Tooltip`（ホバー説明）と `Depend` は全ての部品で使える。`Desc`（説明文）は Paragraph 以外の全ての部品で使える
 - `Depend = { Flag = "フラグ名", Value = true }` で、他の設定の値に応じて表示・非表示を切り替えられる
 - Toggle と Slider は `Set` / `Get` で後から操作できる。Slider は `Decimals` で小数対応
 - Dropdown は選択肢が多いと自動で検索欄が出る
@@ -29,7 +29,8 @@ Tab:Button("通知", function() OSAGE:Notify("テスト") end)
 - 設定プロファイルは `OSAGE:SetProfile("名前")` でファイルごと切替、全ての部品が即再描画される
 - `CreateWindow` の `ToggleKey` にキー名を渡すと、そのキーで窓を開閉できる（PC用、モバイルは浮動ボタン）
 - 窓は右下のつまみでリサイズできる。タブが多い場合はタブ欄がスクロールする
-- 窓は `Window:Toggle()` / `Window:Select("タブ名")` / `Window:Destroy()` でも操作できる
+- 窓は `Window:Toggle()` / `Window:Select("タブ名")` / `Window:Destroy()` でも操作できる。背景は `Window:SetBackground("通常" / "薄く" / "オフ")`
+- Keybind は戻り値に `GetState()`（切替・長押しの状態）と `SetValue("キー名", "モード")` がある
 - 終了は `OSAGE:Unload()`
 - 高度な色選択: 色相スライダー（虹グラデーション）+ RGB + 透明度 + 16進入力 + プリセット
 - セクションは見出しタップで折りたたみ。ドロップダウンの選択肢は初回表示時にだけ生成される（起動が軽い）
