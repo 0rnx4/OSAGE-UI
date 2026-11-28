@@ -336,6 +336,7 @@ S.ElementsParts.Pickers = function(ctx)
 			commit(silent)
 		end
 		function obj.Get() return col, alpha end
+		S.Safe(opt.Callback, col, alpha)
 		return Core.dualize(obj)
 	end
 
