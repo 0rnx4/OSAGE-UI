@@ -1,0 +1,275 @@
+local S = _G.__OSAGE
+local Core = S.Core
+local T = S.Theme
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Stats = game:GetService("Stats")
+local LP = Players.LocalPlayer
+
+local Window = {}
+S.Window = Window
+
+function Window.Create()
+	local parent = Core.clampGuiParent(LP)
+	local old = parent:FindFirstChild("NauOriginalUI")
+	if old then old:Destroy() end
+
+	local gui = Core.mk("ScreenGui", { Name = "NauOriginalUI", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 50 }, parent)
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1024, 768)
+	local compact, _ = S.Input.Get()
+	local winW = compact and (vp.X - 16) or math.min(620, vp.X - 24)
+	local winH = compact and (vp.Y - 120) or math.min(440, vp.Y - 90)
+	winW = math.max(320, winW)
+	winH = math.max(300, winH)
+
+	local top = Core.mk("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8),
+		Size = UDim2.new(0, math.min(430, winW), 0, 30), BackgroundColor3 = T.PanelDark,
+		BackgroundTransparency = 0.1, ZIndex = 30,
+	}, gui)
+	Core.corner(top, 9)
+	local topText = Core.mk("TextLabel", {
+		Size = UDim2.new(1, -40, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1,
+		TextColor3 = T.TextOnDark, Font = Enum.Font.Gotham, TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31, Text = "...",
+	}, top)
+
+	local win = Core.mk("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 48),
+		Size = UDim2.new(0, winW, 0, winH), BackgroundColor3 = T.Bg, ClipsDescendants = true, ZIndex = 10,
+	}, gui)
+	Core.corner(win, 12)
+	Core.stroke(win, 0.4)
+	local winScale = Core.mk("UIScale", { Scale = 1 }, win)
+
+	local bgImg = Core.mk("ImageLabel", {
+		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Image = Core.bgSource(),
+		ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.08, ZIndex = 11,
+	}, win)
+	Core.corner(bgImg, 12)
+	local veil = Core.mk("Frame", {
+		Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(235, 235, 235),
+		BackgroundTransparency = 0.6, ZIndex = 12,
+	}, win)
+	Core.corner(veil, 12)
+	Window.Bg = { Img = bgImg, Veil = veil }
+
+	local header = Core.mk("Frame", {
+		Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.12, ZIndex = 13,
+	}, win)
+	Core.mk("TextLabel", {
+		Position = UDim2.new(0, 14, 0, 4), Size = UDim2.new(0, 180, 0, 24), BackgroundTransparency = 1,
+		Text = S.Settings.Title, TextColor3 = T.Text, Font = Enum.Font.GothamBold, TextSize = 16,
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
+	}, header)
+	Core.mk("TextLabel", {
+		Position = UDim2.new(0, 14, 0, 27), Size = UDim2.new(0, 180, 0, 18), BackgroundTransparency = 1,
+		Text = S.Settings.Subtitle, TextColor3 = T.Sub, Font = Enum.Font.Gotham, TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
+	}, header)
+
+	local search = Core.mk("TextBox", {
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -86, 0.5, 0),
+		Size = UDim2.new(0, 160, 0, 32), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
+		Text = "", PlaceholderText = "Search", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
+		Font = Enum.Font.Gotham, TextSize = 13, ClearTextOnFocus = false, ZIndex = 14,
+	}, header)
+	Core.corner(search, 8)
+	Core.stroke(search, 0.85)
+
+	local function headBtn(txt, off, color)
+		local b = Core.mk("TextButton", {
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, off, 0.5, 0),
+			Size = UDim2.new(0, 32, 0, 32), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
+			Text = txt, TextColor3 = color, Font = Enum.Font.GothamBold, TextSize = 15, ZIndex = 14,
+		}, header)
+		Core.corner(b, 8)
+		return b
+	end
+	local minBtn = headBtn("-", -44, T.Text)
+	local closeBtn = headBtn("X", -8, Color3.fromRGB(170, 30, 30))
+
+	local strip = Core.mk("Frame", {
+		Position = UDim2.new(0, 0, 0, 52), Size = UDim2.new(1, 0, 0, 46),
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.2, ZIndex = 13, Visible = false,
+	}, win)
+	local sidebar = Core.mk("Frame", {
+		Position = UDim2.new(0, 0, 0, 52), Size = UDim2.new(0, 168, 1, -52),
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.18, ZIndex = 13,
+	}, win)
+	Core.mk("TextLabel", {
+		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -8),
+		Size = UDim2.new(1, -20, 0, 20), BackgroundTransparency = 1, Text = S.Settings.Footer,
+		TextColor3 = T.SubOnDark, Font = Enum.Font.Gotham, TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
+	}, sidebar)
+
+	local tabHolder = Core.mk("Frame", { BackgroundTransparency = 1, ZIndex = 14 }, sidebar)
+	local tabLayout = Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, tabHolder)
+
+	local pageHolder = Core.mk("Frame", { BackgroundTransparency = 1, ZIndex = 13 }, win)
+
+	local floatBtn = Core.mk("TextButton", {
+		Position = UDim2.new(0, 12, 0, 52), Size = UDim2.new(0, 56, 0, 56),
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.05, Text = S.Settings.Title,
+		TextColor3 = T.TextOnDark, Font = Enum.Font.GothamBold, TextSize = 13, Visible = false, ZIndex = 40,
+	}, gui)
+	Core.corner(floatBtn, 28)
+
+	local alive = true
+	gui.Destroying:Connect(function() alive = false end)
+
+	local function setOpen(open)
+		win.Visible = open
+		top.Visible = open
+		floatBtn.Visible = not open
+	end
+	minBtn.Activated:Connect(function() setOpen(false) end)
+	local topMin = Core.mk("TextButton", {
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0),
+		Size = UDim2.new(0, 26, 0, 26), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.15,
+		Text = "-", TextColor3 = T.Text, Font = Enum.Font.GothamBold, TextSize = 14, ZIndex = 31,
+	}, top)
+	Core.corner(topMin, 7)
+	topMin.Activated:Connect(function() setOpen(false) end)
+	floatBtn.Activated:Connect(function() setOpen(true) end)
+	closeBtn.Activated:Connect(function() gui:Destroy() end)
+
+	local function dragify(handle, target)
+		handle.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				local startPos = target.Position
+				local startIn = input.Position
+				S.Input.Start(input, function(i)
+					local d = i.Position - startIn
+					target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+				end, nil)
+			end
+		end)
+	end
+	dragify(header, win)
+	dragify(top, top)
+
+	local tabs = {}
+	local lib = { Tabs = tabs, Gui = gui, Scale = winScale }
+
+	local function relayout()
+		local isCompact = S.Input.Compact
+		if isCompact then
+			sidebar.Visible = false
+			strip.Visible = true
+			tabHolder.Parent = strip
+			tabHolder.Position = UDim2.new(0, 8, 0, 6)
+			tabHolder.Size = UDim2.new(1, -16, 1, -12)
+			tabLayout.FillDirection = Enum.FillDirection.Horizontal
+			pageHolder.Position = UDim2.new(0, 0, 0, 98)
+			pageHolder.Size = UDim2.new(1, 0, 1, -98)
+		else
+			sidebar.Visible = true
+			strip.Visible = false
+			tabHolder.Parent = sidebar
+			tabHolder.Position = UDim2.new(0, 8, 0, 10)
+			tabHolder.Size = UDim2.new(1, -16, 1, -48)
+			tabLayout.FillDirection = Enum.FillDirection.Vertical
+			pageHolder.Position = UDim2.new(0, 168, 0, 52)
+			pageHolder.Size = UDim2.new(1, -168, 1, -52)
+		end
+		for _, t in ipairs(tabs) do
+			if isCompact then
+				t.Button.Size = UDim2.new(0, 104, 1, 0)
+			else
+				t.Button.Size = UDim2.new(1, 0, 0, 38)
+			end
+		end
+		S.Elements.ResizeAll()
+	end
+
+	function lib.Tab(name)
+		local idx = #tabs + 1
+		local btn = Core.mk("TextButton", {
+			BackgroundColor3 = T.Panel, AutoButtonColor = true, Text = name,
+			Font = Enum.Font.GothamBold, TextSize = 13, LayoutOrder = idx, ZIndex = 15,
+		}, tabHolder)
+		Core.corner(btn, 8)
+		local page = Core.mk("ScrollingFrame", {
+			Size = UDim2.new(1, -14, 1, -14), Position = UDim2.new(0, 7, 0, 7),
+			BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3,
+			ScrollBarImageColor3 = T.Line, CanvasSize = UDim2.new(0, 0, 0, 0),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = idx == 1, ZIndex = 14,
+		}, pageHolder)
+		Core.mk("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, page)
+		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 4) }, page)
+		local tab = { Button = btn, Page = page }
+		tabs[idx] = tab
+		local function select()
+			for _, t in ipairs(tabs) do
+				t.Page.Visible = false
+				t.Button.BackgroundTransparency = 0.45
+				t.Button.TextColor3 = T.TextOnDark
+			end
+			page.Visible = true
+			btn.BackgroundTransparency = 0.05
+			btn.TextColor3 = T.Text
+		end
+		btn.Activated:Connect(select)
+		if idx == 1 then select() end
+		relayout()
+		return S.Elements.New(page)
+	end
+
+	search:GetPropertyChangedSignal("Text"):Connect(function()
+		local q = string.lower(search.Text or "")
+		for _, e in ipairs(S.Elements.All) do
+			if q == "" then
+				e.Visible = true
+			else
+				e.Visible = string.find(string.lower(e:GetAttribute("SearchName") or ""), q, 1, true) ~= nil
+			end
+		end
+	end)
+
+	S.Input.OnChange(function() relayout() end)
+	relayout()
+
+	S.Notify.Init(gui)
+
+	task.spawn(function()
+		local frames, acc, fps = 0, 0, 0
+		local conn = RunService.RenderStepped:Connect(function(dt)
+			frames += 1
+			acc += dt
+			if acc >= 0.5 then fps = math.floor(frames / acc + 0.5) frames, acc = 0, 0 end
+		end)
+		while alive and gui.Parent do
+			local ping = 0
+			pcall(function()
+				local item = Stats.Network.ServerStatsItem:FindFirstChild("Data Ping")
+				if item then ping = math.floor(item:GetValue()) end
+			end)
+			if ping == 0 then pcall(function() ping = math.floor(LP:GetNetworkPing() * 1000) end) end
+			topText.Text = string.format("なう  |  %d fps  |  %d ms  |  %s  |  %s", fps, ping, os.date("%H:%M"), LP.Name)
+			task.wait(0.5)
+		end
+		conn:Disconnect()
+	end)
+
+	Window.Current = lib
+	return lib
+end
+
+function Window.SetBackground(mode)
+	local bg = Window.Bg
+	if not bg then return end
+	if mode == "オフ" then
+		bg.Img.Visible = false
+	elseif mode == "薄く" then
+		bg.Img.Visible = true
+		bg.Img.ImageTransparency = 0.5
+		bg.Veil.BackgroundTransparency = 0.75
+	else
+		bg.Img.Visible = true
+		bg.Img.ImageTransparency = 0.08
+		bg.Veil.BackgroundTransparency = 0.6
+	end
+end
