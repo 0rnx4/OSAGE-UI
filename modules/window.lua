@@ -278,10 +278,11 @@ function Window.Create(opts)
 	search:GetPropertyChangedSignal("Text"):Connect(function()
 		searchToken += 1
 		local my = searchToken
-		task.delay(0.15, function()
+		local ok = S.Delay(0.15, function()
 			if my ~= searchToken or not search.Parent then return end
 			if applySearch then applySearch() end
 		end)
+		if not ok and applySearch then applySearch() end
 	end)
 
 	applySearch = function()
