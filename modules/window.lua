@@ -112,7 +112,10 @@ function Window.Create(opts)
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
 	}, sidebar)
 
-	local tabHolder = Core.mk("Frame", { BackgroundTransparency = 1, ZIndex = 14 }, sidebar)
+	local tabHolder = Core.mk("ScrollingFrame", {
+		BackgroundTransparency = 1, ZIndex = 14, BorderSizePixel = 0, ScrollBarThickness = 0,
+		CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	}, sidebar)
 	local tabLayout = Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, tabHolder)
 
 	local pageHolder = Core.mk("Frame", { BackgroundTransparency = 1, ZIndex = 13 }, win)
@@ -165,6 +168,7 @@ function Window.Create(opts)
 			tabHolder.Position = UDim2.new(0, 8, 0, 6)
 			tabHolder.Size = UDim2.new(1, -16, 1, -12)
 			tabLayout.FillDirection = Enum.FillDirection.Horizontal
+			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.X
 			pageHolder.Position = UDim2.new(0, 0, 0, 98)
 			pageHolder.Size = UDim2.new(1, 0, 1, -98)
 		else
@@ -174,6 +178,7 @@ function Window.Create(opts)
 			tabHolder.Position = UDim2.new(0, 8, 0, 10)
 			tabHolder.Size = UDim2.new(1, -16, 1, -48)
 			tabLayout.FillDirection = Enum.FillDirection.Vertical
+			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
 			pageHolder.Position = UDim2.new(0, 168, 0, 52)
 			pageHolder.Size = UDim2.new(1, -168, 1, -52)
 		end
@@ -234,6 +239,35 @@ function Window.Create(opts)
 		end
 	end)
 
+	local grip = Core.mk("Frame", {
+		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -4),
+		Size = UDim2.new(0, 22, 0, 22), BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35,
+		Active = true, ZIndex = 20,
+	}, win)
+	Core.corner(grip, 6)
+	grip.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			local startSize = win.Size
+			local startIn = input.Position
+			S.Input.Start(input, function(i)
+				local d = i.Position - startIn
+				local nw = math.clamp(startSize.X.Offset + d.X, 340, 980)
+				local nh = math.clamp(startSize.Y.Offset + d.Y, 300, 760)
+				win.Size = UDim2.new(0, nw, 0, nh)
+			end, nil)
+		end
+	end)
+
+	function lib.SetTheme(name)
+		if S.Theme.Swap(gui, name) then
+			if Window.Bg then
+				Window.Bg.Veil.BackgroundColor3 = S.Theme.Veil
+			end
+			return true
+		end
+		return false
+	end
+
 	function lib.Toggle()
 		setOpen(not isOpen)
 	end
@@ -288,6 +322,8 @@ function Window.Create(opts)
 	end)
 
 	Window.Current = lib
+	S.Windows = S.Windows or {}
+	table.insert(S.Windows, lib)
 	return lib
 end
 
