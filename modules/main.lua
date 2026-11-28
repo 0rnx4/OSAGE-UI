@@ -19,7 +19,7 @@ cfg.Dropdown("背景", { Options = { "通常", "薄く", "オフ" }, Default = "
 cfg.Slider("UIサイズ", { Min = 75, Max = 130, Default = 100, Callback = function(v) lib.Scale.Scale = v / 100 end })
 cfg.Button("UIを閉じる", function() lib.Gui:Destroy() end)
 
-if getgenv then getgenv().NauUI = lib end
-_G.NauUI = lib
+if getgenv then getgenv().OSAGEUI = lib end
+_G.OSAGEUI = lib
 S.Lib = lib
 return lib
