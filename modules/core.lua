@@ -19,7 +19,31 @@ function Core.corner(parent, r)
 end
 
 function Core.stroke(parent, a)
-	return Core.mk("UIStroke", { Color = S.Theme.Line, Transparency = a or 0.6, Thickness = 1 }, parent)
+	return Core.mk("UIStroke", { Color = S.Theme.Line, Transparency = a or 0.6, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, parent)
+end
+
+function S.Safe(fn, ...)
+	if type(fn) ~= "function" then return end
+	local ok, err = pcall(fn, ...)
+	if not ok then warn("OSAGE UI: " .. tostring(err)) end
+end
+
+function Core.dualize(obj)
+	for k, fn in pairs(obj) do
+		if type(fn) == "function" then
+			obj[k] = function(a, ...)
+				if a == obj then return fn(...) end
+				return fn(a, ...)
+			end
+		end
+	end
+	return obj
+end
+
+local orderCounter = 0
+function Core.nextOrder()
+	orderCounter += 1
+	return orderCounter
 end
 
 local b64rev = {}
@@ -47,7 +71,9 @@ local function b64decode(data)
 end
 
 local function tryGetters(name)
-	for _, getter in ipairs({ getcustomasset, getsynasset, getasset }) do
+	local getters = { getcustomasset, getsynasset, getasset }
+	for i = 1, 3 do
+		local getter = getters[i]
 		if getter then
 			local ok, res = pcall(getter, name)
 			if ok and type(res) == "string" and res ~= "" then
@@ -60,7 +86,8 @@ end
 
 function Core.bgSourceFor(assetId, file)
 	if assetId and assetId ~= "" then
-		return "rbxassetid://" .. assetId
+		if type(assetId) == "string" and string.find(assetId, "://", 1, true) then return assetId end
+		return "rbxassetid://" .. tostring(assetId)
 	end
 	if S.Asset and S.Asset.B64 and writefile then
 		local name = S.Asset.Name or "ui_bg.jpg"
