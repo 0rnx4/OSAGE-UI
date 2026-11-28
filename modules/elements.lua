@@ -369,6 +369,7 @@ local function makeApi(container, scrollPage)
 			if not silent then S.Safe(opt.Callback, state) end
 		end
 		function obj.Get() return state end
+		S.Safe(opt.Callback, state)
 		return Core.dualize(obj)
 	end
 
@@ -476,6 +477,7 @@ local function makeApi(container, scrollPage)
 			commit(silent)
 		end
 		function obj.Get() return value end
+		S.Safe(opt.Callback, value)
 		return Core.dualize(obj)
 	end
 
