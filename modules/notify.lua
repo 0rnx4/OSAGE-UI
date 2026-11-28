@@ -6,6 +6,7 @@ local Notify = { Holder = nil, Count = 0 }
 S.Notify = Notify
 
 function Notify.Init(gui)
+	Notify.Count = 0
 	local holder = Core.mk("Frame", {
 		Name = "Notify", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 48),
 		Size = UDim2.new(0, 250, 0, 300), BackgroundTransparency = 1, ZIndex = 60,
@@ -22,7 +23,7 @@ function Notify.Push(text, dur)
 	local b = Core.mk("TextButton", {
 		Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.08,
 		Text = tostring(text), TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSans, TextSize = 13,
-		AutoButtonColor = true, ZIndex = 61, LayoutOrder = os.clock() * 1000,
+		AutoButtonColor = true, ZIndex = 61, LayoutOrder = math.floor(os.clock() * 1000),
 	}, Notify.Holder)
 	Core.corner(b, 8)
 	local gone = false
