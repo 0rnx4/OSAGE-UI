@@ -13,7 +13,7 @@ function Window.Create(opts)
 	opts = opts or {}
 	local cfg = {
 		Title = opts.Title or S.Settings.Title,
-		Subtitle = opts.Subtitle or opts.Author or S.Settings.Subtitle,
+		Subtitle = opts.Subtitle or S.Settings.Subtitle,
 		Footer = opts.Footer or S.Settings.Footer,
 	}
 	local parent = Core.clampGuiParent(LP)
@@ -38,7 +38,7 @@ function Window.Create(opts)
 	Core.corner(top, 9)
 	local topText = Core.mk("TextLabel", {
 		Size = UDim2.new(1, -40, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1,
-		TextColor3 = T.TextOnDark, Font = Enum.Font.Gotham, TextSize = 13,
+		TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSans, TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31, Text = "...",
 	}, top)
 
@@ -67,20 +67,20 @@ function Window.Create(opts)
 	}, win)
 	Core.mk("TextLabel", {
 		Position = UDim2.new(0, 14, 0, 4), Size = UDim2.new(0, 180, 0, 24), BackgroundTransparency = 1,
-		Text = cfg.Title, TextColor3 = T.Text, Font = Enum.Font.GothamBold, TextSize = 16,
+		Text = cfg.Title, TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 16,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
 	}, header)
 	Core.mk("TextLabel", {
 		Position = UDim2.new(0, 14, 0, 27), Size = UDim2.new(0, 180, 0, 18), BackgroundTransparency = 1,
-		Text = cfg.Subtitle, TextColor3 = T.Sub, Font = Enum.Font.Gotham, TextSize = 12,
+		Text = cfg.Subtitle, TextColor3 = T.Sub, Font = Enum.Font.BuilderSans, TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
 	}, header)
 
 	local search = Core.mk("TextBox", {
 		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -86, 0.5, 0),
 		Size = UDim2.new(0, 160, 0, 32), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
-		Text = "", PlaceholderText = "Search", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
-		Font = Enum.Font.Gotham, TextSize = 13, ClearTextOnFocus = false, ZIndex = 14,
+		Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
+		Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 14,
 	}, header)
 	Core.corner(search, 8)
 	Core.stroke(search, 0.85)
@@ -89,7 +89,7 @@ function Window.Create(opts)
 		local b = Core.mk("TextButton", {
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, off, 0.5, 0),
 			Size = UDim2.new(0, 32, 0, 32), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
-			Text = txt, TextColor3 = color, Font = Enum.Font.GothamBold, TextSize = 15, ZIndex = 14,
+			Text = txt, TextColor3 = color, Font = Enum.Font.BuilderSansBold, TextSize = 15, ZIndex = 14,
 		}, header)
 		Core.corner(b, 8)
 		return b
@@ -108,7 +108,7 @@ function Window.Create(opts)
 	Core.mk("TextLabel", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -8),
 		Size = UDim2.new(1, -20, 0, 20), BackgroundTransparency = 1, Text = cfg.Footer,
-		TextColor3 = T.SubOnDark, Font = Enum.Font.Gotham, TextSize = 11,
+		TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSans, TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
 	}, sidebar)
 
@@ -120,7 +120,7 @@ function Window.Create(opts)
 	local floatBtn = Core.mk("TextButton", {
 		Position = UDim2.new(0, 12, 0, 52), Size = UDim2.new(0, 56, 0, 56),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.05, Text = cfg.Title,
-		TextColor3 = T.TextOnDark, Font = Enum.Font.GothamBold, TextSize = 9, Visible = false, ZIndex = 40,
+		TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 9, Visible = false, ZIndex = 40,
 	}, gui)
 	Core.corner(floatBtn, 28)
 
@@ -133,13 +133,6 @@ function Window.Create(opts)
 		floatBtn.Visible = not open
 	end
 	minBtn.Activated:Connect(function() setOpen(false) end)
-	local topMin = Core.mk("TextButton", {
-		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0),
-		Size = UDim2.new(0, 26, 0, 26), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.15,
-		Text = "-", TextColor3 = T.Text, Font = Enum.Font.GothamBold, TextSize = 14, ZIndex = 31,
-	}, top)
-	Core.corner(topMin, 7)
-	topMin.Activated:Connect(function() setOpen(false) end)
 	floatBtn.Activated:Connect(function() setOpen(true) end)
 	closeBtn.Activated:Connect(function() gui:Destroy() end)
 
@@ -197,7 +190,7 @@ function Window.Create(opts)
 		local idx = #tabs + 1
 		local btn = Core.mk("TextButton", {
 			BackgroundColor3 = T.Panel, AutoButtonColor = true, Text = name,
-			Font = Enum.Font.GothamBold, TextSize = 13, LayoutOrder = idx, ZIndex = 15,
+			Font = Enum.Font.BuilderSansBold, TextSize = 13, LayoutOrder = idx, ZIndex = 15,
 		}, tabHolder)
 		Core.corner(btn, 8)
 		local page = Core.mk("ScrollingFrame", {
