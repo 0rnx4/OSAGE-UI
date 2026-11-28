@@ -25,17 +25,17 @@ function Window.Create(opts)
 	local cam = workspace.CurrentCamera
 	local vp = cam and cam.ViewportSize or Vector2.new(1024, 768)
 	local compact, _ = S.Input.Get()
-	local winW = compact and (vp.X - 16) or math.min(620, vp.X - 24)
-	local winH = compact and (vp.Y - 120) or math.min(440, vp.Y - 90)
+	local winW = compact and (vp.X - 16) or math.min(540, vp.X - 24)
+	local winH = compact and (vp.Y - 170) or math.min(400, vp.Y - 90)
 	winW = math.max(320, winW)
 	winH = math.max(300, winH)
 
 	local top = Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8),
-		Size = UDim2.new(0, math.min(430, winW), 0, 30), BackgroundColor3 = T.PanelDark,
+		Size = UDim2.new(0, math.min(400, winW), 0, 30), BackgroundColor3 = T.PanelDark,
 		BackgroundTransparency = 0.1, ZIndex = 30,
 	}, gui)
-	Core.corner(top, 9)
+	Core.corner(top, 14)
 	local topText = Core.mk("TextLabel", {
 		Size = UDim2.new(1, -40, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1,
 		TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSans, TextSize = 13,
@@ -46,7 +46,7 @@ function Window.Create(opts)
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 48),
 		Size = UDim2.new(0, winW, 0, winH), BackgroundColor3 = T.Bg, ClipsDescendants = true, ZIndex = 10,
 	}, gui)
-	Core.corner(win, 12)
+	Core.corner(win, 18)
 	Core.stroke(win, 0.4)
 	local winScale = Core.mk("UIScale", { Scale = 1 }, win)
 
@@ -54,12 +54,12 @@ function Window.Create(opts)
 		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Image = Core.bgSourceFor(opts.BackgroundAssetId, opts.BackgroundFile),
 		ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.08, ZIndex = 11,
 	}, win)
-	Core.corner(bgImg, 12)
+	Core.corner(bgImg, 18)
 	local veil = Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(235, 235, 235),
-		BackgroundTransparency = 0.6, ZIndex = 12,
+		BackgroundTransparency = 0.5, ZIndex = 12,
 	}, win)
-	Core.corner(veil, 12)
+	Core.corner(veil, 18)
 	Window.Bg = { Img = bgImg, Veil = veil }
 
 	local header = Core.mk("Frame", {
@@ -368,7 +368,7 @@ function Window.Create(opts)
 		else
 			bg.Img.Visible = true
 			bg.Img.ImageTransparency = 0.08
-			bg.Veil.BackgroundTransparency = 0.6
+			bg.Veil.BackgroundTransparency = 0.5
 		end
 	end
 
