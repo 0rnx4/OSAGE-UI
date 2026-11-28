@@ -5,15 +5,21 @@ S.Store.LoadRemembered()
 local Lib = {}
 S.Lib = Lib
 
-function Lib.CreateWindow(opts)
+function Lib.CreateWindow(a, b)
+	local opts = (a == Lib) and b or a
 	return S.Window.Create(opts)
 end
 
-function Lib.Notify(text, dur)
-	S.Notify.Push(text, dur)
+function Lib.Notify(a, b, c)
+	if a == Lib then
+		S.Notify.Push(b, c)
+	else
+		S.Notify.Push(a, b)
+	end
 end
 
-function Lib.SetTheme(name)
+function Lib.SetTheme(a, b)
+	local name = (a == Lib) and b or a
 	local ok = false
 	for _, w in ipairs(S.Windows or {}) do
 		if w.SetTheme and w.SetTheme(name) then ok = true end
@@ -21,7 +27,8 @@ function Lib.SetTheme(name)
 	return ok
 end
 
-function Lib.SetProfile(name)
+function Lib.SetProfile(a, b)
+	local name = (a == Lib) and b or a
 	S.Store.SetProfile(name)
 end
 
