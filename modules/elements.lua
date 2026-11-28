@@ -47,7 +47,6 @@ local function makeApi(container, scrollPage)
 			BackgroundTransparency = 0.28, ZIndex = 15, LayoutOrder = #Elements.All + 1,
 		}, container)
 		Core.corner(f, 10)
-		Core.stroke(f, 0.7)
 		f:SetAttribute("SearchName", name)
 		f:SetAttribute("BaseH", baseH)
 		trackAll(f)
@@ -188,7 +187,6 @@ local function makeApi(container, scrollPage)
 			LayoutOrder = #Elements.All + 1,
 		}, container)
 		Core.corner(f, 9)
-		Core.stroke(f, 0.7)
 		f:SetAttribute("SearchName", text)
 		trackAll(f)
 		local head = Core.mk("TextLabel", {
@@ -306,7 +304,6 @@ local function makeApi(container, scrollPage)
 			BackgroundColor3 = T.Panel, ZIndex = 17,
 		}, sw)
 		Core.corner(knob, 10)
-		Core.stroke(knob, 0.75)
 		local function render()
 			sw.BackgroundColor3 = state and T.PanelDark or T.Off
 			knob.Position = state and UDim2.new(1, -22, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
@@ -362,14 +359,12 @@ local function makeApi(container, scrollPage)
 			BackgroundColor3 = T.Panel, ZIndex = 18,
 		}, track)
 		Core.corner(knob, 7)
-		Core.stroke(knob, 0.6)
 		local function stepBtn(txt, off)
 			local b = Core.mk("TextButton", {
 				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, off, 0, 4), Size = UDim2.new(0, 20, 0, 18),
 				BackgroundColor3 = T.PanelDark, Text = txt, TextColor3 = T.TextOnDark,
 				Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 17,
 			}, f)
-			Core.corner(b, 6)
 			return b
 		end
 		local minus = stepBtn("-", -34)
