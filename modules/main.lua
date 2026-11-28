@@ -3,7 +3,7 @@ local S = select(1, ...) or _G.__OSAGE
 S.Store.LoadRemembered()
 
 local Lib = {}
-Lib.Version = "1.2"
+Lib.Version = "1.3"
 
 function Lib.CreateWindow(a, b)
 	local opts = (a == Lib) and b or a
@@ -42,7 +42,9 @@ end
 
 function Lib.Unload()
 	S.Store.Flush()
-	for _, w in ipairs(S.Windows or {}) do
+	local wins = {}
+	for _, w in ipairs(S.Windows or {}) do table.insert(wins, w) end
+	for _, w in ipairs(wins) do
 		pcall(function() w.Gui:Destroy() end)
 	end
 	S.Windows = {}
