@@ -7,8 +7,9 @@ local Elements = { All = {} }
 S.Elements = Elements
 
 local function rowH(base)
-	local compact = S.Input and S.Input.Compact
-	if compact then return math.ceil(base * T.RowCompact / T.RowWide) end
+	if S.Input and S.Input.Compact then
+		return math.ceil(base * T.RowCompact / T.RowWide)
+	end
 	return base
 end
 
@@ -19,14 +20,14 @@ function Elements.ResizeAll()
 	end
 end
 
-function Elements.New(page)
+local function makeApi(container, scrollPage)
 	local api = {}
 
 	local function card(name, baseH)
 		local f = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 0, rowH(baseH)), BackgroundColor3 = T.Panel,
 			BackgroundTransparency = 0.12, ZIndex = 15, LayoutOrder = #Elements.All + 1,
-		}, page)
+		}, container)
 		Core.corner(f, 9)
 		Core.stroke(f, 0.8)
 		f:SetAttribute("SearchName", name)
@@ -35,19 +36,76 @@ function Elements.New(page)
 		return f
 	end
 
-	local function labelIn(f, text, size)
+	local function titleIn(f, text, right)
 		return Core.mk("TextLabel", {
-			Size = UDim2.new(1, -(size or 16), 1, 0), Position = UDim2.new(0, 8, 0, 0),
+			Size = UDim2.new(1, -(right or 16), 0, 22), Position = UDim2.new(0, 10, 0, 3),
 			BackgroundTransparency = 1, Text = text, TextColor3 = T.Text,
 			Font = Enum.Font.BuilderSansBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
 		}, f)
 	end
 
+	local function descIn(f, text, y)
+		if not text then return end
+		Core.mk("TextLabel", {
+			Size = UDim2.new(1, -20, 0, 16), Position = UDim2.new(0, 10, 0, y),
+			BackgroundTransparency = 1, Text = text, TextColor3 = T.Sub,
+			Font = Enum.Font.BuilderSans, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
+		}, f)
+	end
+
+	local function extraH(opt)
+		return (opt and opt.Desc) and 18 or 0
+	end
+
 	function api.Label(text)
 		local f = card(text, 34)
-		local l = labelIn(f, text)
+		local l = titleIn(f, text)
 		l.Font = Enum.Font.BuilderSans
+		l.Size = UDim2.new(1, -16, 1, 0)
+		l.Position = UDim2.new(0, 8, 0, 0)
 		return f
+	end
+
+	function api.Paragraph(text)
+		local lines = math.max(1, math.ceil(#tostring(text) / 34))
+		local f = card(text, 16 + lines * 16)
+		local l = titleIn(f, text)
+		l.Font = Enum.Font.BuilderSans
+		l.TextSize = 12
+		l.TextColor3 = T.Sub
+		l.Size = UDim2.new(1, -16, 1, -6)
+		l.Position = UDim2.new(0, 8, 0, 3)
+		l.TextWrapped = true
+		l.TextYAlignment = Enum.TextYAlignment.Top
+		return f
+	end
+
+	function api.Section(text)
+		local f = Core.mk("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ZIndex = 15,
+			LayoutOrder = #Elements.All + 1,
+		}, container)
+		Core.corner(f, 9)
+		Core.stroke(f, 0.7)
+		f:SetAttribute("SearchName", text)
+		table.insert(Elements.All, f)
+		local head = Core.mk("TextLabel", {
+			Size = UDim2.new(1, -16, 0, 26), Position = UDim2.new(0, 8, 0, 2),
+			BackgroundTransparency = 1, Text = text, TextColor3 = T.Text,
+			Font = Enum.Font.BuilderSansBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
+		}, f)
+		local bar = Core.mk("Frame", {
+			Position = UDim2.new(0, 0, 0, 6), Size = UDim2.new(0, 3, 0, 14),
+			BackgroundColor3 = T.PanelDark, ZIndex = 16,
+		}, head)
+		local content = Core.mk("Frame", {
+			Position = UDim2.new(0, 6, 0, 30), Size = UDim2.new(1, -12, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 15,
+		}, f)
+		Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, content)
+		Core.mk("UIPadding", { PaddingBottom = UDim.new(0, 6) }, content)
+		return makeApi(content, scrollPage)
 	end
 
 	function api.Button(text, cb)
@@ -63,10 +121,11 @@ function Elements.New(page)
 	function api.Toggle(text, opt)
 		opt = opt or {}
 		local state = S.Store.Get(opt.Flag, opt.Default and true or false)
-		local f = card(text, 48)
-		labelIn(f, text, 70)
+		local f = card(text, 48 + extraH(opt))
+		titleIn(f, text, 70)
+		descIn(f, opt.Desc, 26)
 		local sw = Core.mk("TextButton", {
-			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0),
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 11),
 			Size = UDim2.new(0, 48, 0, 26), Text = "", AutoButtonColor = false, ZIndex = 16,
 		}, f)
 		Core.corner(sw, 13)
@@ -92,44 +151,51 @@ function Elements.New(page)
 		end)
 		render()
 		if opt.Callback then pcall(opt.Callback, state) end
-		return f
+		local obj = { Frame = f }
+		function obj.Set(v)
+			state = v and true or false
+			render()
+			S.Store.Set(opt.Flag, state)
+		end
+		function obj.Get() return state end
+		return obj
 	end
 
 	function api.Slider(text, opt)
 		opt = opt or {}
 		local minV, maxV = opt.Min or 0, opt.Max or 100
+		local step = opt.Step or 1
 		local value = math.clamp(S.Store.Get(opt.Flag, opt.Default or minV), minV, maxV)
-		local f = card(text, 60)
+		local f = card(text, 60 + extraH(opt))
+		titleIn(f, text, 90)
+		descIn(f, opt.Desc, 24)
 		local lab = Core.mk("TextLabel", {
-			Size = UDim2.new(1, -16, 0, 20), Position = UDim2.new(0, 10, 0, 4),
-			BackgroundTransparency = 1, TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold,
-			TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -86, 0, 3),
+			Size = UDim2.new(0, 40, 0, 22), BackgroundTransparency = 1, TextColor3 = T.Text,
+			Font = Enum.Font.BuilderSansBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 16,
 		}, f)
 		local track = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -12),
 			Size = UDim2.new(1, -20, 0, 12), BackgroundColor3 = T.Track, Active = true, ZIndex = 16,
 		}, f)
 		Core.corner(track, 6)
-		local fill = Core.mk("Frame", {
-			BackgroundColor3 = T.PanelDark, ZIndex = 17,
-		}, track)
+		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
 		Core.corner(fill, 6)
-		local minus = Core.mk("TextButton", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -52, 0, 2), Size = UDim2.new(0, 24, 0, 20),
-			BackgroundColor3 = T.PanelDark, Text = "-", TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold,
-			TextSize = 13, ZIndex = 17,
-		}, f)
-		Core.corner(minus, 6)
-		local plus = Core.mk("TextButton", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 2), Size = UDim2.new(0, 24, 0, 20),
-			BackgroundColor3 = T.PanelDark, Text = "+", TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold,
-			TextSize = 13, ZIndex = 17,
-		}, f)
-		Core.corner(plus, 6)
+		local function stepBtn(txt, off)
+			local b = Core.mk("TextButton", {
+				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, off, 0, 3), Size = UDim2.new(0, 24, 0, 20),
+				BackgroundColor3 = T.PanelDark, Text = txt, TextColor3 = T.TextOnDark,
+				Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 17,
+			}, f)
+			Core.corner(b, 6)
+			return b
+		end
+		local minus = stepBtn("-", -52)
+		local plus = stepBtn("+", -24)
 		local function render()
 			local p = (value - minV) / math.max(1, maxV - minV)
 			fill.Size = UDim2.new(p, 0, 1, 0)
-			lab.Text = text .. "  " .. tostring(value)
+			lab.Text = tostring(value)
 		end
 		local function commit()
 			S.Store.Set(opt.Flag, value)
@@ -137,45 +203,78 @@ function Elements.New(page)
 		end
 		local function setFromX(x)
 			local p = math.clamp((x - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
-			local nv = math.floor(minV + (maxV - minV) * p + 0.5)
+			local nv = math.floor((minV + (maxV - minV) * p) / step + 0.5) * step
+			nv = math.clamp(nv, minV, maxV)
 			if nv ~= value then value = nv render() end
 		end
 		track.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				page.ScrollingEnabled = false
+				scrollPage.ScrollingEnabled = false
 				S.Input.Start(input, function(i) setFromX(i.Position.X) end, function()
-					page.ScrollingEnabled = true
+					scrollPage.ScrollingEnabled = true
 					commit()
 				end)
 			end
 		end)
-		minus.Activated:Connect(function() value = math.clamp(value - (opt.Step or 1), minV, maxV) render() commit() end)
-		plus.Activated:Connect(function() value = math.clamp(value + (opt.Step or 1), minV, maxV) render() commit() end)
+		minus.Activated:Connect(function() value = math.clamp(value - step, minV, maxV) render() commit() end)
+		plus.Activated:Connect(function() value = math.clamp(value + step, minV, maxV) render() commit() end)
 		render()
 		if opt.Callback then pcall(opt.Callback, value) end
-		return f
+		local obj = { Frame = f }
+		function obj.Set(v)
+			value = math.clamp(v, minV, maxV)
+			render()
+			commit()
+		end
+		function obj.Get() return value end
+		return obj
+	end
+
+	local function dropShell(text, opt, baseH)
+		local f = card(text, baseH)
+		f.ClipsDescendants = true
+		titleIn(f, text, 170)
+		local btn = Core.mk("TextButton", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8),
+			Size = UDim2.new(0, 150, 0, 32), BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
+			Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 16,
+		}, f)
+		Core.corner(btn, 7)
+		local list = Core.mk("Frame", {
+			Position = UDim2.new(0, 8, 0, baseH - 2), Size = UDim2.new(1, -16, 0, 0),
+			BackgroundTransparency = 1, Visible = false, ZIndex = 16,
+		}, f)
+		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+		return f, btn, list
+	end
+
+	local function dropToggle(f, btn, list, count, baseH, render)
+		local open = false
+		btn.Activated:Connect(function()
+			open = not open
+			list.Visible = open
+			list.Size = UDim2.new(1, -16, 0, count * 34)
+			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and (count * 34 + 6) or 0))
+			render(open)
+		end)
+		return function()
+			open = false
+			list.Visible = false
+			f.Size = UDim2.new(1, 0, 0, rowH(baseH))
+			render(false)
+		end
 	end
 
 	function api.Dropdown(text, opt)
 		opt = opt or {}
 		local options = opt.Options or {}
 		local value = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
-		local f = card(text, 48)
-		f.ClipsDescendants = true
-		labelIn(f, text, 170)
-		local btn = Core.mk("TextButton", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8),
-			Size = UDim2.new(0, 150, 0, 32), BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
-			Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 16,
-		}, f)
-		Core.corner(btn, 7)
-		local list = Core.mk("Frame", {
-			Position = UDim2.new(0, 8, 0, 48), Size = UDim2.new(1, -16, 0, #options * 34),
-			BackgroundTransparency = 1, Visible = false, ZIndex = 16,
-		}, f)
-		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
-		local open = false
-		local function render() btn.Text = tostring(value) .. (open and "  ▲" or "  ▼") end
+		local baseH = 48 + extraH(opt)
+		local f, btn, list = dropShell(text, opt, baseH)
+		descIn(f, opt.Desc, 26)
+		local render
+		local close = dropToggle(f, btn, list, #options, baseH, function(open) render(open) end)
+		render = function(open) btn.Text = tostring(value) .. (open and "  ▲" or "  ▼") end
 		for _, name in ipairs(options) do
 			local ob = Core.mk("TextButton", {
 				Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
@@ -184,28 +283,67 @@ function Elements.New(page)
 			Core.corner(ob, 6)
 			ob.Activated:Connect(function()
 				value = name
-				open = false
-				list.Visible = false
-				f.Size = UDim2.new(1, 0, 0, rowH(48))
-				render()
+				close()
 				S.Store.Set(opt.Flag, value)
 				if opt.Callback then pcall(opt.Callback, value) end
 			end)
 		end
-		btn.Activated:Connect(function()
-			open = not open
-			list.Visible = open
-			f.Size = UDim2.new(1, 0, 0, rowH(48) + (open and (#options * 34 + 6) or 0))
-			render()
-		end)
-		render()
-		return f
+		render(false)
+		local obj = { Frame = f }
+		function obj.Get() return value end
+		return obj
+	end
+
+	function api.MultiDropdown(text, opt)
+		opt = opt or {}
+		local options = opt.Options or {}
+		local saved = S.Store.Get(opt.Flag, opt.Default or {})
+		local chosen = {}
+		for _, v in ipairs(saved) do chosen[v] = true end
+		local baseH = 48 + extraH(opt)
+		local f, btn, list = dropShell(text, opt, baseH)
+		descIn(f, opt.Desc, 26)
+		local function selectedList()
+			local out = {}
+			for _, name in ipairs(options) do
+				if chosen[name] then table.insert(out, name) end
+			end
+			return out
+		end
+		local render
+		local close = dropToggle(f, btn, list, #options, baseH, function(open) render(open) end)
+		render = function(open)
+			local n = #selectedList()
+			btn.Text = (n == 0 and "未選択" or (n .. "個選択")) .. (open and "  ▲" or "  ▼")
+		end
+		for _, name in ipairs(options) do
+			local ob = Core.mk("TextButton", {
+				Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
+				TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17,
+			}, list)
+			Core.corner(ob, 6)
+			local function paint() ob.Text = (chosen[name] and "✓ " or "　") .. name end
+			paint()
+			ob.Activated:Connect(function()
+				chosen[name] = not chosen[name] or nil
+				paint()
+				render(true)
+				local out = selectedList()
+				S.Store.Set(opt.Flag, out)
+				if opt.Callback then pcall(opt.Callback, out) end
+			end)
+		end
+		render(false)
+		local obj = { Frame = f }
+		function obj.Get() return selectedList() end
+		return obj
 	end
 
 	function api.Textbox(text, opt)
 		opt = opt or {}
-		local f = card(text, 48)
-		labelIn(f, text, 190)
+		local f = card(text, 48 + extraH(opt))
+		titleIn(f, text, 190)
+		descIn(f, opt.Desc, 26)
 		local box = Core.mk("TextBox", {
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
 			Size = UDim2.new(0, 170, 0, 32), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
@@ -225,8 +363,9 @@ function Elements.New(page)
 
 	function api.Keybind(text, opt)
 		opt = opt or {}
-		local f = card(text, 48)
-		labelIn(f, text, 170)
+		local f = card(text, 48 + extraH(opt))
+		titleIn(f, text, 170)
+		descIn(f, opt.Desc, 26)
 		local btn = Core.mk("TextButton", {
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
 			Size = UDim2.new(0, 150, 0, 32), BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
@@ -268,7 +407,116 @@ function Elements.New(page)
 		return f
 	end
 
-	for _, k in ipairs({ "Label", "Button", "Toggle", "Slider", "Dropdown", "Textbox", "Keybind" }) do
+	function api.Progress(text, opt)
+		opt = opt or {}
+		local value = math.clamp(opt.Default or 0, 0, 100)
+		local f = card(text, 52)
+		titleIn(f, text, 60)
+		local lab = Core.mk("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 3),
+			Size = UDim2.new(0, 50, 0, 22), BackgroundTransparency = 1, TextColor3 = T.Text,
+			Font = Enum.Font.BuilderSansBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 16,
+		}, f)
+		local track = Core.mk("Frame", {
+			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -10),
+			Size = UDim2.new(1, -20, 0, 12), BackgroundColor3 = T.Track, ZIndex = 16,
+		}, f)
+		Core.corner(track, 6)
+		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
+		Core.corner(fill, 6)
+		local obj = { Frame = f }
+		function obj.Set(v)
+			value = math.clamp(v, 0, 100)
+			fill.Size = UDim2.new(value / 100, 0, 1, 0)
+			lab.Text = tostring(math.floor(value + 0.5)) .. "%"
+		end
+		function obj.Get() return value end
+		obj.Set(value)
+		return obj
+	end
+
+	function api.ColorPicker(text, opt)
+		opt = opt or {}
+		local saved = S.Store.Get(opt.Flag, nil)
+		local col = opt.Default or Color3.fromRGB(20, 20, 20)
+		if type(saved) == "table" and saved[1] then
+			col = Color3.fromRGB(math.clamp(saved[1], 0, 255), math.clamp(saved[2] or 0, 0, 255), math.clamp(saved[3] or 0, 0, 255))
+		end
+		local baseH = 48
+		local f = card(text, baseH)
+		f.ClipsDescendants = true
+		titleIn(f, text, 70)
+		local swatch = Core.mk("TextButton", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 9),
+			Size = UDim2.new(0, 52, 0, 30), BackgroundColor3 = col, Text = "", ZIndex = 16,
+		}, f)
+		Core.corner(swatch, 7)
+		Core.stroke(swatch, 0.5)
+		local panel = Core.mk("Frame", {
+			Position = UDim2.new(0, 8, 0, baseH), Size = UDim2.new(1, -16, 0, 108),
+			BackgroundTransparency = 1, Visible = false, ZIndex = 16,
+		}, f)
+		local channels = { { "赤", "R" }, { "緑", "G" }, { "青", "B" } }
+		local fills = {}
+		local function commit()
+			S.Store.Set(opt.Flag, { math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5) })
+			if opt.Callback then pcall(opt.Callback, col) end
+		end
+		local function paint()
+			swatch.BackgroundColor3 = col
+			local vals = { col.R, col.G, col.B }
+			for i, fl in ipairs(fills) do
+				fl.Size = UDim2.new(vals[i], 0, 1, 0)
+			end
+		end
+		for i, ch in ipairs(channels) do
+			Core.mk("TextLabel", {
+				Position = UDim2.new(0, 2, 0, (i - 1) * 36), Size = UDim2.new(0, 26, 0, 24),
+				BackgroundTransparency = 1, Text = ch[1], TextColor3 = T.Text,
+				Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 16,
+			}, panel)
+			local track = Core.mk("Frame", {
+				Position = UDim2.new(0, 32, 0, (i - 1) * 36 + 6), Size = UDim2.new(1, -34, 0, 12),
+				BackgroundColor3 = T.Track, Active = true, ZIndex = 16,
+			}, panel)
+			Core.corner(track, 6)
+			local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
+			Core.corner(fill, 6)
+			fills[i] = fill
+			track.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					scrollPage.ScrollingEnabled = false
+					S.Input.Start(input, function(inp)
+						local p = math.clamp((inp.Position.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
+						local r, g, b = col.R, col.G, col.B
+						if i == 1 then r = p elseif i == 2 then g = p else b = p end
+						col = Color3.new(r, g, b)
+						paint()
+					end, function()
+						scrollPage.ScrollingEnabled = true
+						commit()
+					end)
+				end
+			end)
+		end
+		local open = false
+		swatch.Activated:Connect(function()
+			open = not open
+			panel.Visible = open
+			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and 112 or 0))
+		end)
+		paint()
+		local obj = { Frame = f }
+		function obj.Set(c)
+			col = c
+			paint()
+			commit()
+		end
+		function obj.Get() return col end
+		return obj
+	end
+
+	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Textbox", "Keybind", "Progress", "ColorPicker" }) do
 		local fn = api[k]
 		api[k] = function(a, b, c)
 			if a == api then return fn(b, c) end
@@ -277,4 +525,8 @@ function Elements.New(page)
 	end
 
 	return api
+end
+
+function Elements.New(page)
+	return makeApi(page, page)
 end
