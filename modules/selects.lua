@@ -122,7 +122,11 @@ S.ElementsParts.Selects = function(ctx)
 		render(false)
 		if opt.Flag then
 			regRef(f, function()
-				value = S.Store.Get(opt.Flag, value)
+				local sv = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
+				if type(sv) ~= "string" and type(sv) ~= "number" then
+					sv = (type(opt.Default) == "string" or type(opt.Default) == "number") and opt.Default or (options[1] or "")
+				end
+				value = sv
 				render(false)
 			end)
 		end
@@ -221,7 +225,7 @@ S.ElementsParts.Selects = function(ctx)
 		render(false)
 		if opt.Flag then
 			regRef(f, function()
-				local sv = S.Store.Get(opt.Flag, {})
+				local sv = S.Store.Get(opt.Flag, opt.Default or {})
 				if type(sv) ~= "table" then sv = {} end
 				for k in pairs(chosen) do chosen[k] = nil end
 				for _, v in ipairs(sv) do chosen[v] = true end
