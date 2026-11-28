@@ -3,7 +3,7 @@ local S = select(1, ...) or _G.__OSAGE
 S.Store.LoadRemembered()
 
 local Lib = {}
-Lib.Version = "1.1"
+Lib.Version = "1.2"
 S.Lib = Lib
 
 function Lib.CreateWindow(a, b)
@@ -26,6 +26,14 @@ function Lib.SetTheme(a, b)
 		if w.SetTheme and w.SetTheme(name) then ok = true end
 	end
 	return ok
+end
+
+function Lib.RegisterElement(a, b, c)
+	local name, fn = (a == Lib) and b or a, (a == Lib) and c or b
+	if type(name) == "string" and type(fn) == "function" then
+		S.CustomElements = S.CustomElements or {}
+		S.CustomElements[name] = fn
+	end
 end
 
 function Lib.SetProfile(a, b)
