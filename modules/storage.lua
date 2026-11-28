@@ -61,10 +61,35 @@ end
 
 function Store.OnChange(cb)
 	table.insert(Store.Listeners, cb)
+	return function()
+		for i, v in ipairs(Store.Listeners) do
+			if v == cb then table.remove(Store.Listeners, i) break end
+		end
+	end
+end
+
+function Store.RememberProfile()
+	if writefile then
+		pcall(function() writefile("osage_profile.txt", Store.Profile or "") end)
+	end
+end
+
+function Store.LoadRemembered()
+	if readfile and isfile then
+		local ok, isf = pcall(isfile, "osage_profile.txt")
+		if ok and isf then
+			local okR, raw = pcall(readfile, "osage_profile.txt")
+			if okR and type(raw) == "string" and raw ~= "" then
+				Store.Profile = raw
+				Store.Loaded = false
+			end
+		end
+	end
 end
 
 function Store.SetProfile(name)
 	Store.Profile = name
+	Store.RememberProfile()
 	Store.Data = {}
 	Store.Loaded = false
 	Store.Load()
