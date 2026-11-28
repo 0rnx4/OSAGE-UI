@@ -27,6 +27,8 @@ function Window.Create(opts)
 	local winH = compact and (vp.Y - 230) or math.min(320, vp.Y - 90)
 	winW = math.max(320, winW)
 	winH = math.max(300, winH)
+	if vp.X > 120 then winW = math.min(winW, vp.X - 8) end
+	if vp.Y > 120 then winH = math.min(winH, vp.Y - 8) end
 
 	local win = Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), ClipsDescendants = true,
@@ -180,6 +182,12 @@ function Window.Create(opts)
 	local lib = { Tabs = tabs, Gui = gui, Scale = winScale }
 
 	local function relayout()
+		local camNow = workspace.CurrentCamera
+		if camNow then vp = camNow.ViewportSize end
+		local cs = win.Size
+		local nw = (vp.X > 120) and math.min(cs.X.Offset, vp.X - 8) or cs.X.Offset
+		local nh = (vp.Y > 120) and math.min(cs.Y.Offset, vp.Y - 8) or cs.Y.Offset
+		if nw ~= cs.X.Offset or nh ~= cs.Y.Offset then win.Size = UDim2.new(0, nw, 0, nh) end
 		local isCompact = S.Input.Compact
 		if isCompact then
 			sidebar.Visible = false
@@ -229,7 +237,6 @@ function Window.Create(opts)
 			Size = UDim2.new(0, 3, 0, 16), Position = UDim2.new(0, 5, 0.5, -8),
 			BackgroundColor3 = T.PanelDark, BorderSizePixel = 0, Visible = false, ZIndex = 16,
 		}, btn)
-		Core.corner(accent, 2)
 		if icon then
 			Core.mk("ImageLabel", {
 				Size = UDim2.new(0, 18, 0, 18), Position = UDim2.new(0, 8, 0.5, -9),
@@ -412,9 +419,10 @@ function Window.Create(opts)
 		end
 	end
 
+	local keyConn
 	if opts.ToggleKey then
 		local UIS = game:GetService("UserInputService")
-		UIS.InputBegan:Connect(function(input, gpe)
+		keyConn = UIS.InputBegan:Connect(function(input, gpe)
 			if gpe then return end
 			if UIS:GetFocusedTextBox() then return end
 			if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode.Name == opts.ToggleKey then
@@ -436,6 +444,7 @@ function Window.Create(opts)
 	local offRelayout = S.Input.OnChange(function() relayout() end)
 	gui.Destroying:Connect(function()
 		offRelayout()
+		if keyConn then keyConn:Disconnect() end
 		if S.Windows then
 			for i, w in ipairs(S.Windows) do
 				if w == lib then table.remove(S.Windows, i) break end
