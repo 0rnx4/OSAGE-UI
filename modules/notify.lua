@@ -1,0 +1,37 @@
+local S = _G.__OSAGE
+local Core = S.Core
+local T = S.Theme
+
+local Notify = { Holder = nil, Count = 0 }
+S.Notify = Notify
+
+function Notify.Init(gui)
+	local holder = Core.mk("Frame", {
+		Name = "Notify", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 48),
+		Size = UDim2.new(0, 250, 0, 300), BackgroundTransparency = 1, ZIndex = 60,
+	}, gui)
+	Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Right }, holder)
+	Notify.Holder = holder
+	return holder
+end
+
+function Notify.Push(text)
+	if not Notify.Holder or not Notify.Holder.Parent then return end
+	if Notify.Count >= 4 then return end
+	Notify.Count += 1
+	local b = Core.mk("TextButton", {
+		Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.08,
+		Text = tostring(text), TextColor3 = T.TextOnDark, Font = Enum.Font.Gotham, TextSize = 13,
+		AutoButtonColor = true, ZIndex = 61, LayoutOrder = os.clock() * 1000,
+	}, Notify.Holder)
+	Core.corner(b, 8)
+	local gone = false
+	local function dismiss()
+		if gone then return end
+		gone = true
+		Notify.Count = math.max(0, Notify.Count - 1)
+		b:Destroy()
+	end
+	b.Activated:Connect(dismiss)
+	task.delay(4, dismiss)
+end
