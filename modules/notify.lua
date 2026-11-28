@@ -26,6 +26,8 @@ function Notify.Push(text, dur)
 		AutoButtonColor = true, ZIndex = 61, LayoutOrder = math.floor(os.clock() * 1000),
 	}, Notify.Holder)
 	Core.corner(b, 10)
+	Core.stroke(b, 0.85)
+	Core.corner(b, 10)
 	local gone = false
 	local function dismiss()
 		if gone then return end
