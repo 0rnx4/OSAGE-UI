@@ -31,6 +31,9 @@ Tab:Button("通知", function() OSAGE:Notify("テスト") end)
 - 窓は右下のつまみでリサイズできる。タブが多い場合はタブ欄がスクロールする
 - 窓は `Window:Toggle()` / `Window:Select("タブ名")` / `Window:Destroy()` でも操作できる
 - 終了は `OSAGE:Unload()`
+- 確認ダイアログは `Window:Prompt({ Title = "確認", Text = "消しますか", Buttons = { { Text = "はい", Callback = function() end }, { Text = "いいえ" } } })`
+- Slider は `Suffix` で単位、Textbox は `Number = true` で数値専用にできる
+- ColorPicker にはプリセット色つき
 Flagを付けた設定は `osage_config.json` に自動保存される。
 
 ## 背景画像
