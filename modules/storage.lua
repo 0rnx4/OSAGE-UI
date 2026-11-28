@@ -7,9 +7,10 @@ S.Refreshers = S.Refreshers or {}
 
 local function fileFor(name)
 	if name and name ~= "" then
-		local safe = string.gsub(tostring(name), "[^%w%-_]", "")
+		local safe = string.gsub(tostring(name), "[/\\:*?\"<>|]", "")
+		safe = string.gsub(safe, "^%.+", "")
 		if safe ~= "" then return "osage_" .. safe .. ".json" end
-		return "osage_" .. tostring(name) .. ".json"
+		return S.Settings.ConfigFile
 	end
 	return S.Settings.ConfigFile
 end
@@ -30,17 +31,32 @@ function Store.Load()
 	end
 end
 
+local function writeNow()
+	if writefile then
+		pcall(function()
+			writefile(fileFor(Store.Profile), Http:JSONEncode(Store.Data))
+		end)
+	end
+end
+
 function Store.Save()
+	Store.Dirty = true
 	if Store.Pending then return end
 	Store.Pending = true
 	task.delay(0.4, function()
 		Store.Pending = false
-		if writefile then
-			pcall(function()
-				writefile(fileFor(Store.Profile), Http:JSONEncode(Store.Data))
-			end)
+		if Store.Dirty then
+			Store.Dirty = false
+			writeNow()
 		end
 	end)
+end
+
+function Store.Flush()
+	if Store.Dirty then
+		Store.Dirty = false
+		writeNow()
+	end
 end
 
 function Store.Get(flag, default)
