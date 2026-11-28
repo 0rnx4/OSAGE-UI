@@ -30,7 +30,12 @@ S.ElementsParts.Pickers = function(ctx)
 			Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 16,
 		}, f)
 		Core.corner(btn, 7)
-		local keyName = S.Store.Get(opt.Flag, opt.Default or "None")
+		local function keyStr(k)
+			if k == nil then return "None" end
+			if type(k) == "string" then return k end
+			return tostring(k.Name or k)
+		end
+		local keyName = keyStr(S.Store.Get(opt.Flag, keyStr(opt.Default)))
 		local capturing = false
 		local held = false
 		local function render()
@@ -44,7 +49,7 @@ S.ElementsParts.Pickers = function(ctx)
 			else btn.Text = keyName .. (mode == "切替" and (held and " オン" or " オフ") or "") end
 		end
 		local function fire(v)
-			if opt.Callback then pcall(opt.Callback, v) end
+			S.Safe(opt.Callback, v)
 		end
 		local function press()
 			if mode == "切替" then
@@ -87,7 +92,9 @@ S.ElementsParts.Pickers = function(ctx)
 			if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
 			if not ended and capturing then
 				capturing = false
-				keyName = input.KeyCode.Name
+				local kn = input.KeyCode.Name
+				if kn == "Escape" then render() return true end
+				keyName = (kn == "Backspace" or kn == "Delete") and "None" or kn
 				S.Store.Set(opt.Flag, keyName)
 				render()
 				return true
@@ -107,7 +114,7 @@ S.ElementsParts.Pickers = function(ctx)
 		render()
 		if opt.Flag then
 			regRef(f, function()
-				local sv = S.Store.Get(opt.Flag, opt.Default or "None")
+				local sv = S.Store.Get(opt.Flag, keyStr(opt.Default))
 				if type(sv) == "string" then keyName = sv end
 				render()
 			end)
@@ -118,13 +125,15 @@ S.ElementsParts.Pickers = function(ctx)
 		function obj.GetState() return held end
 		function obj.SetValue(key, m)
 			if key then
-				keyName = key.Name or tostring(key)
+				keyName = keyStr(key)
 				S.Store.Set(opt.Flag, keyName)
 			end
 			if m then mode = m end
 			render()
 		end
-		return obj
+		function obj.Get() return keyName end
+		function obj.Set(key) obj.SetValue(key) end
+		return Core.dualize(obj)
 	end
 
 	function P.ColorPicker(text, opt)
@@ -143,6 +152,7 @@ S.ElementsParts.Pickers = function(ctx)
 			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 9),
 			Size = UDim2.new(0, 52, 0, 30), BackgroundColor3 = col, Text = "", ZIndex = 16,
 		}, f)
+		swatch:SetAttribute("NoTheme", true)
 		Core.corner(swatch, 7)
 		Core.stroke(swatch, 0.5)
 		local panel = Core.mk("Frame", {
@@ -152,20 +162,22 @@ S.ElementsParts.Pickers = function(ctx)
 		local alpha = 1
 		if type(saved) == "table" and saved[4] then alpha = math.clamp(saved[4] / 255, 0, 1) end
 		local channels = { { "色相", "H" }, { "赤", "R" }, { "緑", "G" }, { "青", "B" }, { "透明", "A" } }
-		local fills = {}
+		local markers = {}
+		local hueState = 0
 		local hexBox = nil
 		local hexEditing = false
 		local function commit(silent)
 			S.Store.Set(opt.Flag, { math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5), math.floor(alpha * 255 + 0.5) })
-			if opt.Callback and not silent then pcall(opt.Callback, col, alpha) end
+			if not silent then S.Safe(opt.Callback, col, alpha) end
 		end
 		local function paint()
 			swatch.BackgroundColor3 = col
 			swatch.BackgroundTransparency = 1 - alpha
-			local hueNow = col:ToHSV()
-			local vals = { hueNow, col.R, col.G, col.B, alpha }
-			for i, fl in ipairs(fills) do
-				fl.Size = UDim2.new(vals[i], 0, 1, 0)
+			local hNow, sNow = col:ToHSV()
+			if sNow > 0.001 then hueState = hNow end
+			local vals = { hueState, col.R, col.G, col.B, alpha }
+			for i, mk in ipairs(markers) do
+				mk(vals[i])
 			end
 			if hexBox and not hexEditing then
 				hexBox.Text = string.format("#%02X%02X%02X", math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5))
@@ -182,11 +194,22 @@ S.ElementsParts.Pickers = function(ctx)
 					BackgroundTransparency = 1, Text = ch[1], TextColor3 = T.Text,
 					Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 16,
 				}, panel)
+				local colorTrack = i <= 4
 				local track = Core.mk("Frame", {
 					Position = UDim2.new(0, 32, 0, (i - 1) * 36 + 6), Size = UDim2.new(1, -34, 0, 12),
-					BackgroundColor3 = T.Track, Active = true, ZIndex = 16,
+					BackgroundColor3 = colorTrack and Color3.new(1, 1, 1) or T.Track, Active = true, ZIndex = 16,
 				}, panel)
+				if colorTrack then track:SetAttribute("NoTheme", true) end
 				Core.corner(track, 6)
+				if i >= 2 and i <= 4 then
+					local ends = { Color3.fromRGB(255, 0, 0), Color3.fromRGB(0, 255, 0), Color3.fromRGB(0, 0, 255) }
+					Core.mk("UIGradient", {
+						Color = ColorSequence.new({
+							ColorSequenceKeypoint.new(0, Color3.new(0, 0, 0)),
+							ColorSequenceKeypoint.new(1, ends[i - 1]),
+						}),
+					}, track)
+				end
 				if i == 1 then
 					Core.mk("UIGradient", {
 						Color = ColorSequence.new({
@@ -200,9 +223,21 @@ S.ElementsParts.Pickers = function(ctx)
 						}),
 					}, track)
 				end
-				local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
-				Core.corner(fill, 6)
-				fills[i] = fill
+				local fill
+				if not colorTrack then
+					fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
+					Core.corner(fill, 6)
+				end
+				local knob = Core.mk("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 14, 0, 14),
+					BackgroundColor3 = T.Panel, ZIndex = 18,
+				}, track)
+				Core.corner(knob, 7)
+				Core.stroke(knob, 0.35)
+				markers[i] = function(p)
+					if fill then fill.Size = UDim2.new(p, 0, 1, 0) end
+					knob.Position = UDim2.new(p, 0, 0.5, 0)
+				end
 				track.InputBegan:Connect(function(input)
 					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 						scrollPage.ScrollingEnabled = false
@@ -212,6 +247,7 @@ S.ElementsParts.Pickers = function(ctx)
 								alpha = p
 							elseif i == 1 then
 								local _, sv, vv = col:ToHSV()
+								hueState = p
 								col = Color3.fromHSV(p, sv, vv)
 							else
 								local r, g, b = col.R, col.G, col.B
@@ -235,6 +271,7 @@ S.ElementsParts.Pickers = function(ctx)
 					Position = UDim2.new(0, (i - 1) * 34 + 2, 0, 182), Size = UDim2.new(0, 28, 0, 28),
 					BackgroundColor3 = pc, Text = "", ZIndex = 16,
 				}, panel)
+				pb:SetAttribute("NoTheme", true)
 				Core.corner(pb, 6)
 				Core.stroke(pb, 0.6)
 				pb.Activated:Connect(function()
@@ -253,7 +290,7 @@ S.ElementsParts.Pickers = function(ctx)
 			hexBox.Focused:Connect(function() hexEditing = true end)
 			hexBox.FocusLost:Connect(function(enter)
 				hexEditing = false
-				if enter then
+				do
 					local h = string.gsub(hexBox.Text, "#", "")
 					local r, g, b = string.match(h, "^(%x%x)(%x%x)(%x%x)$")
 					if r then
@@ -272,6 +309,7 @@ S.ElementsParts.Pickers = function(ctx)
 			open = not open
 			if open then buildPanel() paint() end
 			panel.Visible = open
+			f:SetAttribute("Extra", open and 254 or 0)
 			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and 254 or 0))
 		end)
 		paint()
@@ -292,12 +330,13 @@ S.ElementsParts.Pickers = function(ctx)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(c, silent)
+			if type(c) ~= "table" and type(c) ~= "userdata" then return end
 			col = c
 			paint()
 			commit(silent)
 		end
-		function obj.Get() return col end
-		return obj
+		function obj.Get() return col, alpha end
+		return Core.dualize(obj)
 	end
 
 	return P
