@@ -43,27 +43,7 @@ function Window.Create(opts)
 	}, gui)
 	Core.corner(win, 18)
 	Core.stroke(win, 0.5)
-	local shadow = Core.mk("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 5),
-		Size = UDim2.new(0, winW + 14, 0, winH + 14), BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-		BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 9,
-	}, gui)
-	Core.corner(shadow, 24)
-	local shadowScale = Core.mk("UIScale", { Scale = 1 }, shadow)
-	local winScale
-	local function syncShadow()
-		shadow.Position = UDim2.new(win.Position.X.Scale, win.Position.X.Offset, win.Position.Y.Scale, win.Position.Y.Offset + 5)
-		shadow.Size = UDim2.new(0, win.Size.X.Offset + 14, 0, win.Size.Y.Offset + 14)
-		shadow.Visible = win.Visible
-	end
-	win:GetPropertyChangedSignal("Position"):Connect(syncShadow)
-	win:GetPropertyChangedSignal("Size"):Connect(syncShadow)
-	win:GetPropertyChangedSignal("Visible"):Connect(syncShadow)
-	winScale = Core.mk("UIScale", { Scale = 1 }, win)
-	winScale:GetPropertyChangedSignal("Scale"):Connect(function()
-		shadowScale.Scale = winScale.Scale
-		syncShadow()
-	end)
+	local winScale = Core.mk("UIScale", { Scale = 1 }, win)
 
 	local bgSrc = Core.bgSourceFor(opts.BackgroundAssetId, opts.BackgroundFile)
 	local bgImg = Core.mk("ImageLabel", {
