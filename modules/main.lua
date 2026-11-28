@@ -3,6 +3,7 @@ local S = select(1, ...) or _G.__OSAGE
 S.Store.LoadRemembered()
 
 local Lib = {}
+Lib.Version = "1.0"
 S.Lib = Lib
 
 function Lib.CreateWindow(a, b)
