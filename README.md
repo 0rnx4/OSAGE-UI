@@ -18,7 +18,10 @@ Tab:Slider("数値", { Flag = "my_slider", Min = 0, Max = 100, Default = 50, Cal
 Tab:Button("通知", function() OSAGE:Notify("テスト") end)
 ```
 
-部品は Toggle / Slider / Button / Dropdown / Textbox / Keybind / Label。
+部品は Label / Paragraph / Section / Toggle / Slider / Button / Dropdown / MultiDropdown / Textbox / Keybind / Progress / ColorPicker。
+Toggle と Slider は `Desc` で説明文を付けられ、`Set` / `Get` で後から操作できる。
+`CreateWindow` の `ToggleKey` にキー名を渡すと、そのキーで窓を開閉できる（PC用、モバイルは浮動ボタン）。
+窓は `Window:Toggle()` / `Window:Select("タブ名")` / `Window:Destroy()` でも操作できる。
 Flagを付けた設定は `osage_config.json` に自動保存される。
 
 ## 背景画像
