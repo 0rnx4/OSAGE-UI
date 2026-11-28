@@ -104,6 +104,7 @@ function Store.LoadRemembered()
 end
 
 function Store.SetProfile(name)
+	Store.Flush()
 	Store.Profile = name
 	Store.RememberProfile()
 	Store.Data = {}
