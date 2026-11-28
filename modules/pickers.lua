@@ -148,9 +148,9 @@ S.ElementsParts.Pickers = function(ctx)
 		local fills = {}
 		local hexBox = nil
 		local hexEditing = false
-		local function commit()
+		local function commit(silent)
 			S.Store.Set(opt.Flag, { math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5), math.floor(alpha * 255 + 0.5) })
-			if opt.Callback then pcall(opt.Callback, col, alpha) end
+			if opt.Callback and not silent then pcall(opt.Callback, col, alpha) end
 		end
 		local function paint()
 			swatch.BackgroundColor3 = col
@@ -281,10 +281,10 @@ S.ElementsParts.Pickers = function(ctx)
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
-		function obj.Set(c)
+		function obj.Set(c, silent)
 			col = c
 			paint()
-			commit()
+			commit(silent)
 		end
 		function obj.Get() return col end
 		return obj
