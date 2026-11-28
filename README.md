@@ -59,4 +59,4 @@ executorのワークスペースに `ui_bg.jpg` を置くか、`CreateWindow` �
 
 ## モジュール
 
-theme / core / input / storage / notify / elements / window / main
+theme / core / input / storage / notify / elements / selects / pickers / window / main
