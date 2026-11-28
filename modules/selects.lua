@@ -121,13 +121,13 @@ S.ElementsParts.Selects = function(ctx)
 			built = true
 			for i, name in ipairs(options) do
 				local ob = Core.mk("TextButton", {
-					Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
+					Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.22,
 					TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17, LayoutOrder = i,
 					TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 				}, list)
 				Core.corner(ob, 6)
-				ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.5 end)
-				ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 0.05 end)
+				ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.4 end)
+				ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 0.22 end)
 				btns[name] = ob
 				paint(name)
 				ob.Activated:Connect(function()
@@ -154,7 +154,7 @@ S.ElementsParts.Selects = function(ctx)
 			local want = #options > 6
 			if want and not sb then
 				sb = Core.mk("TextBox", {
-					Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05,
+					Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.22,
 					Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
 					Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 17, LayoutOrder = 0,
 				}, list)
