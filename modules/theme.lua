@@ -19,9 +19,9 @@ S.Theme = {
 }
 
 S.Settings = {
-	Title = "なう",
+	Title = "OSAGE UI",
 	Subtitle = "original",
-	Footer = "なう original",
+	Footer = "OSAGE UI",
 	BackgroundAssetId = "",
 	BackgroundFile = "ui_bg.jpg",
 	ConfigFile = "osage_config.json",
