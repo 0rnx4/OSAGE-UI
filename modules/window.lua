@@ -65,12 +65,12 @@ function Window.Create(opts)
 	local header = Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.12, ZIndex = 13,
 	}, win)
-	Core.mk("TextLabel", {
+	local titleLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, 14, 0, 4), Size = UDim2.new(0, 180, 0, 24), BackgroundTransparency = 1,
 		Text = cfg.Title, TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 16,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
 	}, header)
-	Core.mk("TextLabel", {
+	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, 14, 0, 27), Size = UDim2.new(0, 180, 0, 18), BackgroundTransparency = 1,
 		Text = cfg.Subtitle, TextColor3 = T.Sub, Font = Enum.Font.BuilderSans, TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
@@ -147,20 +147,27 @@ function Window.Create(opts)
 	floatBtn.Activated:Connect(function() setOpen(true) end)
 	closeBtn.Activated:Connect(function() gui:Destroy() end)
 
-	local function dragify(handle, target)
+	local function dragify(handle)
 		handle.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				local startPos = target.Position
+				local targets = { win, top }
+				local starts = {}
+				for i, t in ipairs(targets) do starts[i] = t.Position end
 				local startIn = input.Position
 				S.Input.Start(input, function(i)
 					local d = i.Position - startIn
-					target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+					for j, t in ipairs(targets) do
+						local sp = starts[j]
+						t.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
+					end
 				end, nil)
 			end
 		end)
 	end
-	dragify(header, win)
-	dragify(top, top)
+	dragify(header)
+	dragify(titleLbl)
+	dragify(subLbl)
+	dragify(top)
 
 	local tabs = {}
 	local lib = { Tabs = tabs, Gui = gui, Scale = winScale }
