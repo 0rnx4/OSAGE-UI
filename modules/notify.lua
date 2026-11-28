@@ -21,7 +21,7 @@ function Notify.Push(text)
 	Notify.Count += 1
 	local b = Core.mk("TextButton", {
 		Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.08,
-		Text = tostring(text), TextColor3 = T.TextOnDark, Font = Enum.Font.Gotham, TextSize = 13,
+		Text = tostring(text), TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSans, TextSize = 13,
 		AutoButtonColor = true, ZIndex = 61, LayoutOrder = os.clock() * 1000,
 	}, Notify.Holder)
 	Core.corner(b, 8)
