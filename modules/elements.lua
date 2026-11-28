@@ -240,9 +240,9 @@ local function makeApi(container, scrollPage)
 			local p = (value - minV) / math.max(1, maxV - minV)
 			fill.Size = UDim2.new(p, 0, 1, 0)
 			if dec > 0 then
-				lab.Text = string.format("%." .. dec .. "f", value)
+				lab.Text = string.format("%." .. dec .. "f", value) .. (opt.Suffix or "")
 			else
-				lab.Text = tostring(value)
+				lab.Text = tostring(value) .. (opt.Suffix or "")
 			end
 		end
 		local function commit()
@@ -450,6 +450,14 @@ local function makeApi(container, scrollPage)
 		Core.stroke(box, 0.8)
 		box.FocusLost:Connect(function(enter)
 			if enter then
+				if opt.Number then
+					local n = tonumber(box.Text)
+					if n == nil then
+						box.Text = tostring(S.Store.Get(opt.Flag, opt.Default or 0))
+						return
+					end
+					box.Text = tostring(n)
+				end
 				S.Store.Set(opt.Flag, box.Text)
 				if opt.Callback then pcall(opt.Callback, box.Text) end
 			end
@@ -513,8 +521,7 @@ local function makeApi(container, scrollPage)
 		btn.Activated:Connect(function()
 			local _, touch = S.Input.Get()
 			if touch then
-				if mode == "長押し" then press() task.delay(0.25, release)
-				else press() end
+				if mode ~= "長押し" then press() end
 			else
 				capturing = true
 				render()
@@ -600,7 +607,7 @@ local function makeApi(container, scrollPage)
 		Core.corner(swatch, 7)
 		Core.stroke(swatch, 0.5)
 		local panel = Core.mk("Frame", {
-			Position = UDim2.new(0, 8, 0, baseH), Size = UDim2.new(1, -16, 0, 108),
+			Position = UDim2.new(0, 8, 0, baseH), Size = UDim2.new(1, -16, 0, 142),
 			BackgroundTransparency = 1, Visible = false, ZIndex = 16,
 		}, f)
 		local channels = { { "赤", "R" }, { "緑", "G" }, { "青", "B" } }
@@ -646,11 +653,28 @@ local function makeApi(container, scrollPage)
 				end
 			end)
 		end
+		local presets = {
+			Color3.fromRGB(0, 0, 0), Color3.fromRGB(80, 80, 80), Color3.fromRGB(160, 160, 160), Color3.fromRGB(255, 255, 255),
+			Color3.fromRGB(220, 60, 60), Color3.fromRGB(60, 200, 90), Color3.fromRGB(60, 120, 230), Color3.fromRGB(240, 200, 60),
+		}
+		for i, pc in ipairs(presets) do
+			local pb = Core.mk("TextButton", {
+				Position = UDim2.new(0, (i - 1) * 34 + 2, 0, 110), Size = UDim2.new(0, 28, 0, 28),
+				BackgroundColor3 = pc, Text = "", ZIndex = 16,
+			}, panel)
+			Core.corner(pb, 6)
+			Core.stroke(pb, 0.6)
+			pb.Activated:Connect(function()
+				col = pc
+				paint()
+				commit()
+			end)
+		end
 		local open = false
 		swatch.Activated:Connect(function()
 			open = not open
 			panel.Visible = open
-			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and 112 or 0))
+			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and 146 or 0))
 		end)
 		paint()
 		if opt.Flag then
