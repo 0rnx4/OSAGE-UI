@@ -331,11 +331,11 @@ local function makeApi(container, scrollPage)
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
-		function obj.Set(v)
+		function obj.Set(v, silent)
 			state = v and true or false
 			render()
 			S.Store.Set(opt.Flag, state)
-			if opt.Callback then pcall(opt.Callback, state) end
+			if opt.Callback and not silent then pcall(opt.Callback, state) end
 		end
 		function obj.Get() return state end
 		return obj
@@ -382,9 +382,9 @@ local function makeApi(container, scrollPage)
 				lab.Text = tostring(value) .. (opt.Suffix or "")
 			end
 		end
-		local function commit()
+		local function commit(silent)
 			S.Store.Set(opt.Flag, value)
-			if opt.Callback then pcall(opt.Callback, value) end
+			if opt.Callback and not silent then pcall(opt.Callback, value) end
 		end
 		local function setFromX(x)
 			local p = math.clamp((x - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
@@ -405,7 +405,6 @@ local function makeApi(container, scrollPage)
 		minus.Activated:Connect(function() value = math.clamp(value - step, minV, maxV) render() commit() end)
 		plus.Activated:Connect(function() value = math.clamp(value + step, minV, maxV) render() commit() end)
 		render()
-		if opt.Callback then pcall(opt.Callback, value) end
 		if opt.Flag then
 			regRef(f, function()
 				value = math.clamp(S.Store.Get(opt.Flag, value), minV, maxV)
@@ -415,7 +414,7 @@ local function makeApi(container, scrollPage)
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
-		function obj.Set(v)
+		function obj.Set(v, silent)
 			value = math.clamp(v, minV, maxV)
 			if step and step > 0 then
 				value = math.floor(value / step + 0.5) * step
@@ -424,7 +423,7 @@ local function makeApi(container, scrollPage)
 			value = math.floor(value * m + 0.5) / m
 			value = math.clamp(value, minV, maxV)
 			render()
-			commit()
+			commit(silent)
 		end
 		function obj.Get() return value end
 		return obj
