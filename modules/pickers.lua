@@ -166,8 +166,12 @@ S.ElementsParts.Pickers = function(ctx)
 		local hueState = 0
 		local hexBox = nil
 		local hexEditing = false
+		local lastSent = nil
 		local function commit(silent)
-			S.Store.Set(opt.Flag, { math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5), math.floor(alpha * 255 + 0.5) })
+			local q = { math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5), math.floor(alpha * 255 + 0.5) }
+			if lastSent and lastSent[1] == q[1] and lastSent[2] == q[2] and lastSent[3] == q[3] and lastSent[4] == q[4] then return end
+			lastSent = q
+			S.Store.Set(opt.Flag, q)
 			if not silent then S.Safe(opt.Callback, col, alpha) end
 		end
 		local function paint()
@@ -336,6 +340,7 @@ S.ElementsParts.Pickers = function(ctx)
 			commit(silent)
 		end
 		function obj.Get() return col, alpha end
+		lastSent = { math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5), math.floor(alpha * 255 + 0.5) }
 		S.Safe(opt.Callback, col, alpha)
 		return Core.dualize(obj)
 	end
