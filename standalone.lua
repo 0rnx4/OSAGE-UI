@@ -1868,6 +1868,11 @@ function Window.Create(opts)
 	local header = Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ZIndex = 13,
 	}, win)
+	Core.corner(header, 18)
+	Core.mk("Frame", {
+		Position = UDim2.new(0, 0, 0, 18), Size = UDim2.new(1, 0, 1, -18),
+		BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = 13,
+	}, header)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
 		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
@@ -1912,6 +1917,15 @@ function Window.Create(opts)
 		Position = UDim2.new(0, 0, 0, 42), Size = UDim2.new(0, 120, 1, -42),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 13,
 	}, win)
+	Core.corner(sidebar, 18)
+	Core.mk("Frame", {
+		Size = UDim2.new(1, 0, 0, 18),
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 13,
+	}, sidebar)
+	Core.mk("Frame", {
+		Position = UDim2.new(1, -18, 0, 0), Size = UDim2.new(0, 18, 1, 0),
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 13,
+	}, sidebar)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 1, 1, 0),
 		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
@@ -2173,7 +2187,7 @@ function Window.Create(opts)
 		Size = UDim2.new(0, 22, 0, 22), BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35,
 		Active = true, ZIndex = 20,
 	}, win)
-	Core.corner(grip, 6)
+	Core.corner(grip, 14)
 	grip.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			local startSize = win.Size
