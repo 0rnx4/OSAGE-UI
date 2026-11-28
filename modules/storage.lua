@@ -43,13 +43,18 @@ function Store.Save()
 	Store.Dirty = true
 	if Store.Pending then return end
 	Store.Pending = true
-	task.delay(0.4, function()
+	local ok = S.Delay(0.4, function()
 		Store.Pending = false
 		if Store.Dirty then
 			Store.Dirty = false
 			writeNow()
 		end
 	end)
+	if not ok then
+		Store.Pending = false
+		Store.Dirty = false
+		writeNow()
+	end
 end
 
 function Store.Flush()
