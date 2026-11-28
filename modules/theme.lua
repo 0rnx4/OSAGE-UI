@@ -21,7 +21,7 @@ S.Theme = {
 
 S.Settings = {
 	Title = "OSAGE UI",
-	Subtitle = "original",
+	Subtitle = "",
 	Footer = "OSAGE UI",
 	BackgroundAssetId = "",
 	BackgroundFile = "ui_bg.jpg",
