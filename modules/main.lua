@@ -3,7 +3,7 @@ local S = select(1, ...) or _G.__OSAGE
 S.Store.LoadRemembered()
 
 local Lib = {}
-Lib.Version = "1.3"
+Lib.Version = "1.4"
 
 function Lib.CreateWindow(a, b)
 	local opts = (a == Lib) and b or a
@@ -14,10 +14,12 @@ function Lib.Notify() end
 
 function Lib.SetTheme(a, b)
 	local name = (a == Lib) and b or a
+	local from = S.Theme.Current
 	local ok = false
 	for _, w in ipairs(S.Windows or {}) do
-		if w.SetTheme and w.SetTheme(name) then ok = true end
+		if w.SetTheme and w.SetTheme(name, from) then ok = true end
 	end
+	if ok then S.Theme.Current = name end
 	return ok
 end
 
@@ -45,6 +47,8 @@ function Lib.Unload()
 	if getgenv then pcall(function() getgenv()["OSAGE UI"] = nil end) end
 	pcall(function() _G["OSAGE UI"] = nil end)
 end
+
+S.Lib = Lib
 
 if getgenv then pcall(function() getgenv()["OSAGE UI"] = Lib end) end
 pcall(function() _G["OSAGE UI"] = Lib end)
