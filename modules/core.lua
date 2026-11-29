@@ -39,11 +39,12 @@ function Core.grad(parent, bottom)
 	}, parent)
 end
 
-function Core.sheen(parent)
+function Core.sheen(parent, radius)
 	local f = Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BorderSizePixel = 0, ZIndex = 13,
 	}, parent)
+	if radius then Core.corner(f, radius) end
 	f:SetAttribute("NoTheme", true)
 	Core.mk("UIGradient", {
 		Transparency = NumberSequence.new({
