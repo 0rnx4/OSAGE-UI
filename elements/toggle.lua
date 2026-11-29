@@ -22,6 +22,7 @@ S.ElementsParts.Toggle = function(ctx)
 
 	function P.Toggle(text, opt)
 		opt = norm(opt or {})
+		local fire = Core.firer()
 		local function read()
 			local sv = S.Store.Get(opt.Flag, opt.Default and true or false)
 			if type(sv) ~= "boolean" then sv = opt.Default and true or false end
@@ -62,14 +63,14 @@ S.ElementsParts.Toggle = function(ctx)
 			render()
 			S.Store.Set(opt.Flag, state)
 			S.Store.Flush()
-			S.Safe(opt.Callback, state)
+			fire(opt.Callback, state)
 		end)
 		render(true)
 		if opt.Flag then
 			regRef(f, function()
 				state = read()
 				render()
-				S.Safe(opt.Callback, state)
+				fire(opt.Callback, state)
 			end)
 		end
 		depend(f, opt)
@@ -80,10 +81,10 @@ S.ElementsParts.Toggle = function(ctx)
 			render()
 			S.Store.Set(opt.Flag, state)
 			S.Store.Flush()
-			if not silent then S.Safe(opt.Callback, state) end
+			if not silent then fire(opt.Callback, state) end
 		end
 		function obj.Get() return state end
-		S.Safe(opt.Callback, state)
+		fire(opt.Callback, state)
 		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
