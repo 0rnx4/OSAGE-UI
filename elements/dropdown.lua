@@ -215,14 +215,16 @@ S.ElementsParts.Dropdown = function(ctx)
 		end
 		function obj.Set(v, silent)
 			if multi then
+				if type(v) == "string" then v = { v } elseif type(v) ~= "table" then v = {} end
 				for k in pairs(chosen) do chosen[k] = nil end
-				for _, x in ipairs(v or {}) do chosen[x] = true end
+				for _, x in ipairs(v) do if inOptions(x) then chosen[x] = true end end
 				paintAll()
 				renderBtn()
 				local out = selectedList()
 				S.Store.Set(opt.Flag, out)
 				if not silent then S.Safe(opt.Callback, out) end
 			else
+				if not inOptions(v) then return end
 				value = v
 				paintAll()
 				renderBtn()
