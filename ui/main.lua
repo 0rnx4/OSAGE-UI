@@ -8,6 +8,7 @@ Lib.Version = "1.5"
 function Lib.CreateWindow(a, b)
 	local opts
 	if a == Lib then opts = b else opts = a end
+	if type(opts) ~= "table" then opts = {} end
 	return S.Window.Create(opts)
 end
 
@@ -50,6 +51,7 @@ function Lib.Unload()
 		pcall(function() w.Gui:Destroy() end)
 	end
 	S.Windows = {}
+	if S.Input and S.Input.Destroy then pcall(S.Input.Destroy) end
 	if getgenv then pcall(function() getgenv()["OSAGE UI"] = nil end) end
 	pcall(function() _G["OSAGE UI"] = nil end)
 end
