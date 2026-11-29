@@ -14,6 +14,7 @@ S.ElementsParts.Keybind = function(ctx)
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
+	local attachVis = ctx.attachVis
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
 	local scrollPage = ctx.scrollPage
@@ -133,6 +134,7 @@ S.ElementsParts.Keybind = function(ctx)
 		end
 		function obj.Get() return keyName end
 		function obj.Set(key) obj.SetValue(key) end
+		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
 
