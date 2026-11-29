@@ -13,6 +13,7 @@ S.ElementsParts.Textbox = function(ctx)
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
+	local syncFlag = ctx.syncFlag
 	local attachVis = ctx.attachVis
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
@@ -27,7 +28,15 @@ S.ElementsParts.Textbox = function(ctx)
 		titleIn(f, text, 190)
 		descIn(f, opt.Desc, 26, 190)
 		local function stored()
-			return S.Store.Get(opt.Flag, opt.Default or (opt.Number and 0 or ""))
+			local v = S.Store.Get(opt.Flag, opt.Default or (opt.Number and 0 or ""))
+			if type(v) ~= "string" and type(v) ~= "number" then
+				v = opt.Default or (opt.Number and 0 or "")
+			end
+			if opt.Number and tonumber(v) == nil then
+				v = opt.Default or 0
+				if tonumber(v) == nil then v = 0 end
+			end
+			return v
 		end
 		local box = Core.mk("TextBox", {
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
@@ -41,6 +50,7 @@ S.ElementsParts.Textbox = function(ctx)
 		box.Focused:Connect(function() S.Tween(boxStroke, { Transparency = 0.25 }, 0.12) end)
 		box.FocusLost:Connect(function() S.Tween(boxStroke, { Transparency = 0.8 }, 0.12) end)
 		local lastText = box.Text
+		local lastCommitted = opt.Number and tonumber(box.Text) or box.Text
 		local function commit(silent)
 			local v = box.Text
 			if opt.Number then
@@ -50,8 +60,10 @@ S.ElementsParts.Textbox = function(ctx)
 					return
 				end
 				box.Text = tostring(v)
-				lastText = box.Text
 			end
+			lastText = box.Text
+			if v == lastCommitted then return end
+			lastCommitted = v
 			S.Store.Set(opt.Flag, v)
 			if not silent then fire(opt.Callback, v) end
 		end
@@ -60,12 +72,21 @@ S.ElementsParts.Textbox = function(ctx)
 			regRef(f, function()
 				box.Text = tostring(stored())
 				lastText = box.Text
+				lastCommitted = opt.Number and tonumber(box.Text) or box.Text
 			end)
 		end
+		syncFlag(f, opt.Flag, function(v)
+			if type(v) == "string" or type(v) == "number" then
+				box.Text = tostring(v)
+				lastText = box.Text
+				lastCommitted = opt.Number and tonumber(box.Text) or box.Text
+			end
+		end)
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
+			if v == nil then v = "" end
 			box.Text = tostring(v)
 			commit(silent)
 		end
