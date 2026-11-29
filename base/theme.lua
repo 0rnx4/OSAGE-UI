@@ -85,6 +85,10 @@ function Theme.Swap(root, name, from)
 			local sc = swapColor(o.ScrollBarImageColor3)
 			if sc then o.ScrollBarImageColor3 = sc end
 		end
+		if o:IsA("ImageLabel") or o:IsA("ImageButton") then
+			local ic = swapColor(o.ImageColor3)
+			if ic then o.ImageColor3 = ic end
+		end
 		if o:IsA("TextBox") then
 			local pc = swapColor(o.PlaceholderColor3)
 			if pc then o.PlaceholderColor3 = pc end
