@@ -30,7 +30,7 @@ S.ElementsParts.Dropdown = function(ctx)
 			Size = UDim2.new(0, 132, 0, 28), BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
 			Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 16, TextTruncate = Enum.TextTruncate.AtEnd,
 		}, f)
-		Core.corner(btn, 7)
+		Core.corner(btn, 8)
 		local list = Core.mk("ScrollingFrame", {
 			Position = UDim2.new(0, 8, 0, baseH - 2), Size = UDim2.new(1, -16, 0, 0),
 			BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = T.Line,
@@ -48,10 +48,10 @@ S.ElementsParts.Dropdown = function(ctx)
 			ctl.hideToken = (ctl.hideToken or 0) + 1
 			if ctl.open then
 				list.Visible = true
-				S.Tween(f, { Size = target }, 0.16)
+				S.Tween(f, { Size = target }, 0.18, Enum.EasingStyle.Cubic)
 			elseif list.Visible then
 				local tk = ctl.hideToken
-				S.Tween(f, { Size = target }, 0.16)
+				S.Tween(f, { Size = target }, 0.18, Enum.EasingStyle.Cubic)
 				S.Delay(0.17, function()
 					if ctl.hideToken == tk and not ctl.open then list.Visible = false end
 				end)
@@ -153,7 +153,7 @@ S.ElementsParts.Dropdown = function(ctx)
 					TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17, LayoutOrder = i,
 					TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 				}, list)
-				Core.corner(ob, 6)
+				Core.corner(ob, 7)
 				ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.4 end)
 				ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 0.22 end)
 				btns[name] = ob
@@ -186,7 +186,7 @@ S.ElementsParts.Dropdown = function(ctx)
 					Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
 					Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 17, LayoutOrder = 0,
 				}, list)
-				Core.corner(sb, 6)
+				Core.corner(sb, 7)
 				Core.stroke(sb, 0.8)
 				sb:GetPropertyChangedSignal("Text"):Connect(applyFilter)
 			elseif not want and sb then
