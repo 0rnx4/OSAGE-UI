@@ -62,6 +62,16 @@ function S.Safe(fn, ...)
 	if not ok then warn("OSAGE UI: " .. tostring(err)) end
 end
 
+function Core.firer()
+	local busy = false
+	return function(fn, ...)
+		if busy then return end
+		busy = true
+		S.Safe(fn, ...)
+		busy = false
+	end
+end
+
 function Core.dualize(obj)
 	for k, fn in pairs(obj) do
 		if type(fn) == "function" then
