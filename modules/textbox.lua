@@ -13,6 +13,7 @@ S.ElementsParts.Textbox = function(ctx)
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
+	local attachVis = ctx.attachVis
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
 	local scrollPage = ctx.scrollPage
@@ -53,7 +54,10 @@ S.ElementsParts.Textbox = function(ctx)
 		end
 		box.FocusLost:Connect(function() commit() end)
 		if opt.Flag then
-			regRef(f, function() box.Text = tostring(stored()) end)
+			regRef(f, function()
+				box.Text = tostring(stored())
+				lastText = box.Text
+			end)
 		end
 		depend(f, opt)
 		tooltip(f, opt)
@@ -66,6 +70,7 @@ S.ElementsParts.Textbox = function(ctx)
 			if opt.Number then return tonumber(box.Text) end
 			return box.Text
 		end
+		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
 
