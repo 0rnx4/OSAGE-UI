@@ -139,6 +139,10 @@ end
 
 local function embeddedSource(asset)
 	local name = asset.Name or "ui_bg.jpg"
+	if asset.Checksum then
+		local stem, ext = string.match(name, "^(.-)(%.[^%.]*)$")
+		if stem then name = stem .. "_" .. tostring(asset.Checksum) .. ext end
+	end
 	local need = true
 	if isfile and readfile then
 		local okF, exists = pcall(isfile, name)
@@ -161,6 +165,10 @@ function Core.bgSourceFor(assetId, file)
 	if assetId and assetId ~= "" then
 		if type(assetId) == "string" and string.find(assetId, "://", 1, true) then return assetId end
 		return "rbxassetid://" .. tostring(assetId)
+	end
+	if file then
+		local got = tryGetters(file)
+		if got then return got end
 	end
 	if S.Asset and S.Asset.B64 and writefile then
 		local embedded = embeddedSource(S.Asset)
@@ -259,6 +267,14 @@ function S.Tween(obj, props, dur)
 		pcall(function()
 			local tw = S._tweenSvc:Create(obj, TweenInfo.new(dur or 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
 			if tw and tw.Play then
+				S._tweens = S._tweens or setmetatable({}, { __mode = "k" })
+				local reg = S._tweens[obj]
+				if not reg then reg = {} S._tweens[obj] = reg end
+				for k in pairs(props) do
+					local old = reg[k]
+					if old and old ~= tw then pcall(function() old:Cancel() end) end
+					reg[k] = tw
+				end
 				tw:Play()
 				done = true
 			end
