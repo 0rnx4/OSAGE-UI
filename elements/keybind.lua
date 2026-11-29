@@ -31,7 +31,8 @@ S.ElementsParts.Keybind = function(ctx)
 			Size = UDim2.new(0, 150, 0, 32), BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
 			Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 16,
 		}, f)
-		Core.corner(btn, 7)
+		Core.corner(btn, 8)
+		Core.dip(btn, 0.25, 0)
 		local function keyStr(k)
 			if k == nil then return "None" end
 			if type(k) == "string" then return k end
@@ -43,6 +44,7 @@ S.ElementsParts.Keybind = function(ctx)
 		local held = false
 		local function render()
 			local _, touch = S.Input.Get()
+			btn.BackgroundColor3 = capturing and T.Off or T.PanelDark
 			if capturing then btn.Text = "入力待ち"
 			elseif touch then
 				if mode == "切替" then btn.Text = held and "タップ: オン" or "タップ: オフ"
