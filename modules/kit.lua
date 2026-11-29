@@ -72,10 +72,10 @@ local function makeApi(container, scrollPage)
 	local function descIn(f, text, y, right)
 		if not text then return end
 		return Core.mk("TextLabel", {
-			Size = UDim2.new(1, -(right or 20), 0, 16), Position = UDim2.new(0, 10, 0, y),
+			Size = UDim2.new(1, -(right or 20), 0, 30), Position = UDim2.new(0, 10, 0, y),
 			BackgroundTransparency = 1, Text = text, TextColor3 = T.Sub,
-			Font = Enum.Font.BuilderSans, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
-			TextTruncate = Enum.TextTruncate.AtEnd,
+			Font = Enum.Font.BuilderSans, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, ZIndex = 16,
 		}, f)
 	end
 
@@ -89,7 +89,7 @@ local function makeApi(container, scrollPage)
 	end
 
 	local function extraH(opt)
-		return (opt and opt.Desc) and 16 or 0
+		return (opt and opt.Desc) and 30 or 0
 	end
 
 	local function depend(f, opt)
