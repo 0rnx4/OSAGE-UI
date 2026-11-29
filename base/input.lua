@@ -3,6 +3,11 @@ local UIS = game:GetService("UserInputService")
 
 local Input = { Callbacks = {}, Compact = false, Touch = false }
 S.Input = Input
+local conns = {}
+local function track(c)
+	if c then table.insert(conns, c) end
+	return c
+end
 
 local active = nil
 
@@ -16,19 +21,19 @@ function Input.Start(input, move, done)
 	move(input)
 end
 
-UIS.InputChanged:Connect(function(input)
+track(UIS.InputChanged:Connect(function(input)
 	if active and (input == active.input or input.UserInputType == Enum.UserInputType.MouseMovement) then
 		active.move(input)
 	end
-end)
+end))
 
-UIS.InputEnded:Connect(function(input)
+track(UIS.InputEnded:Connect(function(input)
 	if active and input == active.input then
 		local d = active.done
 		active = nil
 		if d then d() end
 	end
-end)
+end))
 
 local function evaluate()
 	local cam = workspace.CurrentCamera
@@ -71,22 +76,22 @@ function Input.OnKey(cb)
 	end
 end
 
-UIS.InputBegan:Connect(function(input, gpe)
+track(UIS.InputBegan:Connect(function(input, gpe)
 	for _, cb in ipairs(Input.KeyHandlers) do
 		local ok, stop = pcall(cb, input, gpe, false)
 		if ok and stop then break end
 	end
-end)
+end))
 
-UIS.InputEnded:Connect(function(input, gpe)
+track(UIS.InputEnded:Connect(function(input, gpe)
 	for _, cb in ipairs(Input.KeyHandlers) do
 		local ok, stop = pcall(cb, input, gpe, true)
 		if ok and stop then break end
 	end
-end)
+end))
 
 pcall(function()
-	UIS:GetPropertyChangedSignal("PreferredInput"):Connect(evaluate)
+	track(UIS:GetPropertyChangedSignal("PreferredInput"):Connect(evaluate))
 end)
 local camConn = nil
 local function bindCamera()
@@ -99,7 +104,15 @@ local function bindCamera()
 	end
 end
 pcall(function()
-	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
+	track(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera))
 end)
 bindCamera()
 evaluate()
+
+function Input.Destroy()
+	for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+	conns = {}
+	if camConn then pcall(function() camConn:Disconnect() end) camConn = nil end
+	active = nil
+	Input.KeyHandlers = {}
+end
