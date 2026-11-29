@@ -53,10 +53,13 @@ S.ElementsParts.Dropdown = function(ctx)
 		local fire = Core.firer()
 		local options = (type(opt.Options) == "table") and opt.Options or {}
 		local value, chosen
-		local function fallback() return (type(opt.Default) == "string" or type(opt.Default) == "number") and opt.Default or (options[1] or "") end
 		local function inOptions(v)
 			for _, o in ipairs(options) do if o == v then return true end end
 			return false
+		end
+		local function fallback()
+			if (type(opt.Default) == "string" or type(opt.Default) == "number") and inOptions(opt.Default) then return opt.Default end
+			return options[1] or ""
 		end
 		if multi then
 			local saved = S.Store.Get(opt.Flag, opt.Default or {})
@@ -234,7 +237,7 @@ S.ElementsParts.Dropdown = function(ctx)
 			end
 		end
 		function obj.SetOptions(newOpts)
-			options = newOpts or {}
+			options = (type(newOpts) == "table") and newOpts or {}
 			for _, ob in pairs(btns) do ob:Destroy() end
 			btns = {}
 			built = false
