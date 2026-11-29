@@ -36,15 +36,17 @@ S.ElementsParts.Textbox = function(ctx)
 		}, f)
 		Core.corner(box, 7)
 		Core.stroke(box, 0.8)
+		local lastText = box.Text
 		local function commit(silent)
 			local v = box.Text
 			if opt.Number then
 				v = tonumber(v)
 				if v == nil then
-					box.Text = tostring(stored())
+					box.Text = opt.Flag and tostring(stored()) or lastText
 					return
 				end
 				box.Text = tostring(v)
+				lastText = box.Text
 			end
 			S.Store.Set(opt.Flag, v)
 			if not silent then S.Safe(opt.Callback, v) end
