@@ -37,6 +37,7 @@ S.ElementsParts.Toggle = function(ctx)
 			Size = UDim2.new(0, 44, 0, 24), ZIndex = 16,
 		}, f)
 		Core.corner(sw, 12)
+		local swStroke = Core.stroke(sw, 0.9)
 		local knob = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(0, 20, 0, 20),
 			BackgroundColor3 = T.Panel, ZIndex = 17,
@@ -45,6 +46,7 @@ S.ElementsParts.Toggle = function(ctx)
 		Core.grad(knob, 215)
 		Core.stroke(knob, 0.8)
 		local function render(instant)
+			swStroke.Transparency = state and 0.45 or 0.9
 			local col = state and T.PanelDark or T.Off
 			local pos = state and UDim2.new(1, -22, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
 			if instant then
