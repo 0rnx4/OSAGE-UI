@@ -1,0 +1,171 @@
+local S = select(1, ...) or _G.__OSAGE
+local Core = S.Core
+local T = S.Theme
+
+S.ElementsParts = S.ElementsParts or {}
+
+S.ElementsParts.Slider = function(ctx)
+	local card = ctx.card
+	local titleIn = ctx.titleIn
+	local descIn = ctx.descIn
+	local depend = ctx.depend
+	local tooltip = ctx.tooltip
+	local norm = ctx.norm
+	local extraH = ctx.extraH
+	local regRef = ctx.regRef
+	local attachVis = ctx.attachVis
+	local trackAll = ctx.trackAll
+	local rowH = ctx.rowH
+	local scrollPage = ctx.scrollPage
+	local makeApi = ctx.makeApi
+	local P = {}
+
+	local function decimalsOf(step)
+		local d = 0
+		while d < 6 and math.abs(step * 10 ^ d - math.floor(step * 10 ^ d + 0.5)) > 1e-9 do d += 1 end
+		return d
+	end
+
+	function P.Slider(text, opt)
+		opt = norm(opt or {})
+		local minV, maxV = opt.Min or 0, opt.Max or 100
+		local step = opt.Step or (opt.Decimals and opt.Decimals > 0 and (10 ^ -opt.Decimals) or 1)
+		if step <= 0 then step = 1 end
+		local dec = opt.Decimals or decimalsOf(step)
+		local function snap(v)
+			v = minV + math.floor((v - minV) / step + 0.5) * step
+			v = math.floor(v * 10 ^ dec + 0.5) / 10 ^ dec
+			return math.clamp(v, minV, maxV)
+		end
+		local function sane(v)
+			if type(v) ~= "number" or v ~= v then return minV end
+			return math.clamp(v, minV, maxV)
+		end
+		local function storedOrDefault()
+			local rv = S.Store.Get(opt.Flag, opt.Default or minV)
+			if type(rv) ~= "number" then rv = opt.Default or minV end
+			return sane(rv)
+		end
+		local value = storedOrDefault()
+		local f = card(text, 56 + extraH(opt))
+		titleIn(f, text, 112)
+		descIn(f, opt.Desc, 24)
+		local lab = Core.mk("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -60, 0, 3),
+			Size = UDim2.new(0, 48, 0, 22), BackgroundTransparency = 1, TextColor3 = T.Text,
+			Font = Enum.Font.BuilderSansBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 16,
+		}, f)
+		local hitbox = Core.mk("Frame", {
+			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -6),
+			Size = UDim2.new(1, -20, 0, 26), BackgroundTransparency = 1, Active = true, ZIndex = 16,
+		}, f)
+		local track = Core.mk("Frame", {
+			AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0),
+			Size = UDim2.new(1, 0, 0, 10), BackgroundColor3 = T.Track, ZIndex = 16, ClipsDescendants = true,
+		}, hitbox)
+		Core.corner(track, 5)
+		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
+		local knob = Core.mk("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 16, 0, 16),
+			BackgroundColor3 = T.Panel, ZIndex = 18,
+		}, track)
+		Core.corner(knob, 8)
+		Core.grad(knob, 215)
+		Core.stroke(knob, 0.35)
+		local function stepBtn(txt, off)
+			return Core.mk("TextButton", {
+				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, off, 0, 4), Size = UDim2.new(0, 20, 0, 18),
+				BackgroundColor3 = T.PanelDark, Text = txt, TextColor3 = T.TextOnDark,
+				Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 17,
+			}, f)
+		end
+		local minus = stepBtn("-", -34)
+		local plus = stepBtn("+", -10)
+		Core.corner(minus, 5)
+		Core.corner(plus, 5)
+		local function render()
+			local p = (value - minV) / math.max(0.000001, maxV - minV)
+			fill.Size = UDim2.new(p, 0, 1, 0)
+			knob.Position = UDim2.new(p, 0, 0.5, 0)
+			if dec > 0 then
+				lab.Text = string.format("%." .. dec .. "f", value) .. (opt.Suffix or "")
+			else
+				lab.Text = tostring(value) .. (opt.Suffix or "")
+			end
+		end
+		local function commit(silent)
+			S.Store.Set(opt.Flag, value)
+			if not silent then S.Safe(opt.Callback, value) end
+		end
+		local function setFromX(x)
+			local p = math.clamp((x - hitbox.AbsolutePosition.X) / math.max(1, hitbox.AbsoluteSize.X), 0, 1)
+			local nv = (p >= 1) and maxV or snap(minV + (maxV - minV) * p)
+			if nv ~= value then value = nv render() end
+		end
+		hitbox.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				scrollPage.ScrollingEnabled = false
+				S.Input.Start(input, function(i) setFromX(i.Position.X) end, function()
+					scrollPage.ScrollingEnabled = true
+					commit()
+				end)
+			end
+		end)
+		minus.Activated:Connect(function() value = snap(value - step) render() commit() end)
+		plus.Activated:Connect(function() value = snap(value + step) render() commit() end)
+		render()
+		if opt.Flag then
+			regRef(f, function()
+				value = storedOrDefault()
+				render()
+				S.Safe(opt.Callback, value)
+			end)
+		end
+		depend(f, opt)
+		tooltip(f, opt)
+		local obj = { Frame = f }
+		function obj.Set(v, silent)
+			value = snap(sane(v))
+			render()
+			commit(silent)
+		end
+		function obj.Get() return value end
+		S.Safe(opt.Callback, value)
+		attachVis(f, obj)
+		return Core.dualize(obj)
+	end
+
+	function P.Progress(text, opt)
+		opt = norm(opt or {})
+		local value = math.clamp(opt.Default or 0, 0, 100)
+		local f = card(text, 48 + extraH(opt))
+		descIn(f, opt.Desc, 24)
+		titleIn(f, text, 60)
+		local lab = Core.mk("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 3),
+			Size = UDim2.new(0, 50, 0, 22), BackgroundTransparency = 1, TextColor3 = T.Text,
+			Font = Enum.Font.BuilderSansBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 16,
+		}, f)
+		local track = Core.mk("Frame", {
+			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -10),
+			Size = UDim2.new(1, -20, 0, 12), BackgroundColor3 = T.Track, ZIndex = 16, ClipsDescendants = true,
+		}, f)
+		Core.corner(track, 6)
+		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
+		local obj = { Frame = f }
+		function obj.Set(v)
+			if type(v) ~= "number" or v ~= v then v = 0 end
+			value = math.clamp(v, 0, 100)
+			fill.Size = UDim2.new(value / 100, 0, 1, 0)
+			lab.Text = tostring(math.floor(value + 0.5)) .. "%"
+		end
+		function obj.Get() return value end
+		obj.Set(value)
+		depend(f, opt)
+		tooltip(f, opt)
+		attachVis(f, obj)
+		return Core.dualize(obj)
+	end
+
+	return P
+end
