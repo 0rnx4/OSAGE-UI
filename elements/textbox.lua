@@ -22,6 +22,7 @@ S.ElementsParts.Textbox = function(ctx)
 
 	function P.Textbox(text, opt)
 		opt = norm(opt or {})
+		local fire = Core.firer()
 		local f = card(text, 44 + extraH(opt))
 		titleIn(f, text, 190)
 		descIn(f, opt.Desc, 26, 190)
@@ -50,7 +51,7 @@ S.ElementsParts.Textbox = function(ctx)
 				lastText = box.Text
 			end
 			S.Store.Set(opt.Flag, v)
-			if not silent then S.Safe(opt.Callback, v) end
+			if not silent then fire(opt.Callback, v) end
 		end
 		box.FocusLost:Connect(function() commit() end)
 		if opt.Flag then
