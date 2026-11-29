@@ -66,7 +66,7 @@ S.ElementsParts.Slider = function(ctx)
 			Size = UDim2.new(1, 0, 0, 10), BackgroundColor3 = T.Track, ZIndex = 16, ClipsDescendants = true,
 		}, hitbox)
 		Core.corner(track, 5)
-		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
+		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17, Size = UDim2.new(0, 0, 1, 0) }, track)
 		local knob = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 16, 0, 16),
 			BackgroundColor3 = T.Panel, ZIndex = 18,
@@ -158,12 +158,12 @@ S.ElementsParts.Slider = function(ctx)
 			Size = UDim2.new(1, -20, 0, 12), BackgroundColor3 = T.Track, ZIndex = 16, ClipsDescendants = true,
 		}, f)
 		Core.corner(track, 6)
-		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
+		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17, Size = UDim2.new(0, 0, 1, 0) }, track)
 		local obj = { Frame = f }
 		function obj.Set(v)
 			if type(v) ~= "number" or v ~= v then v = 0 end
 			value = math.clamp(v, 0, 100)
-			fill.Size = UDim2.new(value / 100, 0, 1, 0)
+			S.Tween(fill, { Size = UDim2.new(value / 100, 0, 1, 0) }, 0.25)
 			lab.Text = tostring(math.floor(value + 0.5)) .. "%"
 		end
 		function obj.Get() return value end
