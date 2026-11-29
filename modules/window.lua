@@ -279,7 +279,7 @@ function Window.Create(opts)
 				t.Accent.Size = UDim2.new(0, 16, 0, 3)
 			else
 				t.Accent.AnchorPoint = Vector2.new(0, 0.5)
-				t.Accent.Position = UDim2.new(0, 5, 0.5, 0)
+				t.Accent.Position = UDim2.new(0, 8, 0.5, 0)
 				t.Accent.Size = UDim2.new(0, 3, 0, 16)
 			end
 		end
@@ -301,7 +301,7 @@ function Window.Create(opts)
 		}, tabHolder)
 		Core.corner(btn, 10)
 		local accent = Core.mk("Frame", {
-			Size = UDim2.new(0, 3, 0, 16), Position = UDim2.new(0, 5, 0.5, -8),
+			Size = UDim2.new(0, 3, 0, 16), Position = UDim2.new(0, 8, 0.5, -8),
 			BackgroundColor3 = T.PanelDark, BorderSizePixel = 0, Visible = false, ZIndex = 16,
 		}, btn)
 		if icon then
