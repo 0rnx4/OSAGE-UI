@@ -22,7 +22,7 @@ S.ElementsParts.Dropdown = function(ctx)
 	local function dropShell(text, baseH)
 		local f = card(text, baseH)
 		f.ClipsDescendants = true
-		titleIn(f, text, 170)
+		titleIn(f, text, 148)
 		local btn = Core.mk("TextButton", {
 			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8),
 			Size = UDim2.new(0, 132, 0, 28), BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
