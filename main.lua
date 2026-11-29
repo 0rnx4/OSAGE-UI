@@ -1,22 +1,22 @@
-local PIN = "bbb59c4042adff4059f9f0e10735f612584136f6"
+local PIN = "c9677db448d920ae22767552fea97dfea6f1a189"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
-	{ name = "theme", path = "theme.lua", size = 3791, hash = 3313983322 },
-	{ name = "core", path = "core.lua", size = 6939, hash = 3200205390 },
-	{ name = "anim", path = "anim.lua", size = 683, hash = 3075090404 },
-	{ name = "assetdata", path = "assetdata.lua", size = 83043, hash = 1528733418 },
-	{ name = "input", path = "input.lua", size = 2631, hash = 2575386421 },
-	{ name = "storage", path = "storage.lua", size = 3395, hash = 3426967628 },
-	{ name = "kit", path = "kit.lua", size = 6841, hash = 3520074666 },
-	{ name = "basics", path = "basics.lua", size = 5994, hash = 245258179 },
-	{ name = "toggle", path = "toggle.lua", size = 2535, hash = 2961471865 },
-	{ name = "slider", path = "slider.lua", size = 5998, hash = 2351502177 },
-	{ name = "textbox", path = "textbox.lua", size = 2140, hash = 834811102 },
-	{ name = "dropdown", path = "dropdown.lua", size = 8374, hash = 1040062940 },
-	{ name = "keybind", path = "keybind.lua", size = 4047, hash = 270894648 },
-	{ name = "colorpicker", path = "colorpicker.lua", size = 8607, hash = 3601275275 },
-	{ name = "window", path = "window.lua", size = 25288, hash = 2604738229 },
-	{ name = "lib", path = "lib.lua", size = 1424, hash = 1749277581 },
+	{ name = "theme", path = "base/theme.lua", size = 3791, hash = 3313983322 },
+	{ name = "core", path = "base/core.lua", size = 6939, hash = 3200205390 },
+	{ name = "anim", path = "base/anim.lua", size = 683, hash = 3075090404 },
+	{ name = "assetdata", path = "base/assetdata.lua", size = 83043, hash = 1528733418 },
+	{ name = "input", path = "base/input.lua", size = 2631, hash = 2575386421 },
+	{ name = "storage", path = "base/storage.lua", size = 3395, hash = 3426967628 },
+	{ name = "kit", path = "elements/kit.lua", size = 6841, hash = 3520074666 },
+	{ name = "basics", path = "elements/basics.lua", size = 5994, hash = 245258179 },
+	{ name = "toggle", path = "elements/toggle.lua", size = 2535, hash = 2961471865 },
+	{ name = "slider", path = "elements/slider.lua", size = 5998, hash = 2351502177 },
+	{ name = "textbox", path = "elements/textbox.lua", size = 2140, hash = 834811102 },
+	{ name = "dropdown", path = "elements/dropdown.lua", size = 8374, hash = 1040062940 },
+	{ name = "keybind", path = "elements/keybind.lua", size = 4047, hash = 270894648 },
+	{ name = "colorpicker", path = "elements/colorpicker.lua", size = 8607, hash = 3601275275 },
+	{ name = "window", path = "ui/window.lua", size = 25288, hash = 2604738229 },
+	{ name = "main", path = "ui/main.lua", size = 1424, hash = 1749277581 },
 }
 
 local function fnv(s)
@@ -45,10 +45,10 @@ local function fetch(url)
 end
 
 local bases = {
-	"https://raw.githubusercontent.com/" .. REPO .. "/" .. PIN .. "/",
-	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@" .. PIN .. "/",
-	"https://raw.githubusercontent.com/" .. REPO .. "/main/",
-	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@main/",
+	"https://raw.githubusercontent.com/" .. REPO .. "/" .. PIN .. "/modules/",
+	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@" .. PIN .. "/modules/",
+	"https://raw.githubusercontent.com/" .. REPO .. "/main/modules/",
+	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@main/modules/",
 }
 local loadstr = loadstring or load
 
