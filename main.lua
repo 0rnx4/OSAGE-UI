@@ -1,15 +1,20 @@
-local PIN = "d0802dd666dfa3252c69326834156e230a4f0eb2"
+local PIN = "1c4af75252987e62d9ead37300055b9d70a7118c"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
 	{ name = "theme", size = 3626, hash = 1861624869 },
 	{ name = "core", size = 4788, hash = 3521922519 },
-	{ name = "asset", size = 44711, hash = 3838599225 },
+	{ name = "assetdata", size = 44711, hash = 3838599225 },
 	{ name = "input", size = 2523, hash = 2946743804 },
 	{ name = "storage", size = 3395, hash = 3426967628 },
-	{ name = "elements", size = 20087, hash = 3540683734 },
-	{ name = "selects", size = 8061, hash = 4190624939 },
-	{ name = "pickers", size = 11781, hash = 1692466304 },
-	{ name = "window", size = 22314, hash = 2762221311 },
+	{ name = "kit", size = 6434, hash = 2062417383 },
+	{ name = "basics", size = 5742, hash = 3681767782 },
+	{ name = "toggle", size = 2313, hash = 2765223264 },
+	{ name = "slider", size = 5750, hash = 2561027908 },
+	{ name = "textbox", size = 1979, hash = 234815313 },
+	{ name = "dropdown", size = 8061, hash = 87805588 },
+	{ name = "keybind", size = 3994, hash = 8279581 },
+	{ name = "colorpicker", size = 8310, hash = 1821921187 },
+	{ name = "window", size = 22332, hash = 4215779539 },
 	{ name = "main", size = 1316, hash = 597511599 },
 }
 
