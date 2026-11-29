@@ -149,7 +149,7 @@ function Window.Create(opts)
 	local pageHolder = Core.mk("Frame", { BackgroundTransparency = 1, ZIndex = 13 }, win)
 
 	local floatBtn = Core.mk("ImageButton", {
-		Position = UDim2.new(0, 12, 0, 12), Size = UDim2.new(0, 48, 0, 48),
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.new(0, 48, 0, 48),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.1,
 		Image = bgSrc, ScaleType = Enum.ScaleType.Crop, Visible = false, ZIndex = 40,
 	}, gui)
@@ -238,7 +238,6 @@ function Window.Create(opts)
 	dragify(subLbl)
 
 	local tabs = {}
-	local settingsTab = nil
 	local lib = { Tabs = tabs, Gui = gui, Scale = winScale }
 
 	local function relayout()
@@ -265,7 +264,7 @@ function Window.Create(opts)
 			strip.Visible = false
 			tabHolder.Parent = sidebar
 			tabHolder.Position = UDim2.new(0, 8, 0, 10)
-			tabHolder.Size = UDim2.new(1, -16, 1, -58)
+			tabHolder.Size = UDim2.new(1, -16, 1, -20)
 			tabLayout.FillDirection = Enum.FillDirection.Vertical
 			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
 			pageHolder.Position = UDim2.new(0, 120, 0, 42)
@@ -290,25 +289,10 @@ function Window.Create(opts)
 			end
 			orientAccent(t)
 		end
-		if settingsTab then
-			orientAccent(settingsTab)
-			local sb = settingsTab.Button
-			if isCompact then
-				sb.Parent = tabHolder
-				sb.AnchorPoint = Vector2.new(0, 0)
-				sb.Position = UDim2.new(0, 0, 0, 0)
-				sb.Size = UDim2.new(0, 88, 1, 0)
-			else
-				sb.Parent = sidebar
-				sb.AnchorPoint = Vector2.new(0, 1)
-				sb.Position = UDim2.new(0, 8, 1, -10)
-				sb.Size = UDim2.new(1, -16, 0, 32)
-			end
-		end
 		S.Elements.ResizeAll()
 	end
 
-	local function makeTab(name, icon, order, onFirst)
+	local function makeTab(name, icon, order)
 		local btn = Core.mk("TextButton", {
 			BackgroundColor3 = T.Panel, BackgroundTransparency = 1, TextColor3 = T.SubOnDark, AutoButtonColor = true, Text = name,
 			Font = Enum.Font.BuilderSansBold, TextSize = 13, LayoutOrder = order, ZIndex = 15,
@@ -341,16 +325,10 @@ function Window.Create(opts)
 		end
 		local function select()
 			for _, t in ipairs(tabs) do deselect(t) end
-			if settingsTab then deselect(settingsTab) end
 			page.Visible = true
 			S.Tween(btn, { BackgroundTransparency = 0.05 }, 0.12)
 			btn.TextColor3 = T.Text
 			accent.Visible = true
-			if onFirst then
-				local f = onFirst
-				onFirst = nil
-				f()
-			end
 		end
 		tab.Select = select
 		btn.Activated:Connect(select)
@@ -366,28 +344,12 @@ function Window.Create(opts)
 		else
 			name, icon = a, b
 		end
-		local tab = makeTab(name, icon, #tabs + 1, nil)
+		local tab = makeTab(name, icon, #tabs + 1)
 		table.insert(tabs, tab)
 		if #tabs == 1 then tab.Select() end
 		relayout()
 		return S.Elements.New(tab.Page)
 	end
-
-	local function buildSettings()
-		local api = S.Elements.New(settingsTab.Page)
-		api.Dropdown("テーマ", { Flag = "__osage_theme", Options = { "モノクロ", "ダーク", "ライト" }, Default = S.Theme.Current, Callback = function(v) lib.SetTheme(v) end })
-		api.Dropdown("背景", { Flag = "__osage_bg", Options = { "通常", "薄く", "オフ" }, Default = "通常", Callback = function(v) lib.SetBackground(v) end })
-		api.Slider("大きさ", { Flag = "__osage_scale_pct", Min = 70, Max = 120, Default = math.floor(winScale.Scale * 100 + 0.5), Suffix = "%", Callback = function(v) lib.SetScale(v / 100) end })
-		local profBox = api.Textbox("プロファイル名", { Desc = "入力して他をタップしてから適用", Callback = function() end })
-		api.Button("プロファイルを適用", { Callback = function()
-			local n = profBox.Get()
-			if type(n) == "string" and n ~= "" and S.Lib and S.Lib.SetProfile then S.Lib.SetProfile(n) end
-		end })
-		api.Button("アンロード", { DoubleClick = true, Callback = function()
-			if S.Lib and S.Lib.Unload then S.Lib.Unload() end
-		end })
-	end
-	settingsTab = makeTab("設定", nil, 900, buildSettings)
 
 	local applySearch
 	local searchToken = 0
@@ -573,10 +535,6 @@ function Window.Create(opts)
 
 	function lib.Select(a, b)
 		local nameOrIndex = (a == lib) and b or a
-		if settingsTab and settingsTab.Name == nameOrIndex then
-			settingsTab.Select()
-			return
-		end
 		for _, t in ipairs(tabs) do
 			if t.Name == nameOrIndex or tabs[nameOrIndex] == t then
 				if t.Select then t.Select() end
@@ -623,10 +581,6 @@ function Window.Create(opts)
 
 
 	lib._bg = Window.Bg
-	local savedTheme = S.Store.Get("__osage_theme", nil)
-	if type(savedTheme) == "string" and savedTheme ~= S.Theme.Current then lib.SetTheme(savedTheme) end
-	local savedBg = S.Store.Get("__osage_bg", nil)
-	if type(savedBg) == "string" and savedBg ~= "通常" then lib.SetBackground(savedBg) end
 	S.Windows = S.Windows or {}
 	table.insert(S.Windows, lib)
 	return lib
