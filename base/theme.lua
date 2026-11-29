@@ -20,6 +20,14 @@ local Palettes = {
 		Track = Color3.fromRGB(70, 70, 70), Off = Color3.fromRGB(80, 80, 80),
 		Veil = Color3.fromRGB(10, 10, 10),
 	},
+	["ミッドナイト"] = {
+		Bg = Color3.fromRGB(10, 12, 20), Panel = Color3.fromRGB(20, 24, 38),
+		PanelDark = Color3.fromRGB(88, 120, 220), Header = Color3.fromRGB(8, 10, 18), Text = Color3.fromRGB(226, 232, 248),
+		TextOnDark = Color3.fromRGB(10, 14, 26), Sub = Color3.fromRGB(148, 160, 190),
+		SubOnDark = Color3.fromRGB(16, 22, 40), Line = Color3.fromRGB(52, 64, 96),
+		Track = Color3.fromRGB(70, 84, 120), Off = Color3.fromRGB(90, 104, 140),
+		Veil = Color3.fromRGB(6, 8, 16),
+	},
 	["ライト"] = {
 		Bg = Color3.fromRGB(225, 225, 225), Panel = Color3.fromRGB(255, 255, 255),
 		PanelDark = Color3.fromRGB(30, 30, 30), Header = Color3.fromRGB(0, 0, 0), Text = Color3.fromRGB(20, 20, 20),
