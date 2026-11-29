@@ -1,0 +1,147 @@
+local S = select(1, ...) or _G.__OSAGE
+local Http = game:GetService("HttpService")
+
+local Store = { Data = {}, Defaults = {}, Loaded = false, Pending = false, Profile = nil, Listeners = {} }
+S.Store = Store
+S.Refreshers = S.Refreshers or {}
+
+local function fileFor(name)
+	if name and name ~= "" then
+		local safe = string.gsub(tostring(name), "[/\\:*?\"<>|]", "")
+		safe = string.gsub(safe, "^%.+", "")
+		if safe ~= "" then return "osage_" .. safe .. ".json" end
+		return S.Settings.ConfigFile
+	end
+	return S.Settings.ConfigFile
+end
+
+function Store.Load()
+	if Store.Loaded then return end
+	Store.Loaded = true
+	if readfile and isfile then
+		local file = fileFor(Store.Profile)
+		local ok, isf = pcall(isfile, file)
+		if ok and isf then
+			local okR, raw = pcall(readfile, file)
+			if okR and type(raw) == "string" then
+				local okJ, data = pcall(function() return Http:JSONDecode(raw) end)
+				if okJ and type(data) == "table" then Store.Data = data end
+			end
+		end
+	end
+end
+
+local function writeNow()
+	if writefile then
+		pcall(function()
+			writefile(fileFor(Store.Profile), Http:JSONEncode(Store.Data))
+		end)
+	end
+end
+
+function Store.Save()
+	Store.Dirty = true
+	if Store.Pending then return end
+	Store.Pending = true
+	local ok = S.Delay(0.4, function()
+		Store.Pending = false
+		if Store.Dirty then
+			Store.Dirty = false
+			writeNow()
+		end
+	end)
+	if not ok then
+		Store.Pending = false
+		Store.Dirty = false
+		writeNow()
+	end
+end
+
+function Store.Flush()
+	if Store.Dirty then
+		Store.Dirty = false
+		writeNow()
+	end
+end
+
+local function notify(flag, value)
+	local copy = {}
+	for i, cb in ipairs(Store.Listeners) do copy[i] = cb end
+	for _, cb in ipairs(copy) do pcall(cb, flag, value) end
+end
+
+function Store.Get(flag, default)
+	Store.Load()
+	local v = Store.Data[flag]
+	if v == nil then
+		if flag ~= nil and default ~= nil and Store.Defaults[flag] == nil then
+			Store.Defaults[flag] = default
+			notify(flag, default)
+		end
+		return default
+	end
+	return v
+end
+
+function Store.Peek(flag)
+	Store.Load()
+	local v = Store.Data[flag]
+	if v == nil then return Store.Defaults[flag] end
+	return v
+end
+
+function Store.Recheck()
+	local seen = {}
+	for k in pairs(Store.Data) do seen[k] = true end
+	for k in pairs(Store.Defaults) do seen[k] = true end
+	for k in pairs(seen) do notify(k, Store.Peek(k)) end
+end
+
+function Store.Set(flag, value)
+	if flag == nil then return end
+	Store.Data[flag] = value
+	Store.Save()
+	notify(flag, value)
+end
+
+function Store.OnChange(cb)
+	table.insert(Store.Listeners, cb)
+	return function()
+		for i, v in ipairs(Store.Listeners) do
+			if v == cb then table.remove(Store.Listeners, i) break end
+		end
+	end
+end
+
+function Store.RememberProfile()
+	if writefile then
+		pcall(function() writefile("osage_profile.txt", Store.Profile or "") end)
+	end
+end
+
+function Store.LoadRemembered()
+	if readfile and isfile then
+		local ok, isf = pcall(isfile, "osage_profile.txt")
+		if ok and isf then
+			local okR, raw = pcall(readfile, "osage_profile.txt")
+			if okR and type(raw) == "string" and raw ~= "" and raw ~= "default" then
+				Store.Profile = raw
+				Store.Loaded = false
+			end
+		end
+	end
+end
+
+function Store.SetProfile(name)
+	Store.Flush()
+	if name == "" or name == "default" then name = nil end
+	Store.Profile = name
+	Store.RememberProfile()
+	Store.Data = {}
+	Store.Loaded = false
+	Store.Load()
+	for _, fn in ipairs(S.Refreshers) do
+		pcall(fn)
+	end
+	Store.Recheck()
+end
