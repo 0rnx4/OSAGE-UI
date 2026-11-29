@@ -20,7 +20,7 @@ function Elements.ResizeAll()
 end
 
 function Elements.UpdateVisible(f)
-	f.Visible = not (f:GetAttribute("DepHidden") or f:GetAttribute("SearchHidden"))
+	f.Visible = not (f:GetAttribute("DepHidden") or f:GetAttribute("SearchHidden") or f:GetAttribute("HostHidden"))
 end
 
 local function makeApi(container, scrollPage)
@@ -159,7 +159,21 @@ local function makeApi(container, scrollPage)
 		end)
 	end
 
-	local ctx = { makeApi = makeApi, container = container, card = card, titleIn = titleIn, descIn = descIn, depend = depend, tooltip = tooltip, norm = norm, extraH = extraH, regRef = regRef, trackAll = trackAll, rowH = rowH, scrollPage = scrollPage, Store = S.Store, Theme = T, Core = Core }
+	local function attachVis(f, obj)
+		function obj.Hide()
+			f:SetAttribute("HostHidden", true)
+			Elements.UpdateVisible(f)
+		end
+		function obj.Show()
+			f:SetAttribute("HostHidden", false)
+			Elements.UpdateVisible(f)
+		end
+		function obj.IsHidden()
+			return f:GetAttribute("HostHidden") == true
+		end
+	end
+
+	local ctx = { makeApi = makeApi, container = container, card = card, titleIn = titleIn, descIn = descIn, depend = depend, tooltip = tooltip, norm = norm, extraH = extraH, regRef = regRef, trackAll = trackAll, rowH = rowH, scrollPage = scrollPage, Store = S.Store, Theme = T, Core = Core, attachVis = attachVis }
 	for _, part in pairs(S.ElementsParts or {}) do
 		local t = part(ctx)
 		for k, v in pairs(t) do api[k] = v end
