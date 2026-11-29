@@ -88,11 +88,13 @@ end)
 pcall(function()
 	UIS:GetPropertyChangedSignal("PreferredInput"):Connect(evaluate)
 end)
+local camConn = nil
 local function bindCamera()
+	if camConn then pcall(function() camConn:Disconnect() end) camConn = nil end
 	local cam = workspace.CurrentCamera
 	if cam then
 		pcall(function()
-			cam:GetPropertyChangedSignal("ViewportSize"):Connect(evaluate)
+			camConn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(evaluate)
 		end)
 	end
 end
