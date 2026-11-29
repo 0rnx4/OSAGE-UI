@@ -109,6 +109,7 @@ local function makeApi(container, scrollPage)
 	end
 
 	local tip = nil
+	local tipGen = 0
 	local function tooltip(f, opt)
 		if not (opt and opt.Tooltip) then return end
 		f.MouseEnter:Connect(function()
@@ -125,6 +126,7 @@ local function makeApi(container, scrollPage)
 			tip.Size = UDim2.new(0, math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 16), 0, 24)
 			tip.Position = UDim2.new(0, f.AbsolutePosition.X, 0, math.max(0, f.AbsolutePosition.Y - 28))
 			tip.Visible = true
+			tipGen = (tipGen or 0) + 1
 		end)
 		f.MouseLeave:Connect(function()
 			if tip then tip.Visible = false end
@@ -148,7 +150,9 @@ local function makeApi(container, scrollPage)
 							tip.Size = UDim2.new(0, math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 16), 0, 24)
 							tip.Position = UDim2.new(0, f.AbsolutePosition.X, 0, math.max(0, f.AbsolutePosition.Y - 28))
 							tip.Visible = true
-							S.Delay(2, function() if tip then tip.Visible = false end end)
+							local gen = (tipGen or 0) + 1
+						tipGen = gen
+						S.Delay(2, function() if tip and tipGen == gen then tip.Visible = false end end)
 						end
 					end
 				end)
