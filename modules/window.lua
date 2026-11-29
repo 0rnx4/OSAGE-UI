@@ -158,7 +158,6 @@ function Window.Create(opts)
 	local tabLayout = Core.mk("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, tabHolder)
 
 	local pageHolder = Core.mk("Frame", { BackgroundTransparency = 1, ZIndex = 13 }, win)
-	Core.sheen(pageHolder)
 
 	local floatBtn = Core.mk("ImageButton", {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.new(0, 48, 0, 48),
@@ -510,29 +509,11 @@ function Window.Create(opts)
 		return close
 	end
 
-	local grip = Core.mk("Frame", {
-		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -3, 1, -3),
-		Size = UDim2.new(0, 26, 0, 26), BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.45,
-		Active = true, ZIndex = 20,
+	local grip = Core.mk("TextButton", {
+		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0),
+		Size = UDim2.new(0, 44, 0, 44), BackgroundTransparency = 1, Text = "",
+		AutoButtonColor = false, ZIndex = 20,
 	}, win)
-	Core.corner(grip, 10)
-	local gripBars = {}
-	for i = 0, 2 do
-		local bar = Core.mk("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 20 - i * 5.5, 0, 20 - i * 5.5),
-			Size = UDim2.new(0, 8 + i * 4, 0, 3), BackgroundColor3 = T.Sub, BackgroundTransparency = 0.25,
-			BorderSizePixel = 0, Rotation = -45, ZIndex = 21,
-		}, grip)
-		gripBars[i + 1] = bar
-	end
-	grip.MouseEnter:Connect(function()
-		grip.BackgroundTransparency = 0.3
-		for _, b in ipairs(gripBars) do b.BackgroundColor3 = T.Text b.BackgroundTransparency = 0 end
-	end)
-	grip.MouseLeave:Connect(function()
-		grip.BackgroundTransparency = 0.45
-		for _, b in ipairs(gripBars) do b.BackgroundColor3 = T.Sub b.BackgroundTransparency = 0.25 end
-	end)
 	grip.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			local startSize = win.Size
