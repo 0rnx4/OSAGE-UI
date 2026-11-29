@@ -67,13 +67,14 @@ function Window.Create(opts)
 	Window.Bg = { Img = bgImg, Veil = veil }
 
 	local header = Core.mk("Frame", {
-		Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = T.Header, BackgroundTransparency = 0.5, ZIndex = 13,
+		Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, BorderSizePixel = 0,
+		ClipsDescendants = true, ZIndex = 13,
 	}, win)
-	Core.corner(header, 18)
-	Core.mk("Frame", {
-		Position = UDim2.new(0, 0, 0, 18), Size = UDim2.new(1, 0, 1, -18),
-		BackgroundColor3 = T.Header, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 13,
+	local headerBg = Core.mk("Frame", {
+		Size = UDim2.new(1, 0, 0, 42 + 18), BackgroundColor3 = T.Header, BackgroundTransparency = 0.5,
+		BorderSizePixel = 0, ZIndex = 13,
 	}, header)
+	Core.corner(headerBg, 18)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
 		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
@@ -121,23 +122,27 @@ function Window.Create(opts)
 	local minBtn = headBtn("-", -42, T.Text)
 	local closeBtn = headBtn("X", -8, Color3.fromRGB(170, 30, 30))
 
+	local function layoutHeader(w)
+		local sw = math.clamp(math.floor(w * 0.28), 64, 110)
+		local tw = math.max(40, w - titleX - 86 - sw - 8)
+		search.Size = UDim2.new(0, sw, 0, 24)
+		titleLbl.Size = UDim2.new(0, tw, 0, 24)
+		subLbl.Size = UDim2.new(0, tw, 0, 16)
+	end
+
 	local strip = Core.mk("Frame", {
 		Position = UDim2.new(0, 0, 0, 42), Size = UDim2.new(1, 0, 0, 38),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5, ZIndex = 13, Visible = false,
 	}, win)
 	local sidebar = Core.mk("Frame", {
 		Position = UDim2.new(0, 0, 0, 42), Size = UDim2.new(0, 120, 1, -42),
-		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5, ZIndex = 13,
+		BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 13,
 	}, win)
-	Core.corner(sidebar, 18)
-	Core.mk("Frame", {
-		Size = UDim2.new(1, 0, 0, 18),
+	local sidebarBg = Core.mk("Frame", {
+		Position = UDim2.new(0, 0, 0, -18), Size = UDim2.new(1, 18, 1, 18),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 13,
 	}, sidebar)
-	Core.mk("Frame", {
-		Position = UDim2.new(1, -18, 0, 0), Size = UDim2.new(0, 18, 1, 0),
-		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 13,
-	}, sidebar)
+	Core.corner(sidebarBg, 18)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 1, 1, 0),
 		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
@@ -207,7 +212,7 @@ function Window.Create(opts)
 				local cam2 = workspace.CurrentCamera
 				local v2 = cam2 and cam2.ViewportSize or Vector2.new(1024, 768)
 				if v2.X > 120 and v2.Y > 120 then
-					np = UDim2.new(0, math.clamp(np.X.Offset + np.X.Scale * v2.X, 24, v2.X - 24) - np.X.Scale * v2.X, 0, math.clamp(np.Y.Offset + np.Y.Scale * v2.Y, 0, v2.Y - 48) - np.Y.Scale * v2.Y)
+					np = UDim2.new(np.X.Scale, math.clamp(np.X.Offset + np.X.Scale * v2.X, 24, v2.X - 24) - np.X.Scale * v2.X, np.Y.Scale, math.clamp(np.Y.Offset + np.Y.Scale * v2.Y, 0, v2.Y - 48) - np.Y.Scale * v2.Y)
 				end
 				floatBtn.Position = np
 			end, function()
@@ -250,6 +255,7 @@ function Window.Create(opts)
 		local nw = (vp.X > 120) and math.min(cs.X.Offset, (vp.X - 8) / sc) or cs.X.Offset
 		local nh = (vp.Y > 120) and math.min(cs.Y.Offset, (vp.Y - 8) / sc) or cs.Y.Offset
 		if nw ~= cs.X.Offset or nh ~= cs.Y.Offset then win.Size = UDim2.new(0, nw, 0, nh) end
+		layoutHeader(nw)
 		local isCompact = S.Input.Compact
 		if isCompact then
 			sidebar.Visible = false
@@ -464,6 +470,7 @@ function Window.Create(opts)
 	grip.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			local startSize = win.Size
+			local startPos = win.Position
 			local startIn = input.Position
 			S.Input.Start(input, function(i)
 				local sc = math.max(0.5, winScale.Scale)
@@ -475,6 +482,11 @@ function Window.Create(opts)
 				local nw = math.clamp(startSize.X.Offset + d.X, math.min(340, maxW), maxW)
 				local nh = math.clamp(startSize.Y.Offset + d.Y, math.min(300, maxH), maxH)
 				win.Size = UDim2.new(0, nw, 0, nh)
+				local moved = UDim2.new(
+					startPos.X.Scale, startPos.X.Offset + (nw - startSize.X.Offset) * sc / 2,
+					startPos.Y.Scale, startPos.Y.Offset + (nh - startSize.Y.Offset) * sc / 2
+				)
+				win.Position = clampPos(moved, nh * sc / 2, 60)
 			end, nil)
 		end
 	end)
@@ -551,9 +563,37 @@ function Window.Create(opts)
 	if not savedScale and not opts.Scale then winScale.Scale = 0.9 end
 
 	local offRelayout = S.Input.OnChange(function() relayout() end)
+	local function fitToViewport()
+		local c = workspace.CurrentCamera
+		local v = c and c.ViewportSize or Vector2.new(1024, 768)
+		if v.X <= 120 or v.Y <= 120 then return end
+		local sc = math.max(0.5, winScale.Scale)
+		local hw, hh = win.Size.X.Offset * sc / 2, win.Size.Y.Offset * sc / 2
+		local p = win.Position
+		local cx = p.X.Scale * v.X + p.X.Offset
+		local cy = p.Y.Scale * v.Y + p.Y.Offset
+		cx = math.clamp(cx, math.min(hw, v.X / 2), math.max(v.X - hw, v.X / 2))
+		cy = math.clamp(cy, math.min(hh, v.Y / 2), math.max(v.Y - hh, v.Y / 2))
+		win.Position = UDim2.new(p.X.Scale, cx - p.X.Scale * v.X, p.Y.Scale, cy - p.Y.Scale * v.Y)
+	end
+	local camConn
+	local function bindCamera()
+		if camConn then camConn:Disconnect() camConn = nil end
+		local c = workspace.CurrentCamera
+		if c then
+			camConn = c:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+				relayout()
+				fitToViewport()
+			end)
+		end
+	end
+	bindCamera()
+	local camSwitch = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
 	gui.Destroying:Connect(function()
 		S.Store.Flush()
 		offRelayout()
+		if camConn then camConn:Disconnect() end
+		camSwitch:Disconnect()
 		if keyConn then keyConn:Disconnect() end
 		if S.Windows then
 			for i, w in ipairs(S.Windows) do
