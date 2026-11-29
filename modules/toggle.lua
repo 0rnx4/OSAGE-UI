@@ -41,6 +41,7 @@ S.ElementsParts.Toggle = function(ctx)
 			BackgroundColor3 = T.Panel, ZIndex = 17,
 		}, sw)
 		Core.corner(knob, 10)
+		Core.stroke(knob, 0.8)
 		local function render(instant)
 			local col = state and T.PanelDark or T.Off
 			local pos = state and UDim2.new(1, -22, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
