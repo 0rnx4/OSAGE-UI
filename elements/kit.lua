@@ -55,16 +55,16 @@ local function makeApi(container, scrollPage)
 	local function card(name, baseH)
 		local f = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 0, rowH(baseH)), BackgroundColor3 = T.Panel,
-			BackgroundTransparency = 0.35, ZIndex = 15, LayoutOrder = Core.nextOrder(),
+			BackgroundTransparency = 0.3, ZIndex = 15, LayoutOrder = Core.nextOrder(),
 		}, container)
-		Core.corner(f, 10)
-		Core.grad(f, 208)
+		Core.corner(f, 12)
+		Core.grad(f, 204)
 		f:SetAttribute("SearchName", name)
 		f:SetAttribute("BaseH", baseH)
 		f.MouseEnter:Connect(function()
-			if not (S.Input and S.Input.Touch) then S.Tween(f, { BackgroundTransparency = 0.28 }, 0.1) end
+			if not (S.Input and S.Input.Touch) then S.Tween(f, { BackgroundTransparency = 0.22 }, 0.1) end
 		end)
-		f.MouseLeave:Connect(function() S.Tween(f, { BackgroundTransparency = 0.35 }, 0.1) end)
+		f.MouseLeave:Connect(function() S.Tween(f, { BackgroundTransparency = 0.3 }, 0.1) end)
 		trackAll(f)
 		return f
 	end
@@ -131,7 +131,7 @@ local function makeApi(container, scrollPage)
 				Core.corner(tip, 6)
 			end
 			tip.Text = opt.Tooltip
-			tip.Size = UDim2.new(0, math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 16), 0, 24)
+			tip.Size = UDim2.new(0, math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 22), 0, 26)
 			tip.Position = UDim2.new(0, f.AbsolutePosition.X, 0, math.max(0, f.AbsolutePosition.Y - 28))
 			tip.Visible = true
 			tipGen = (tipGen or 0) + 1
@@ -155,7 +155,7 @@ local function makeApi(container, scrollPage)
 								Core.corner(tip, 6)
 							end
 							tip.Text = opt.Tooltip
-							tip.Size = UDim2.new(0, math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 16), 0, 24)
+							tip.Size = UDim2.new(0, math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 22), 0, 26)
 							tip.Position = UDim2.new(0, f.AbsolutePosition.X, 0, math.max(0, f.AbsolutePosition.Y - 28))
 							tip.Visible = true
 							local gen = (tipGen or 0) + 1
