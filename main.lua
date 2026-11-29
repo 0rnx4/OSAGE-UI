@@ -1,4 +1,4 @@
-local PIN = "d522a235eaabd50ff5fc74c0052cead84bc7dac9"
+local PIN = "38f01819307161ebe764902c13eaf31977bcd78c"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
 	{ name = "theme", size = 3791, hash = 3313983322 },
@@ -15,8 +15,8 @@ local MODULES = {
 	{ name = "dropdown", size = 8374, hash = 1040062940 },
 	{ name = "keybind", size = 4047, hash = 270894648 },
 	{ name = "colorpicker", size = 8395, hash = 2847054640 },
-	{ name = "window", size = 24386, hash = 428212192 },
-	{ name = "main", size = 1424, hash = 2579546684 },
+	{ name = "window", size = 24386, hash = 3950779013 },
+	{ name = "main", size = 1424, hash = 1749277581 },
 }
 
 local function fnv(s)
