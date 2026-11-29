@@ -29,8 +29,9 @@ S.ElementsParts.Slider = function(ctx)
 	function P.Slider(text, opt)
 		opt = norm(opt or {})
 		local fire = Core.firer()
-		local minV, maxV = opt.Min or 0, opt.Max or 100
-		local step = opt.Step or (opt.Decimals and opt.Decimals > 0 and (10 ^ -opt.Decimals) or 1)
+		local minV, maxV = tonumber(opt.Min) or 0, tonumber(opt.Max) or 100
+		if minV > maxV then minV, maxV = maxV, minV end
+		local step = tonumber(opt.Step) or (opt.Decimals and opt.Decimals > 0 and (10 ^ -opt.Decimals) or 1)
 		if step <= 0 then step = 1 end
 		local dec = opt.Decimals or decimalsOf(step)
 		local function snap(v)
