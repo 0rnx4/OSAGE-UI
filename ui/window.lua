@@ -42,7 +42,7 @@ function Window.Create(opts)
 		Size = UDim2.new(0, winW, 0, winH), BackgroundColor3 = T.Bg, ClipsDescendants = true, ZIndex = 10,
 	}, gui)
 	Core.corner(win, 18)
-	Core.stroke(win, 0.5)
+	Core.stroke(win, 0.45)
 	local winScale = Core.mk("UIScale", { Scale = 1 }, win)
 
 	local bgSrc = Core.bgSourceFor(opts.BackgroundAssetId, opts.BackgroundFile)
@@ -79,7 +79,7 @@ function Window.Create(opts)
 	Core.sheen(header, 18)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
-		BackgroundColor3 = T.Line, BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 14,
+		BackgroundColor3 = T.Line, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 14,
 	}, header)
 	local titleX = 14
 	if iconSrc ~= "" then
@@ -110,7 +110,7 @@ function Window.Create(opts)
 		Font = Enum.Font.BuilderSans, TextSize = 12, ClearTextOnFocus = false, ZIndex = 14,
 	}, header)
 	Core.corner(search, 8)
-	Core.stroke(search, 0.85)
+	Core.stroke(search, 0.8)
 	Core.grad(search, 215)
 
 	local function headBtn(txt, off, color)
@@ -120,6 +120,8 @@ function Window.Create(opts)
 			Text = txt, TextColor3 = color, Font = Enum.Font.BuilderSansBold, TextSize = 15, ZIndex = 14,
 		}, header)
 		Core.corner(b, 8)
+		b.MouseEnter:Connect(function() S.Tween(b, { BackgroundTransparency = 0.22 }, 0.1) end)
+		b.MouseLeave:Connect(function() S.Tween(b, { BackgroundTransparency = 0.4 }, 0.1) end)
 		return b
 	end
 	local minBtn = headBtn("-", -42, T.Text)
@@ -149,7 +151,7 @@ function Window.Create(opts)
 	Core.grad(sidebarBg, 228)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 1, 1, 0),
-		BackgroundColor3 = T.Line, BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 14,
+		BackgroundColor3 = T.Line, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 14,
 	}, sidebar)
 	local tabHolder = Core.mk("ScrollingFrame", {
 		BackgroundTransparency = 1, ZIndex = 14, BorderSizePixel = 0, ScrollBarThickness = 0,
@@ -161,11 +163,11 @@ function Window.Create(opts)
 
 	local floatBtn = Core.mk("ImageButton", {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.new(0, 48, 0, 48),
-		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.1,
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.05,
 		Image = iconSrc, ScaleType = Enum.ScaleType.Crop, Visible = false, ZIndex = 40,
 	}, gui)
 	Core.corner(floatBtn, 24)
-	Core.stroke(floatBtn, 0.35)
+	Core.stroke(floatBtn, 0.45)
 	local floatScale = Core.mk("UIScale", { Scale = 1 }, floatBtn)
 	if iconSrc == "" then
 		Core.mk("TextLabel", {
@@ -314,7 +316,7 @@ function Window.Create(opts)
 		tabPill.Parent = tab.Button
 		tabPill.Visible = true
 		tabPill.Position = UDim2.new(0, dir * 18, 0, 0)
-		S.Tween(tabPill, { Position = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 0.05 }, 0.16)
+		S.Tween(tabPill, { Position = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 0.02 }, 0.18, Enum.EasingStyle.Cubic)
 	end
 	local function ghostPill(tab)
 		ensurePill(tab.Button)
@@ -367,17 +369,17 @@ function Window.Create(opts)
 			ScrollBarImageColor3 = T.Line, CanvasSize = UDim2.new(0, 0, 0, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 14,
 		}, pageHolder)
-		page.ScrollBarImageTransparency = 0.35
+		page.ScrollBarImageTransparency = 0.45
 		local sbToken = 0
 		page:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 			page.ScrollBarImageTransparency = 0
 			sbToken += 1
 			local tk = sbToken
 			S.Delay(0.9, function()
-				if sbToken == tk and page.Parent then page.ScrollBarImageTransparency = 0.35 end
+				if sbToken == tk and page.Parent then page.ScrollBarImageTransparency = 0.45 end
 			end)
 		end)
-		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, page)
+		Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, page)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2), PaddingBottom = UDim.new(0, 26) }, page)
 		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Mark = mark, Label = label, Order = order }
 		local function deselect(t)
@@ -404,7 +406,7 @@ function Window.Create(opts)
 			page.Visible = true
 			if S.Anim then S.Anim.nudge(page, 12, 8, 0.18) end
 			showPill(tab, dir)
-			btnStroke.Transparency = 0.55
+			btnStroke.Transparency = 0.5
 			label.TextColor3 = T.Text
 			if mark:IsA("ImageLabel") then
 				mark.ImageColor3 = T.Text
@@ -513,16 +515,17 @@ function Window.Create(opts)
 		if promptClose then promptClose() end
 		local overlay = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-			BackgroundTransparency = 0.45, Active = true, ZIndex = 80,
+			BackgroundTransparency = 1, Active = true, ZIndex = 80,
 		}, gui)
+		S.Tween(overlay, { BackgroundTransparency = 0.45 }, 0.2)
 		local boxW = math.min(360, win.Size.X.Offset - 32)
 		local card = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
 			Size = UDim2.new(0, boxW, 0, 150), BackgroundColor3 = T.Panel, ZIndex = 81,
 		}, overlay)
-		Core.corner(card, 12)
+		Core.corner(card, 14)
 		local cardScale = Core.mk("UIScale", { Scale = 0.94 }, card)
-		S.Tween(cardScale, { Scale = 1 }, 0.16)
+		S.Tween(cardScale, { Scale = 1 }, 0.18, Enum.EasingStyle.Cubic)
 		Core.mk("TextLabel", {
 			Position = UDim2.new(0, 14, 0, 10), Size = UDim2.new(1, -28, 0, 24), BackgroundTransparency = 1,
 			Text = opts.Title or "確認", TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold,
@@ -554,7 +557,8 @@ function Window.Create(opts)
 				TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 13,
 				LayoutOrder = i, ZIndex = 83,
 			}, holder)
-			Core.corner(btn, 8)
+			Core.corner(btn, 9)
+			Core.dip(btn, 0.25, 0)
 			btn.Activated:Connect(function()
 				close()
 				S.Safe(b.Callback)
@@ -571,7 +575,7 @@ function Window.Create(opts)
 	for i = 0, 1 do
 		Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 33 - i * 7, 0, 33 - i * 7),
-			Size = UDim2.new(0, 11 - i * 4, 0, 3), BackgroundColor3 = T.Sub, BackgroundTransparency = 0.3,
+			Size = UDim2.new(0, 12 - i * 4, 0, 3), BackgroundColor3 = T.Sub, BackgroundTransparency = 0.4,
 			BorderSizePixel = 0, Rotation = -45, ZIndex = 21,
 		}, grip)
 	end
