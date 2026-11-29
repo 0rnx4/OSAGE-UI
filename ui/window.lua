@@ -69,7 +69,7 @@ function Window.Create(opts)
 
 	local header = Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, BorderSizePixel = 0,
-		ClipsDescendants = true, ZIndex = 13,
+		ClipsDescendants = true, ZIndex = 13, Active = true,
 	}, win)
 	local headerBg = Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 0, 42 + 18), BackgroundColor3 = T.Header, BackgroundTransparency = 0.5,
@@ -92,14 +92,14 @@ function Window.Create(opts)
 	end
 	local titleLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 0), Size = UDim2.new(0, 180 - (titleX - 14), 0, 27), BackgroundTransparency = 1,
-		Text = cfg.Title, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 24,
+		Text = cfg.Title, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
 	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "1.6")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
-		Text = subText, TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSans, TextSize = 17,
+		Text = subText, TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSans, TextSize = 17, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
 
@@ -199,7 +199,9 @@ function Window.Create(opts)
 			local gen = S.Store.Gen or 0
 			if gen ~= lastGen then
 				lastGen = gen
-				for _, fn in ipairs(S.Refreshers) do pcall(fn) end
+				local refs = {}
+				for i, fn in ipairs(S.Refreshers) do refs[i] = fn end
+				for _, fn in ipairs(refs) do pcall(fn) end
 			end
 			if opts.OnOpen then pcall(opts.OnOpen) end
 		else
@@ -416,7 +418,13 @@ function Window.Create(opts)
 		btn.Activated:Connect(select)
 		btn.MouseEnter:Connect(function() if not page.Visible then ghostPill(tab) end end)
 		btn.MouseLeave:Connect(function()
-			if not page.Visible and tabPill and tabPill.Parent == btn then hidePill() end
+			if not page.Visible and tabPill and tabPill.Parent == btn then
+				if currentTab and currentTab ~= tab then
+					showPill(currentTab, 0)
+				else
+					hidePill()
+				end
+			end
 		end)
 		return tab
 	end
