@@ -98,8 +98,8 @@ function Window.Create(opts)
 	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "1.5")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
-		Position = UDim2.new(0, titleX, 0, 26), Size = UDim2.new(0, 180 - (titleX - 14), 0, 15), BackgroundTransparency = 1,
-		Text = subText, TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSans, TextSize = 14,
+		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
+		Text = subText, TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSans, TextSize = 17,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
 
@@ -188,36 +188,19 @@ function Window.Create(opts)
 
 	local isOpen = true
 	local baseScale = 1
-	local openToken = 0
+	local lastGen = -1
 	local function setOpen(open)
 		if isOpen == open then return end
 		isOpen = open
-		openToken += 1
-		local my = openToken
-		if open then
-			win.Visible = true
-			local bp = win.Position
-			win.Position = UDim2.new(bp.X.Scale, bp.X.Offset, bp.Y.Scale, bp.Y.Offset + 10)
-			S.Tween(win, { Position = bp }, 0.14)
-		else
-			local bp = win.Position
-			local down = UDim2.new(bp.X.Scale, bp.X.Offset, bp.Y.Scale, bp.Y.Offset + 8)
-			S.Tween(win, { Position = down }, 0.08)
-			local hid = S.Delay(0.08, function()
-				if openToken == my and not isOpen then
-					win.Visible = false
-					win.Position = bp
-				end
-			end)
-			if not hid then
-				win.Visible = false
-				win.Position = bp
-			end
-		end
+		win.Visible = open
 		floatBtn.Visible = not open
 		if not open and S.Anim then S.Anim.popScale(floatScale, 0.5, 1, 0.15) end
 		if open then
-			for _, fn in ipairs(S.Refreshers) do pcall(fn) end
+			local gen = S.Store.Gen or 0
+			if gen ~= lastGen then
+				lastGen = gen
+				for _, fn in ipairs(S.Refreshers) do pcall(fn) end
+			end
 			if opts.OnOpen then pcall(opts.OnOpen) end
 		else
 			if opts.OnClose then pcall(opts.OnClose) end
@@ -669,6 +652,7 @@ function Window.Create(opts)
 	lib._bg = Window.Bg
 	S.Windows = S.Windows or {}
 	table.insert(S.Windows, lib)
+	lastGen = S.Store.Gen or 0
 	return lib
 end
 
