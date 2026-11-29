@@ -45,7 +45,7 @@ S.ElementsParts.Textbox = function(ctx)
 			TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 14, ClearTextOnFocus = false, ZIndex = 16,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		}, f)
-		Core.corner(box, 7)
+		Core.corner(box, 8)
 		local boxStroke = Core.stroke(box, 0.8)
 		box.Focused:Connect(function() S.Tween(boxStroke, { Transparency = 0.25 }, 0.12) end)
 		box.FocusLost:Connect(function() S.Tween(boxStroke, { Transparency = 0.8 }, 0.12) end)
