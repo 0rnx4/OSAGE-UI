@@ -192,8 +192,12 @@ local function makeApi(container, scrollPage)
 	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Textbox", "Keybind", "Progress", "ColorPicker", "Code" }) do
 		local fn = api[k]
 		api[k] = function(a, b, c)
-			if a == api then return fn(b, c) end
-			return fn(a, b, c)
+			if a == api then
+				if type(c) ~= "table" and not (k == "Button" and type(c) == "function") then c = {} end
+				return fn(b, c)
+			end
+			if type(b) ~= "table" and not (k == "Button" and type(b) == "function") then b = {} end
+			return fn(a, b)
 		end
 	end
 
