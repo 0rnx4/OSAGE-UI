@@ -117,7 +117,7 @@ S.ElementsParts.Basics = function(ctx)
 		local hasDesc = opt and opt.Desc
 		local f = card(text, 44 + (opt and extraH(opt) or 0))
 		local b = Core.mk("TextButton", {
-			Size = UDim2.new(1, 0, 1, hasDesc and -18 or 0), BackgroundTransparency = 1, Text = text,
+			Size = UDim2.new(1, 0, 1, hasDesc and -34 or 0), BackgroundTransparency = 1, Text = text,
 			TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 15, ZIndex = 16,
 		}, f)
 		b.InputBegan:Connect(function(input)
@@ -127,20 +127,25 @@ S.ElementsParts.Basics = function(ctx)
 		end)
 		b.InputEnded:Connect(function() f.BackgroundTransparency = 0.35 end)
 		if opt then
-			local dl = descIn(f, opt.Desc, 26)
+			local dl = descIn(f, opt.Desc, 37)
 			if dl then dl.Position = UDim2.new(0, 10, 1, -36) dl.Size = UDim2.new(1, -20, 0, 30) end
 			depend(f, opt)
 			tooltip(f, opt)
 		end
 		if opt and opt.DoubleClick then
 			local armed = false
+			local armGen = 0
 			b.Activated:Connect(function()
 				if not armed then
 					armed = true
+					armGen += 1
+					local gen = armGen
 					b.Text = "もう一度押すと実行"
 					S.Delay(1.2, function()
-						armed = false
-						if b.Parent then b.Text = text end
+						if armGen == gen then
+							armed = false
+							if b.Parent then b.Text = text end
+						end
 					end)
 				else
 					armed = false
