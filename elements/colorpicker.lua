@@ -45,8 +45,8 @@ S.ElementsParts.ColorPicker = function(ctx)
 			Size = UDim2.new(0, 52, 0, 30), BackgroundColor3 = col, Text = "", ZIndex = 16,
 		}, f)
 		swatch:SetAttribute("NoTheme", true)
-		Core.corner(swatch, 7)
-		Core.stroke(swatch, 0.5)
+		Core.corner(swatch, 8)
+		Core.stroke(swatch, 0.45)
 		local panel = Core.mk("Frame", {
 			Position = UDim2.new(0, 8, 0, baseH), Size = UDim2.new(1, -16, 0, 250),
 			BackgroundTransparency = 1, Visible = false, ZIndex = 16,
@@ -168,8 +168,8 @@ S.ElementsParts.ColorPicker = function(ctx)
 					BackgroundColor3 = pc, Text = "", ZIndex = 16,
 				}, panel)
 				pb:SetAttribute("NoTheme", true)
-				Core.corner(pb, 6)
-				Core.stroke(pb, 0.6)
+				Core.corner(pb, 7)
+				Core.stroke(pb, 0.55)
 				pb.Activated:Connect(function()
 					col = pc
 					paint()
@@ -181,7 +181,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 				BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05, Text = "",
 				TextColor3 = T.Text, Font = Enum.Font.Code, TextSize = 13, ClearTextOnFocus = false, ZIndex = 16,
 			}, panel)
-			Core.corner(hexBox, 6)
+			Core.corner(hexBox, 7)
 			Core.stroke(hexBox, 0.8)
 			hexBox.Focused:Connect(function() hexEditing = true end)
 			hexBox.FocusLost:Connect(function(enter)
