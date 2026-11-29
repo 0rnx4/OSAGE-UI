@@ -1,6 +1,7 @@
 local S = select(1, ...) or _G.__OSAGE
 local UIS = game:GetService("UserInputService")
 
+if S.Input and S.Input.Destroy then pcall(S.Input.Destroy) end
 local Input = { Callbacks = {}, Compact = false, Touch = false }
 S.Input = Input
 local conns = {}
@@ -18,12 +19,12 @@ function Input.Start(input, move, done)
 		if prev then pcall(prev) end
 	end
 	active = { input = input, move = move, done = done }
-	move(input)
+	pcall(move, input)
 end
 
 track(UIS.InputChanged:Connect(function(input)
-	if active and (input == active.input or input.UserInputType == Enum.UserInputType.MouseMovement) then
-		active.move(input)
+	if active and (input == active.input or (input.UserInputType == Enum.UserInputType.MouseMovement and active.input.UserInputType ~= Enum.UserInputType.Touch)) then
+		pcall(active.move, input)
 	end
 end))
 
@@ -31,7 +32,7 @@ track(UIS.InputEnded:Connect(function(input)
 	if active and input == active.input then
 		local d = active.done
 		active = nil
-		if d then d() end
+		if d then pcall(d) end
 	end
 end))
 
@@ -115,4 +116,5 @@ function Input.Destroy()
 	if camConn then pcall(function() camConn:Disconnect() end) camConn = nil end
 	active = nil
 	Input.KeyHandlers = {}
+	Input.Callbacks = {}
 end
