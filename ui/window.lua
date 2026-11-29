@@ -79,7 +79,7 @@ function Window.Create(opts)
 	Core.sheen(header, 18)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
-		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
+		BackgroundColor3 = T.Line, BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 14,
 	}, header)
 	local titleX = 14
 	if iconSrc ~= "" then
@@ -149,7 +149,7 @@ function Window.Create(opts)
 	Core.grad(sidebarBg, 228)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 1, 1, 0),
-		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
+		BackgroundColor3 = T.Line, BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 14,
 	}, sidebar)
 	local tabHolder = Core.mk("ScrollingFrame", {
 		BackgroundTransparency = 1, ZIndex = 14, BorderSizePixel = 0, ScrollBarThickness = 0,
@@ -209,6 +209,7 @@ function Window.Create(opts)
 	minBtn.Activated:Connect(function() setOpen(false) end)
 	floatBtn.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			S.Tween(floatScale, { Scale = 0.9 }, 0.08)
 			local startPos = floatBtn.Position
 			local startIn = input.Position
 			local moved = false
@@ -223,6 +224,7 @@ function Window.Create(opts)
 				end
 				floatBtn.Position = np
 			end, function()
+				S.Tween(floatScale, { Scale = 1 }, 0.12)
 				if not moved then setOpen(true) end
 			end)
 		end
@@ -363,6 +365,16 @@ function Window.Create(opts)
 			ScrollBarImageColor3 = T.Line, CanvasSize = UDim2.new(0, 0, 0, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 14,
 		}, pageHolder)
+		page.ScrollBarImageTransparency = 0.35
+		local sbToken = 0
+		page:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+			page.ScrollBarImageTransparency = 0
+			sbToken += 1
+			local tk = sbToken
+			S.Delay(0.9, function()
+				if sbToken == tk and page.Parent then page.ScrollBarImageTransparency = 0.35 end
+			end)
+		end)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, page)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2), PaddingBottom = UDim.new(0, 26) }, page)
 		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Mark = mark, Label = label, Order = order }
