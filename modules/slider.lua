@@ -40,7 +40,12 @@ S.ElementsParts.Slider = function(ctx)
 			if type(v) ~= "number" or v ~= v then return minV end
 			return math.clamp(v, minV, maxV)
 		end
-		local value = sane(S.Store.Get(opt.Flag, opt.Default or minV))
+		local function storedOrDefault()
+			local rv = S.Store.Get(opt.Flag, opt.Default or minV)
+			if type(rv) ~= "number" then rv = opt.Default or minV end
+			return sane(rv)
+		end
+		local value = storedOrDefault()
 		local f = card(text, 56 + extraH(opt))
 		titleIn(f, text, 112)
 		descIn(f, opt.Desc, 24)
@@ -110,7 +115,7 @@ S.ElementsParts.Slider = function(ctx)
 		render()
 		if opt.Flag then
 			regRef(f, function()
-				value = sane(S.Store.Get(opt.Flag, opt.Default or minV))
+				value = storedOrDefault()
 				render()
 			end)
 		end
