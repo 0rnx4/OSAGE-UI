@@ -79,26 +79,35 @@ function Core.nextOrder()
 	return orderCounter
 end
 
-local b64rev = {}
+local b64byte = {}
 do
 	local chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-	for i = 1, #chars do b64rev[chars:sub(i, i)] = i - 1 end
+	for i = 1, #chars do b64byte[chars:byte(i)] = i - 1 end
 end
 
 local function b64decode(data)
-	data = data:gsub("%s", ""):gsub("=", "")
+	if string.find(data, "%s") then data = data:gsub("%s", "") end
+	local len = #data
+	while len > 0 and data:byte(len) == 61 do len -= 1 end
 	local out = {}
-	for i = 1, #data, 4 do
-		local a = b64rev[data:sub(i, i)] or 0
-		local b = b64rev[data:sub(i + 1, i + 1)] or 0
-		local cs = data:sub(i + 2, i + 2)
-		local ds = data:sub(i + 3, i + 3)
-		local c = b64rev[cs] or 0
-		local d = b64rev[ds] or 0
-		local n = a * 262144 + b * 4096 + c * 64 + d
-		out[#out + 1] = string.char(math.floor(n / 65536) % 256)
-		if cs ~= "" then out[#out + 1] = string.char(math.floor(n / 256) % 256) end
-		if ds ~= "" then out[#out + 1] = string.char(n % 256) end
+	local o = 0
+	local i = 1
+	while i + 3 <= len do
+		local a, b, c, d = data:byte(i, i + 3)
+		local v = (b64byte[a] or 0) * 262144 + (b64byte[b] or 0) * 4096 + (b64byte[c] or 0) * 64 + (b64byte[d] or 0)
+		o += 1
+		out[o] = string.char(math.floor(v / 65536) % 256, math.floor(v / 256) % 256, v % 256)
+		i += 4
+	end
+	local rem = len - i + 1
+	if rem == 2 then
+		local a, b = data:byte(i, i + 1)
+		local v = (b64byte[a] or 0) * 262144 + (b64byte[b] or 0) * 4096
+		out[o + 1] = string.char(math.floor(v / 65536) % 256)
+	elseif rem == 3 then
+		local a, b, c = data:byte(i, i + 2)
+		local v = (b64byte[a] or 0) * 262144 + (b64byte[b] or 0) * 4096 + (b64byte[c] or 0) * 64
+		out[o + 1] = string.char(math.floor(v / 65536) % 256, math.floor(v / 256) % 256)
 	end
 	return table.concat(out)
 end
@@ -131,7 +140,13 @@ local function embeddedSource(asset)
 	return tryGetters(name)
 end
 
+local bgCacheB64, bgCacheSrc = nil, nil
+local iconCacheB64, iconCacheSrc = nil, nil
+
 function Core.bgSourceFor(assetId, file)
+	if not assetId and not file and S.Asset and bgCacheB64 == S.Asset.B64 and bgCacheSrc ~= nil then
+		return bgCacheSrc
+	end
 	if assetId and assetId ~= "" then
 		if type(assetId) == "string" and string.find(assetId, "://", 1, true) then return assetId end
 		return "rbxassetid://" .. tostring(assetId)
@@ -151,16 +166,30 @@ function Core.bgSourceFor(assetId, file)
 	return ""
 end
 
+local bgResolve = Core.bgSourceFor
+function Core.bgSourceFor(assetId, file)
+	local r = bgResolve(assetId, file)
+	if not assetId and not file and S.Asset then
+		bgCacheB64, bgCacheSrc = S.Asset.B64, r
+	end
+	return r
+end
+
 function Core.bgSource()
 	return Core.bgSourceFor(S.Settings.BackgroundAssetId, S.Settings.BackgroundFile)
 end
 
 function Core.iconSource()
-	if S.AssetIcon and S.AssetIcon.B64 and writefile then
-		local got = embeddedSource(S.AssetIcon)
-		if got then return got end
+	if S.AssetIcon and iconCacheB64 == S.AssetIcon.B64 and iconCacheSrc ~= nil then
+		return iconCacheSrc
 	end
-	return Core.bgSource()
+	local r
+	if S.AssetIcon and S.AssetIcon.B64 and writefile then
+		r = embeddedSource(S.AssetIcon)
+	end
+	if not r then r = Core.bgSource() end
+	if S.AssetIcon then iconCacheB64, iconCacheSrc = S.AssetIcon.B64, r end
+	return r
 end
 
 function Core.guiParents(lp)
