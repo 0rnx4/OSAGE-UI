@@ -41,6 +41,7 @@ local function applyPalette(name)
 	return true
 end
 applyPalette("モノクロ")
+function Theme.Apply(name) return applyPalette(name) end
 
 function Theme.Swap(root, name, from)
 	local old = Palettes[from or Theme.Current]
