@@ -10,6 +10,13 @@ function Anim.rise(obj, dy, dur)
 	S.Tween(obj, { Position = p }, dur or 0.18)
 end
 
+function Anim.nudge(obj, dx, dy, dur)
+	if not obj then return end
+	local p = obj.Position
+	obj.Position = UDim2.new(p.X.Scale, p.X.Offset + (dx or 0), p.Y.Scale, p.Y.Offset + (dy or 0))
+	S.Tween(obj, { Position = p }, dur or 0.18)
+end
+
 function Anim.popScale(scaleObj, from, to, dur)
 	if not scaleObj then return end
 	scaleObj.Scale = from
