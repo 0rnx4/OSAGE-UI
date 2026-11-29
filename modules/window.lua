@@ -88,13 +88,15 @@ function Window.Create(opts)
 		titleX = 43
 	end
 	local titleLbl = Core.mk("TextLabel", {
-		Position = UDim2.new(0, titleX, 0, 2), Size = UDim2.new(0, 180 - (titleX - 14), 0, 22), BackgroundTransparency = 1,
-		Text = cfg.Title, TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 16,
+		Position = UDim2.new(0, titleX, 0, 1), Size = UDim2.new(0, 180 - (titleX - 14), 0, 23), BackgroundTransparency = 1,
+		Text = cfg.Title, TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 18,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "1.4")
+	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
-		Position = UDim2.new(0, titleX, 0, 24), Size = UDim2.new(0, 180 - (titleX - 14), 0, 16), BackgroundTransparency = 1,
-		Text = cfg.Subtitle, TextColor3 = T.Sub, Font = Enum.Font.BuilderSans, TextSize = 12,
+		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 15), BackgroundTransparency = 1,
+		Text = subText, TextColor3 = T.Sub, Font = Enum.Font.BuilderSans, TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
 
@@ -205,7 +207,7 @@ function Window.Create(opts)
 				local cam2 = workspace.CurrentCamera
 				local v2 = cam2 and cam2.ViewportSize or Vector2.new(1024, 768)
 				if v2.X > 120 and v2.Y > 120 then
-					np = UDim2.new(0, math.clamp(np.X.Offset + np.X.Scale * v2.X, 0, v2.X - 48) - np.X.Scale * v2.X, 0, math.clamp(np.Y.Offset + np.Y.Scale * v2.Y, 0, v2.Y - 48) - np.Y.Scale * v2.Y)
+					np = UDim2.new(0, math.clamp(np.X.Offset + np.X.Scale * v2.X, 24, v2.X - 24) - np.X.Scale * v2.X, 0, math.clamp(np.Y.Offset + np.Y.Scale * v2.Y, 0, v2.Y - 48) - np.Y.Scale * v2.Y)
 				end
 				floatBtn.Position = np
 			end, function()
