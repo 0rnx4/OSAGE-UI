@@ -28,6 +28,7 @@ S.ElementsParts.Slider = function(ctx)
 
 	function P.Slider(text, opt)
 		opt = norm(opt or {})
+		local fire = Core.firer()
 		local minV, maxV = opt.Min or 0, opt.Max or 100
 		local step = opt.Step or (opt.Decimals and opt.Decimals > 0 and (10 ^ -opt.Decimals) or 1)
 		if step <= 0 then step = 1 end
@@ -95,7 +96,7 @@ S.ElementsParts.Slider = function(ctx)
 		end
 		local function commit(silent)
 			S.Store.Set(opt.Flag, value)
-			if not silent then S.Safe(opt.Callback, value) end
+			if not silent then fire(opt.Callback, value) end
 		end
 		local function setFromX(x)
 			local p = math.clamp((x - hitbox.AbsolutePosition.X) / math.max(1, hitbox.AbsoluteSize.X), 0, 1)
@@ -118,7 +119,7 @@ S.ElementsParts.Slider = function(ctx)
 			regRef(f, function()
 				value = storedOrDefault()
 				render()
-				S.Safe(opt.Callback, value)
+				fire(opt.Callback, value)
 			end)
 		end
 		depend(f, opt)
@@ -130,13 +131,14 @@ S.ElementsParts.Slider = function(ctx)
 			commit(silent)
 		end
 		function obj.Get() return value end
-		S.Safe(opt.Callback, value)
+		fire(opt.Callback, value)
 		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
 
 	function P.Progress(text, opt)
 		opt = norm(opt or {})
+		local fire = Core.firer()
 		local value = math.clamp(opt.Default or 0, 0, 100)
 		local f = card(text, 48 + extraH(opt))
 		descIn(f, opt.Desc, 24)
