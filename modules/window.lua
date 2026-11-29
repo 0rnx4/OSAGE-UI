@@ -67,12 +67,12 @@ function Window.Create(opts)
 	Window.Bg = { Img = bgImg, Veil = veil }
 
 	local header = Core.mk("Frame", {
-		Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.08, ZIndex = 13,
+		Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = T.Header, BackgroundTransparency = 0.5, ZIndex = 13,
 	}, win)
 	Core.corner(header, 18)
 	Core.mk("Frame", {
 		Position = UDim2.new(0, 0, 0, 18), Size = UDim2.new(1, 0, 1, -18),
-		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.08, BorderSizePixel = 0, ZIndex = 13,
+		BackgroundColor3 = T.Header, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 13,
 	}, header)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
