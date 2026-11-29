@@ -189,6 +189,8 @@ S.ElementsParts.Dropdown = function(ctx)
 		end
 
 		btn.Activated:Connect(function()
+			btn.BackgroundTransparency = 0.3
+			S.Tween(btn, { BackgroundTransparency = 0 }, 0.2)
 			ctl.open = not ctl.open
 			if ctl.open then
 				buildOpts()
