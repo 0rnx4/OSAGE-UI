@@ -5,9 +5,15 @@ S.Core = Core
 
 function Core.mk(class, props, parent)
 	local o = Instance.new(class)
-	for k, v in pairs(props or {}) do
-		if k ~= "Parent" then
-			pcall(function() o[k] = v end)
+	props = props or {}
+	local ok = pcall(function()
+		for k, v in pairs(props) do
+			if k ~= "Parent" then o[k] = v end
+		end
+	end)
+	if not ok then
+		for k, v in pairs(props) do
+			if k ~= "Parent" then pcall(function() o[k] = v end) end
 		end
 	end
 	o.Parent = parent
