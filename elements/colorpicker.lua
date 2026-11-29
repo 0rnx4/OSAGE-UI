@@ -14,6 +14,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
+	local syncFlag = ctx.syncFlag
 	local attachVis = ctx.attachVis
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
@@ -51,7 +52,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 			BackgroundTransparency = 1, Visible = false, ZIndex = 16,
 		}, f)
 		local alpha = 1
-		if type(saved) == "table" and saved[4] then alpha = math.clamp(saved[4] / 255, 0, 1) end
+		if type(saved) == "table" and type(saved[4]) == "number" then alpha = math.clamp(saved[4] / 255, 0, 1) end
 		local channels = { { "色相", "H" }, { "赤", "R" }, { "緑", "G" }, { "青", "B" }, { "透明", "A" } }
 		local markers = {}
 		local hueState = 0
@@ -237,6 +238,13 @@ S.ElementsParts.ColorPicker = function(ctx)
 				commit()
 			end)
 		end
+		syncFlag(f, opt.Flag, function(v)
+			local sc = savedColor(v)
+			if sc then
+				local na = (type(v[4]) == "number") and math.clamp(v[4] / 255, 0, 1) or alpha
+				if sc ~= col or na ~= alpha then col = sc alpha = na paint() end
+			end
+		end)
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
