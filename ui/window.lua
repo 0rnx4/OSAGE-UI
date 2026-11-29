@@ -95,7 +95,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 24,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "1.5")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "1.6")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
@@ -295,13 +295,42 @@ function Window.Create(opts)
 		S.Elements.ResizeAll()
 	end
 
+	local tabPill, currentTab = nil, nil
+	local function ensurePill(btn)
+		if tabPill then return end
+		tabPill = Core.mk("Frame", {
+			Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = T.Panel, BackgroundTransparency = 1,
+			BorderSizePixel = 0, ZIndex = 15, Visible = false,
+		}, btn)
+		Core.corner(tabPill, 12)
+		Core.grad(tabPill, 212)
+	end
+	local function showPill(tab, dir)
+		ensurePill(tab.Button)
+		tabPill.Parent = tab.Button
+		tabPill.Visible = true
+		tabPill.Position = UDim2.new(0, dir * 18, 0, 0)
+		S.Tween(tabPill, { Position = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 0.05 }, 0.16)
+	end
+	local function ghostPill(tab)
+		ensurePill(tab.Button)
+		if tabPill.Parent ~= tab.Button then
+			tabPill.Parent = tab.Button
+			tabPill.Position = UDim2.new(0, 0, 0, 0)
+		end
+		tabPill.Visible = true
+		S.Tween(tabPill, { BackgroundTransparency = 0.85 }, 0.1)
+	end
+	local function hidePill()
+		if tabPill then tabPill.Visible = false end
+	end
+
 	local function makeTab(name, icon, order)
 		local btn = Core.mk("TextButton", {
 			BackgroundColor3 = T.Panel, BackgroundTransparency = 1, AutoButtonColor = false, Text = "",
 			LayoutOrder = order, ZIndex = 15,
 		}, tabHolder)
 		Core.corner(btn, 12)
-		Core.grad(btn, 212)
 		local btnStroke = Core.stroke(btn, 0.6)
 		btnStroke.Transparency = 1
 		local mark = nil
@@ -336,10 +365,11 @@ function Window.Create(opts)
 		}, pageHolder)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, page)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2), PaddingBottom = UDim.new(0, 26) }, page)
-		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Mark = mark, Label = label }
+		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Mark = mark, Label = label, Order = order }
 		local function deselect(t)
 			t.Page.Visible = false
 			t.Button.BackgroundTransparency = 1
+			if tabPill and tabPill.Parent == t.Button and t ~= currentTab then hidePill() end
 			if t.Stroke then t.Stroke.Transparency = 1 end
 			if t.Label then t.Label.TextColor3 = T.SubOnDark end
 			if t.Mark then
@@ -353,10 +383,13 @@ function Window.Create(opts)
 			end
 		end
 		local function select()
+			local dir = 0
+			if currentTab then dir = (order > currentTab.Order) and 1 or -1 end
 			for _, t in ipairs(tabs) do deselect(t) end
+			currentTab = tab
 			page.Visible = true
 			if S.Anim then S.Anim.nudge(page, 12, 8, 0.18) end
-			S.Tween(btn, { BackgroundTransparency = 0.05 }, 0.12)
+			showPill(tab, dir)
 			btnStroke.Transparency = 0.55
 			label.TextColor3 = T.Text
 			if mark:IsA("ImageLabel") then
@@ -369,8 +402,10 @@ function Window.Create(opts)
 		end
 		tab.Select = select
 		btn.Activated:Connect(select)
-		btn.MouseEnter:Connect(function() if not page.Visible then btn.BackgroundTransparency = 0.82 end end)
-		btn.MouseLeave:Connect(function() if not page.Visible then btn.BackgroundTransparency = 1 end end)
+		btn.MouseEnter:Connect(function() if not page.Visible then ghostPill(tab) end end)
+		btn.MouseLeave:Connect(function()
+			if not page.Visible and tabPill and tabPill.Parent == btn then hidePill() end
+		end)
 		return tab
 	end
 
@@ -389,8 +424,16 @@ function Window.Create(opts)
 	end
 
 	local applySearch
+	local clearBtn = Core.mk("TextButton", {
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0),
+		Size = UDim2.new(0, 16, 0, 16), BackgroundTransparency = 1, Text = "×",
+		TextColor3 = T.Sub, Font = Enum.Font.BuilderSansBold, TextSize = 12,
+		Visible = false, ZIndex = 15,
+	}, search)
+	clearBtn.Activated:Connect(function() search.Text = "" end)
 	local searchToken = 0
 	search:GetPropertyChangedSignal("Text"):Connect(function()
+		clearBtn.Visible = search.Text ~= ""
 		searchToken += 1
 		local my = searchToken
 		local ok = S.Delay(0.15, function()
@@ -458,6 +501,8 @@ function Window.Create(opts)
 			Size = UDim2.new(0, boxW, 0, 150), BackgroundColor3 = T.Panel, ZIndex = 81,
 		}, overlay)
 		Core.corner(card, 12)
+		local cardScale = Core.mk("UIScale", { Scale = 0.94 }, card)
+		S.Tween(cardScale, { Scale = 1 }, 0.16)
 		Core.mk("TextLabel", {
 			Position = UDim2.new(0, 14, 0, 10), Size = UDim2.new(1, -28, 0, 24), BackgroundTransparency = 1,
 			Text = opts.Title or "確認", TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold,
