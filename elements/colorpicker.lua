@@ -120,7 +120,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 				end
 				local fill
 				if not colorTrack then
-					fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
+					fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17, Size = UDim2.new(0, 0, 1, 0) }, track)
 					Core.corner(fill, 6)
 				end
 				local knob = Core.mk("Frame", {
@@ -200,12 +200,25 @@ S.ElementsParts.ColorPicker = function(ctx)
 		end
 
 		local open = false
+		local hideToken = 0
 		swatch.Activated:Connect(function()
 			open = not open
-			if open then buildPanel() paint() end
-			panel.Visible = open
+			hideToken += 1
+			local target = UDim2.new(1, 0, 0, rowH(baseH) + (open and 254 or 0))
 			f:SetAttribute("Extra", open and 254 or 0)
-			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + (open and 254 or 0))
+			if open then
+				buildPanel() paint()
+				panel.Visible = true
+				S.Tween(f, { Size = target }, 0.16)
+			elseif panel.Visible then
+				local tk = hideToken
+				S.Tween(f, { Size = target }, 0.16)
+				S.Delay(0.17, function()
+					if hideToken == tk and not open then panel.Visible = false end
+				end)
+			else
+				f.Size = target
+			end
 		end)
 		paint()
 		if opt.Flag then
