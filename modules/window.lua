@@ -75,6 +75,7 @@ function Window.Create(opts)
 		BorderSizePixel = 0, ZIndex = 13,
 	}, header)
 	Core.corner(headerBg, 18)
+	Core.sheen(header)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
 		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
@@ -109,6 +110,7 @@ function Window.Create(opts)
 	}, header)
 	Core.corner(search, 8)
 	Core.stroke(search, 0.85)
+	Core.grad(search, 215)
 
 	local function headBtn(txt, off, color)
 		local b = Core.mk("TextButton", {
@@ -161,6 +163,7 @@ function Window.Create(opts)
 		Image = bgSrc, ScaleType = Enum.ScaleType.Crop, Visible = false, ZIndex = 40,
 	}, gui)
 	Core.corner(floatBtn, 24)
+	Core.stroke(floatBtn, 0.45)
 	Core.stroke(floatBtn, 0.35)
 	if bgSrc == "" then
 		Core.mk("TextLabel", {
@@ -294,6 +297,7 @@ function Window.Create(opts)
 			Font = Enum.Font.BuilderSansBold, TextSize = 13, LayoutOrder = order, ZIndex = 15,
 		}, tabHolder)
 		Core.corner(btn, 10)
+		Core.grad(btn, 212)
 		if icon then
 			Core.mk("ImageLabel", {
 				Size = UDim2.new(0, 18, 0, 18), Position = UDim2.new(0, 8, 0.5, -9),
