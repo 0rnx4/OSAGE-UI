@@ -34,9 +34,10 @@ end
 
 local function writeNow()
 	if writefile then
-		pcall(function()
+		local ok, err = pcall(function()
 			writefile(fileFor(Store.Profile), Http:JSONEncode(Store.Data))
 		end)
+		if ok then Store.LastError = nil else Store.LastError = tostring(err) end
 	end
 end
 
