@@ -104,11 +104,15 @@ S.ElementsParts.Slider = function(ctx)
 			local nv = (p >= 1) and maxV or snap(minV + (maxV - minV) * p)
 			if nv ~= value then value = nv render() end
 		end
+		local knobScale = nil
 		hitbox.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				scrollPage.ScrollingEnabled = false
+				if not knobScale then knobScale = Core.mk("UIScale", {}, knob) end
+				S.Tween(knobScale, { Scale = 1.18 }, 0.1)
 				S.Input.Start(input, function(i) setFromX(i.Position.X) end, function()
 					scrollPage.ScrollingEnabled = true
+					if knobScale then S.Tween(knobScale, { Scale = 1 }, 0.1) end
 					commit()
 				end)
 			end
