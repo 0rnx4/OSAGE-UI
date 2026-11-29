@@ -78,13 +78,22 @@ function Window.Create(opts)
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
 		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
 	}, header)
+	local titleX = 14
+	if bgSrc ~= "" then
+		local chip = Core.mk("ImageLabel", {
+			Position = UDim2.new(0, 9, 0, 8), Size = UDim2.new(0, 26, 0, 26), BackgroundColor3 = T.PanelDark,
+			BackgroundTransparency = 0.3, Image = bgSrc, ScaleType = Enum.ScaleType.Crop, ZIndex = 14,
+		}, header)
+		Core.corner(chip, 8)
+		titleX = 43
+	end
 	local titleLbl = Core.mk("TextLabel", {
-		Position = UDim2.new(0, 14, 0, 2), Size = UDim2.new(0, 180, 0, 22), BackgroundTransparency = 1,
+		Position = UDim2.new(0, titleX, 0, 2), Size = UDim2.new(0, 180 - (titleX - 14), 0, 22), BackgroundTransparency = 1,
 		Text = cfg.Title, TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 16,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
 	local subLbl = Core.mk("TextLabel", {
-		Position = UDim2.new(0, 14, 0, 24), Size = UDim2.new(0, 180, 0, 16), BackgroundTransparency = 1,
+		Position = UDim2.new(0, titleX, 0, 24), Size = UDim2.new(0, 180 - (titleX - 14), 0, 16), BackgroundTransparency = 1,
 		Text = cfg.Subtitle, TextColor3 = T.Sub, Font = Enum.Font.BuilderSans, TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
@@ -131,13 +140,6 @@ function Window.Create(opts)
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 1, 1, 0),
 		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
 	}, sidebar)
-	Core.mk("TextLabel", {
-		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -8),
-		Size = UDim2.new(1, -20, 0, 20), BackgroundTransparency = 1, Text = cfg.Footer,
-		TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSans, TextSize = 11,
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
-	}, sidebar)
-
 	local tabHolder = Core.mk("ScrollingFrame", {
 		BackgroundTransparency = 1, ZIndex = 14, BorderSizePixel = 0, ScrollBarThickness = 0,
 		CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
@@ -236,6 +238,7 @@ function Window.Create(opts)
 	dragify(subLbl)
 
 	local tabs = {}
+	local settingsTab = nil
 	local lib = { Tabs = tabs, Gui = gui, Scale = winScale }
 
 	local function relayout()
@@ -262,11 +265,22 @@ function Window.Create(opts)
 			strip.Visible = false
 			tabHolder.Parent = sidebar
 			tabHolder.Position = UDim2.new(0, 8, 0, 10)
-			tabHolder.Size = UDim2.new(1, -16, 1, -44)
+			tabHolder.Size = UDim2.new(1, -16, 1, -58)
 			tabLayout.FillDirection = Enum.FillDirection.Vertical
 			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
 			pageHolder.Position = UDim2.new(0, 120, 0, 42)
 			pageHolder.Size = UDim2.new(1, -120, 1, -42)
+		end
+		local function orientAccent(t)
+			if isCompact then
+				t.Accent.AnchorPoint = Vector2.new(0.5, 1)
+				t.Accent.Position = UDim2.new(0.5, 0, 1, -3)
+				t.Accent.Size = UDim2.new(0, 16, 0, 3)
+			else
+				t.Accent.AnchorPoint = Vector2.new(0, 0.5)
+				t.Accent.Position = UDim2.new(0, 5, 0.5, 0)
+				t.Accent.Size = UDim2.new(0, 3, 0, 16)
+			end
 		end
 		for _, t in ipairs(tabs) do
 			if isCompact then
@@ -274,21 +288,30 @@ function Window.Create(opts)
 			else
 				t.Button.Size = UDim2.new(1, 0, 0, 32)
 			end
+			orientAccent(t)
+		end
+		if settingsTab then
+			orientAccent(settingsTab)
+			local sb = settingsTab.Button
+			if isCompact then
+				sb.Parent = tabHolder
+				sb.AnchorPoint = Vector2.new(0, 0)
+				sb.Position = UDim2.new(0, 0, 0, 0)
+				sb.Size = UDim2.new(0, 88, 1, 0)
+			else
+				sb.Parent = sidebar
+				sb.AnchorPoint = Vector2.new(0, 1)
+				sb.Position = UDim2.new(0, 8, 1, -10)
+				sb.Size = UDim2.new(1, -16, 0, 32)
+			end
 		end
 		S.Elements.ResizeAll()
 	end
 
-	function lib.Tab(a, b, c)
-		local name, icon
-		if type(a) == "table" then
-			name, icon = b, c
-		else
-			name, icon = a, b
-		end
-		local idx = #tabs + 1
+	local function makeTab(name, icon, order, onFirst)
 		local btn = Core.mk("TextButton", {
 			BackgroundColor3 = T.Panel, BackgroundTransparency = 1, TextColor3 = T.SubOnDark, AutoButtonColor = true, Text = name,
-			Font = Enum.Font.BuilderSansBold, TextSize = 13, LayoutOrder = idx, ZIndex = 15,
+			Font = Enum.Font.BuilderSansBold, TextSize = 13, LayoutOrder = order, ZIndex = 15,
 		}, tabHolder)
 		Core.corner(btn, 10)
 		local accent = Core.mk("Frame", {
@@ -303,35 +326,68 @@ function Window.Create(opts)
 		end
 		local page = Core.mk("ScrollingFrame", {
 			Size = UDim2.new(1, -8, 1, -8), Position = UDim2.new(0, 4, 0, 4),
-			BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3,
+			BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4,
 			ScrollBarImageColor3 = T.Line, CanvasSize = UDim2.new(0, 0, 0, 0),
-			AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = idx == 1, ZIndex = 14,
+			AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 14,
 		}, pageHolder)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, page)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2), PaddingBottom = UDim.new(0, 26) }, page)
 		local tab = { Button = btn, Page = page, Name = name, Accent = accent }
-		tabs[idx] = tab
-		tab.Select = nil
+		local function deselect(t)
+			t.Page.Visible = false
+			t.Button.BackgroundTransparency = 1
+			t.Button.TextColor3 = T.SubOnDark
+			if t.Accent then t.Accent.Visible = false end
+		end
 		local function select()
-			for _, t in ipairs(tabs) do
-				t.Page.Visible = false
-				t.Button.BackgroundTransparency = 1
-				t.Button.TextColor3 = T.SubOnDark
-				if t.Accent then t.Accent.Visible = false end
-			end
+			for _, t in ipairs(tabs) do deselect(t) end
+			if settingsTab then deselect(settingsTab) end
 			page.Visible = true
-			btn.BackgroundTransparency = 0.05
+			S.Tween(btn, { BackgroundTransparency = 0.05 }, 0.12)
 			btn.TextColor3 = T.Text
 			accent.Visible = true
+			if onFirst then
+				local f = onFirst
+				onFirst = nil
+				f()
+			end
 		end
 		tab.Select = select
 		btn.Activated:Connect(select)
 		btn.MouseEnter:Connect(function() if not page.Visible then btn.BackgroundTransparency = 0.82 end end)
 		btn.MouseLeave:Connect(function() if not page.Visible then btn.BackgroundTransparency = 1 end end)
-		if idx == 1 then select() end
-		relayout()
-		return S.Elements.New(page)
+		return tab
 	end
+
+	function lib.Tab(a, b, c)
+		local name, icon
+		if type(a) == "table" then
+			name, icon = b, c
+		else
+			name, icon = a, b
+		end
+		local tab = makeTab(name, icon, #tabs + 1, nil)
+		table.insert(tabs, tab)
+		if #tabs == 1 then tab.Select() end
+		relayout()
+		return S.Elements.New(tab.Page)
+	end
+
+	local function buildSettings()
+		local api = S.Elements.New(settingsTab.Page)
+		api.Dropdown("テーマ", { Flag = "__osage_theme", Options = { "モノクロ", "ダーク", "ライト" }, Default = S.Theme.Current, Callback = function(v) lib.SetTheme(v) end })
+		api.Dropdown("背景", { Flag = "__osage_bg", Options = { "通常", "薄く", "オフ" }, Default = "通常", Callback = function(v) lib.SetBackground(v) end })
+		api.Slider("大きさ", { Flag = "__osage_scale_pct", Min = 70, Max = 120, Default = math.floor(winScale.Scale * 100 + 0.5), Suffix = "%", Callback = function(v) lib.SetScale(v / 100) end })
+		local profBox = api.Textbox("プロファイル名", { Desc = "入力して他をタップしてから適用", Callback = function() end })
+		api.Button("プロファイルを適用", { Callback = function()
+			local n = profBox.Get()
+			if type(n) == "string" and n ~= "" and S.Lib and S.Lib.SetProfile then S.Lib.SetProfile(n) end
+		end })
+		api.Button("アンロード", { DoubleClick = true, Callback = function()
+			if S.Lib and S.Lib.Unload then S.Lib.Unload() end
+		end })
+	end
+	settingsTab = makeTab("設定", nil, 900, buildSettings)
 
 	local applySearch
 	local searchToken = 0
@@ -436,11 +492,29 @@ function Window.Create(opts)
 	end
 
 	local grip = Core.mk("Frame", {
-		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -4),
-		Size = UDim2.new(0, 22, 0, 22), BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5,
+		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -3, 1, -3),
+		Size = UDim2.new(0, 26, 0, 26), BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.45,
 		Active = true, ZIndex = 20,
 	}, win)
-	Core.corner(grip, 14)
+	Core.corner(grip, 10)
+	local gripBars = {}
+	for i = 0, 2 do
+		local bar = Core.mk("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 20 - i * 5.5, 0, 20 - i * 5.5),
+			Size = UDim2.new(0, 8 + i * 4, 0, 3), BackgroundColor3 = T.Sub, BackgroundTransparency = 0.25,
+			BorderSizePixel = 0, Rotation = -45, ZIndex = 21,
+		}, grip)
+		Core.corner(bar, 1)
+		gripBars[i + 1] = bar
+	end
+	grip.MouseEnter:Connect(function()
+		grip.BackgroundTransparency = 0.3
+		for _, b in ipairs(gripBars) do b.BackgroundColor3 = T.Text b.BackgroundTransparency = 0 end
+	end)
+	grip.MouseLeave:Connect(function()
+		grip.BackgroundTransparency = 0.45
+		for _, b in ipairs(gripBars) do b.BackgroundColor3 = T.Sub b.BackgroundTransparency = 0.25 end
+	end)
 	grip.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			local startSize = win.Size
@@ -499,6 +573,10 @@ function Window.Create(opts)
 
 	function lib.Select(a, b)
 		local nameOrIndex = (a == lib) and b or a
+		if settingsTab and settingsTab.Name == nameOrIndex then
+			settingsTab.Select()
+			return
+		end
 		for _, t in ipairs(tabs) do
 			if t.Name == nameOrIndex or tabs[nameOrIndex] == t then
 				if t.Select then t.Select() end
@@ -545,6 +623,10 @@ function Window.Create(opts)
 
 
 	lib._bg = Window.Bg
+	local savedTheme = S.Store.Get("__osage_theme", nil)
+	if type(savedTheme) == "string" and savedTheme ~= S.Theme.Current then lib.SetTheme(savedTheme) end
+	local savedBg = S.Store.Get("__osage_bg", nil)
+	if type(savedBg) == "string" and savedBg ~= "通常" then lib.SetBackground(savedBg) end
 	S.Windows = S.Windows or {}
 	table.insert(S.Windows, lib)
 	return lib
