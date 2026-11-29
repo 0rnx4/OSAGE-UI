@@ -11,30 +11,8 @@ local function track(c)
 end
 
 local active = nil
-
-function Input.Start(input, move, done)
-	if active then
-		local prev = active.done
-		active = nil
-		if prev then pcall(prev) end
-	end
-	active = { input = input, move = move, done = done }
-	pcall(move, input)
-end
-
-track(UIS.InputChanged:Connect(function(input)
-	if active and (input == active.input or (input.UserInputType == Enum.UserInputType.MouseMovement and active.input.UserInputType ~= Enum.UserInputType.Touch)) then
-		pcall(active.move, input)
-	end
-end))
-
-track(UIS.InputEnded:Connect(function(input)
-	if active and input == active.input then
-		local d = active.done
-		active = nil
-		if d then pcall(d) end
-	end
-end))
+local alive = false
+local camConn = nil
 
 local function evaluate()
 	local cam = workspace.CurrentCamera
@@ -53,11 +31,74 @@ local function evaluate()
 	return compact, touch
 end
 
+local function bindCamera()
+	if camConn then pcall(function() camConn:Disconnect() end) camConn = nil end
+	local cam = workspace.CurrentCamera
+	if cam then
+		pcall(function()
+			camConn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(evaluate)
+		end)
+	end
+end
+
+local function registerAll()
+	if alive then return end
+	alive = true
+	track(UIS.InputChanged:Connect(function(input)
+		if active and (input == active.input or (input.UserInputType == Enum.UserInputType.MouseMovement and active.input.UserInputType ~= Enum.UserInputType.Touch)) then
+			pcall(active.move, input)
+		end
+	end))
+	track(UIS.InputEnded:Connect(function(input)
+		if active and input == active.input then
+			local d = active.done
+			active = nil
+			if d then pcall(d) end
+		end
+	end))
+	track(UIS.InputBegan:Connect(function(input, gpe)
+		for _, cb in ipairs(Input.KeyHandlers) do
+			local ok, stop = pcall(cb, input, gpe, false)
+			if ok and stop then break end
+		end
+	end))
+	track(UIS.InputEnded:Connect(function(input, gpe)
+		for _, cb in ipairs(Input.KeyHandlers) do
+			local ok, stop = pcall(cb, input, gpe, true)
+			if ok and stop then break end
+		end
+	end))
+	pcall(function()
+		track(UIS:GetPropertyChangedSignal("PreferredInput"):Connect(evaluate))
+	end)
+	pcall(function()
+		track(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera))
+	end)
+	bindCamera()
+	evaluate()
+end
+
+local function ensure()
+	if not alive then registerAll() end
+end
+
+function Input.Start(input, move, done)
+	ensure()
+	if active then
+		local prev = active.done
+		active = nil
+		if prev then pcall(prev) end
+	end
+	active = { input = input, move = move, done = done }
+	pcall(move, input)
+end
+
 function Input.Get()
 	return Input.Compact, Input.Touch
 end
 
 function Input.OnChange(cb)
+	ensure()
 	table.insert(Input.Callbacks, cb)
 	return function()
 		for i, v in ipairs(Input.Callbacks) do
@@ -69,6 +110,7 @@ end
 Input.KeyHandlers = {}
 
 function Input.OnKey(cb)
+	ensure()
 	table.insert(Input.KeyHandlers, cb)
 	return function()
 		for i, v in ipairs(Input.KeyHandlers) do
@@ -77,44 +119,18 @@ function Input.OnKey(cb)
 	end
 end
 
-track(UIS.InputBegan:Connect(function(input, gpe)
-	for _, cb in ipairs(Input.KeyHandlers) do
-		local ok, stop = pcall(cb, input, gpe, false)
-		if ok and stop then break end
-	end
-end))
-
-track(UIS.InputEnded:Connect(function(input, gpe)
-	for _, cb in ipairs(Input.KeyHandlers) do
-		local ok, stop = pcall(cb, input, gpe, true)
-		if ok and stop then break end
-	end
-end))
-
-pcall(function()
-	track(UIS:GetPropertyChangedSignal("PreferredInput"):Connect(evaluate))
-end)
-local camConn = nil
-local function bindCamera()
-	if camConn then pcall(function() camConn:Disconnect() end) camConn = nil end
-	local cam = workspace.CurrentCamera
-	if cam then
-		pcall(function()
-			camConn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(evaluate)
-		end)
-	end
-end
-pcall(function()
-	track(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera))
-end)
-bindCamera()
-evaluate()
-
 function Input.Destroy()
+	if active then
+		local d = active.done
+		active = nil
+		if d then pcall(d) end
+	end
 	for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
 	conns = {}
 	if camConn then pcall(function() camConn:Disconnect() end) camConn = nil end
-	active = nil
+	alive = false
 	Input.KeyHandlers = {}
 	Input.Callbacks = {}
 end
+
+registerAll()
