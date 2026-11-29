@@ -253,7 +253,18 @@ function S.Delay(t, fn, ...)
 	return false
 end
 
-function S.Tween(obj, props, dur)
+function Core.dip(obj, down, up)
+	obj.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			S.Tween(obj, { BackgroundTransparency = down }, 0.08)
+		end
+	end)
+	obj.InputEnded:Connect(function()
+		S.Tween(obj, { BackgroundTransparency = up }, 0.15)
+	end)
+end
+
+function S.Tween(obj, props, dur, style, dir)
 	if S._tweenOk == nil then
 		S._tweenOk = false
 		pcall(function()
@@ -267,7 +278,7 @@ function S.Tween(obj, props, dur)
 	local done = false
 	if S._tweenOk then
 		pcall(function()
-			local tw = S._tweenSvc:Create(obj, TweenInfo.new(dur or 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
+			local tw = S._tweenSvc:Create(obj, TweenInfo.new(dur or 0.15, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
 			if tw and tw.Play then
 				S._tweens = S._tweens or setmetatable({}, { __mode = "k" })
 				local reg = S._tweens[obj]
@@ -283,7 +294,7 @@ function S.Tween(obj, props, dur)
 							if props[pk] == nil then left[pk] = pv end
 						end
 						if next(left) then
-							local ltw = S._tweenSvc:Create(obj, TweenInfo.new(dur or 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), left)
+							local ltw = S._tweenSvc:Create(obj, TweenInfo.new(dur or 0.15, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), left)
 							if ltw and ltw.Play then
 								for pk in pairs(left) do reg[pk] = { tw = ltw, goals = left } end
 								ltw:Play()
