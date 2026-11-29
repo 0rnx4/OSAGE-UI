@@ -55,10 +55,10 @@ S.ElementsParts.Slider = function(ctx)
 		end
 		local value = snap(storedOrDefault())
 		local f = card(text, 56 + extraH(opt))
-		titleIn(f, text, 112)
+		titleIn(f, text, 118)
 		descIn(f, opt.Desc, 24)
 		local lab = Core.mk("TextLabel", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -60, 0, 3),
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -64, 0, 3),
 			Size = UDim2.new(0, 48, 0, 22), BackgroundTransparency = 1, TextColor3 = T.Text,
 			Font = Enum.Font.BuilderSansBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 16,
 		}, f)
@@ -68,28 +68,30 @@ S.ElementsParts.Slider = function(ctx)
 		}, f)
 		local track = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0),
-			Size = UDim2.new(1, 0, 0, 10), BackgroundColor3 = T.Track, ZIndex = 16, ClipsDescendants = true,
+			Size = UDim2.new(1, 0, 0, 8), BackgroundColor3 = T.Track, ZIndex = 16, ClipsDescendants = true,
 		}, hitbox)
-		Core.corner(track, 5)
+		Core.corner(track, 4)
 		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17, Size = UDim2.new(0, 0, 1, 0) }, track)
 		local knob = Core.mk("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 16, 0, 16),
+			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 18, 0, 18),
 			BackgroundColor3 = T.Panel, ZIndex = 18,
 		}, track)
-		Core.corner(knob, 8)
+		Core.corner(knob, 9)
 		Core.grad(knob, 215)
-		Core.stroke(knob, 0.35)
+		Core.stroke(knob, 0.5)
 		local function stepBtn(txt, off)
 			return Core.mk("TextButton", {
-				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, off, 0, 4), Size = UDim2.new(0, 20, 0, 18),
+				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, off, 0, 3), Size = UDim2.new(0, 22, 0, 20),
 				BackgroundColor3 = T.PanelDark, Text = txt, TextColor3 = T.TextOnDark,
-				Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 17,
+				Font = Enum.Font.BuilderSansBold, TextSize = 14, ZIndex = 17,
 			}, f)
 		end
-		local minus = stepBtn("-", -34)
+		local minus = stepBtn("-", -36)
 		local plus = stepBtn("+", -10)
-		Core.corner(minus, 5)
-		Core.corner(plus, 5)
+		Core.corner(minus, 6)
+		Core.corner(plus, 6)
+		Core.dip(minus, 0.25, 0)
+		Core.dip(plus, 0.25, 0)
 		local function render()
 			local p = (value - minV) / math.max(0.000001, maxV - minV)
 			fill.Size = UDim2.new(p, 0, 1, 0)
