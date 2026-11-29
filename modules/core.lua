@@ -26,6 +26,7 @@ function Core.grad(parent, bottom)
 	return Core.mk("UIGradient", {
 		Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+			ColorSequenceKeypoint.new(0.12, Color3.fromRGB(240, 240, 240)),
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(bottom, bottom, bottom)),
 		}),
 		Rotation = 90,
