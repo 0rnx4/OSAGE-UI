@@ -1,4 +1,4 @@
-local PIN = "c9677db448d920ae22767552fea97dfea6f1a189"
+local PIN = "ed5376cd958b54d5dfbbea4a0cd8d1db371ab60f"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
 	{ name = "theme", path = "base/theme.lua", size = 3791, hash = 3313983322 },
@@ -45,10 +45,10 @@ local function fetch(url)
 end
 
 local bases = {
-	"https://raw.githubusercontent.com/" .. REPO .. "/" .. PIN .. "/modules/",
-	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@" .. PIN .. "/modules/",
-	"https://raw.githubusercontent.com/" .. REPO .. "/main/modules/",
-	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@main/modules/",
+	"https://raw.githubusercontent.com/" .. REPO .. "/" .. PIN .. "/",
+	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@" .. PIN .. "/",
+	"https://raw.githubusercontent.com/" .. REPO .. "/main/",
+	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@main/",
 }
 local loadstr = loadstring or load
 
