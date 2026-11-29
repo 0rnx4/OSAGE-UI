@@ -58,8 +58,12 @@ S.ElementsParts.Dropdown = function(ctx)
 			for _, v in ipairs(saved) do chosen[v] = true end
 		else
 			local function fallback() return (type(opt.Default) == "string" or type(opt.Default) == "number") and opt.Default or (options[1] or "") end
+			local function inOptions(v)
+				for _, o in ipairs(options) do if o == v then return true end end
+				return false
+			end
 			value = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
-			if type(value) ~= "string" and type(value) ~= "number" then value = fallback() end
+			if (type(value) ~= "string" and type(value) ~= "number") or not inOptions(value) then value = fallback() end
 		end
 		local baseH = 44 + extraH(opt)
 		local f, btn, list, ctl = dropShell(text, baseH)
@@ -188,7 +192,7 @@ S.ElementsParts.Dropdown = function(ctx)
 				for _, v in ipairs(sv) do chosen[v] = true end
 			else
 				local sv = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
-				if type(sv) ~= "string" and type(sv) ~= "number" then
+				if (type(sv) ~= "string" and type(sv) ~= "number") or not inOptions(sv) then
 					sv = (type(opt.Default) == "string" or type(opt.Default) == "number") and opt.Default or (options[1] or "")
 				end
 				value = sv
