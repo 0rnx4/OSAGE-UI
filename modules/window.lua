@@ -46,6 +46,7 @@ function Window.Create(opts)
 	local winScale = Core.mk("UIScale", { Scale = 1 }, win)
 
 	local bgSrc = Core.bgSourceFor(opts.BackgroundAssetId, opts.BackgroundFile)
+	local iconSrc = Core.iconSource()
 	local bgImg = Core.mk("ImageLabel", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Image = bgSrc,
 		ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.5, ZIndex = 11,
@@ -81,23 +82,23 @@ function Window.Create(opts)
 		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
 	}, header)
 	local titleX = 14
-	if bgSrc ~= "" then
+	if iconSrc ~= "" then
 		local chip = Core.mk("ImageLabel", {
 			Position = UDim2.new(0, 8, 0, 5), Size = UDim2.new(0, 32, 0, 32), BackgroundColor3 = T.PanelDark,
-			BackgroundTransparency = 0.3, Image = bgSrc, ScaleType = Enum.ScaleType.Crop, ZIndex = 14,
+			BackgroundTransparency = 0.3, Image = iconSrc, ScaleType = Enum.ScaleType.Crop, ZIndex = 14,
 		}, header)
 		Core.corner(chip, 9)
 		titleX = 48
 	end
 	local titleLbl = Core.mk("TextLabel", {
-		Position = UDim2.new(0, titleX, 0, 0), Size = UDim2.new(0, 180 - (titleX - 14), 0, 24), BackgroundTransparency = 1,
-		Text = cfg.Title, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 21,
+		Position = UDim2.new(0, titleX, 0, 0), Size = UDim2.new(0, 180 - (titleX - 14), 0, 27), BackgroundTransparency = 1,
+		Text = cfg.Title, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 24,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
 	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "1.4")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
-		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 16), BackgroundTransparency = 1,
+		Position = UDim2.new(0, titleX, 0, 26), Size = UDim2.new(0, 180 - (titleX - 14), 0, 15), BackgroundTransparency = 1,
 		Text = subText, TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSans, TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
@@ -128,8 +129,8 @@ function Window.Create(opts)
 		local sw = math.clamp(math.floor(w * 0.28), 64, 110)
 		local tw = math.max(40, w - titleX - 86 - sw - 8)
 		search.Size = UDim2.new(0, sw, 0, 24)
-		titleLbl.Size = UDim2.new(0, tw, 0, 24)
-		subLbl.Size = UDim2.new(0, tw, 0, 16)
+		titleLbl.Size = UDim2.new(0, tw, 0, 27)
+		subLbl.Size = UDim2.new(0, tw, 0, 15)
 	end
 
 	local strip = Core.mk("Frame", {
@@ -145,6 +146,7 @@ function Window.Create(opts)
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 13,
 	}, sidebar)
 	Core.corner(sidebarBg, 18)
+	Core.grad(sidebarBg, 228)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 1, 1, 0),
 		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
@@ -153,19 +155,20 @@ function Window.Create(opts)
 		BackgroundTransparency = 1, ZIndex = 14, BorderSizePixel = 0, ScrollBarThickness = 0,
 		CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	}, sidebar)
-	local tabLayout = Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, tabHolder)
+	local tabLayout = Core.mk("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, tabHolder)
 
 	local pageHolder = Core.mk("Frame", { BackgroundTransparency = 1, ZIndex = 13 }, win)
+	Core.sheen(pageHolder)
 
 	local floatBtn = Core.mk("ImageButton", {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.new(0, 48, 0, 48),
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.1,
-		Image = bgSrc, ScaleType = Enum.ScaleType.Crop, Visible = false, ZIndex = 40,
+		Image = iconSrc, ScaleType = Enum.ScaleType.Crop, Visible = false, ZIndex = 40,
 	}, gui)
 	Core.corner(floatBtn, 24)
-	Core.stroke(floatBtn, 0.45)
 	Core.stroke(floatBtn, 0.35)
-	if bgSrc == "" then
+	local floatScale = Core.mk("UIScale", { Scale = 1 }, floatBtn)
+	if iconSrc == "" then
 		Core.mk("TextLabel", {
 			Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "OS", TextColor3 = T.TextOnDark,
 			Font = Enum.Font.BuilderSansBold, TextSize = 16, ZIndex = 41,
@@ -185,16 +188,31 @@ function Window.Create(opts)
 
 
 	local isOpen = true
+	local baseScale = 1
+	local openToken = 0
 	local function setOpen(open)
 		if isOpen == open then return end
 		isOpen = open
-		win.Visible = open
+		openToken += 1
+		local my = openToken
 		if open then
-			local target = winScale.Scale
-			winScale.Scale = target * 0.94
-			S.Tween(winScale, { Scale = target }, 0.16)
+			win.Visible = true
+			if S.Anim then S.Anim.popScale(winScale, baseScale * 0.94, baseScale, 0.16) end
+		else
+			S.Tween(winScale, { Scale = baseScale * 0.93 }, 0.1)
+			local hid = S.Delay(0.1, function()
+				if openToken == my and not isOpen then
+					win.Visible = false
+					winScale.Scale = baseScale
+				end
+			end)
+			if not hid then
+				win.Visible = false
+				winScale.Scale = baseScale
+			end
 		end
 		floatBtn.Visible = not open
+		if not open and S.Anim then S.Anim.popScale(floatScale, 0.5, 1, 0.15) end
 		if open then
 			for _, fn in ipairs(S.Refreshers) do pcall(fn) end
 			if opts.OnOpen then pcall(opts.OnOpen) end
@@ -285,7 +303,7 @@ function Window.Create(opts)
 			if isCompact then
 				t.Button.Size = UDim2.new(0, 88, 1, 0)
 			else
-				t.Button.Size = UDim2.new(1, 0, 0, 32)
+				t.Button.Size = UDim2.new(1, 0, 0, 34)
 			end
 		end
 		S.Elements.ResizeAll()
@@ -294,14 +312,17 @@ function Window.Create(opts)
 	local function makeTab(name, icon, order)
 		local btn = Core.mk("TextButton", {
 			BackgroundColor3 = T.Panel, BackgroundTransparency = 1, TextColor3 = T.SubOnDark, AutoButtonColor = true, Text = name,
-			Font = Enum.Font.BuilderSansBold, TextSize = 13, LayoutOrder = order, ZIndex = 15,
+			Font = Enum.Font.BuilderSansBold, TextSize = 14, LayoutOrder = order, ZIndex = 15,
 		}, tabHolder)
-		Core.corner(btn, 10)
+		Core.corner(btn, 12)
 		Core.grad(btn, 212)
+		local btnStroke = Core.stroke(btn, 0.6)
+		btnStroke.Transparency = 1
+		local iconImg = nil
 		if icon then
-			Core.mk("ImageLabel", {
+			iconImg = Core.mk("ImageLabel", {
 				Size = UDim2.new(0, 18, 0, 18), Position = UDim2.new(0, 8, 0.5, -9),
-				BackgroundTransparency = 1, Image = tostring(icon), ZIndex = 16,
+				BackgroundTransparency = 1, Image = tostring(icon), ImageColor3 = T.SubOnDark, ZIndex = 16,
 			}, btn)
 		end
 		local page = Core.mk("ScrollingFrame", {
@@ -312,17 +333,22 @@ function Window.Create(opts)
 		}, pageHolder)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, page)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2), PaddingBottom = UDim.new(0, 26) }, page)
-		local tab = { Button = btn, Page = page, Name = name }
+		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Icon = iconImg }
 		local function deselect(t)
 			t.Page.Visible = false
 			t.Button.BackgroundTransparency = 1
 			t.Button.TextColor3 = T.SubOnDark
+			if t.Stroke then t.Stroke.Transparency = 1 end
+			if t.Icon then t.Icon.ImageColor3 = T.SubOnDark end
 		end
 		local function select()
 			for _, t in ipairs(tabs) do deselect(t) end
 			page.Visible = true
+			if S.Anim then S.Anim.rise(page, 10, 0.18) end
 			S.Tween(btn, { BackgroundTransparency = 0.05 }, 0.12)
 			btn.TextColor3 = T.Text
+			btnStroke.Transparency = 0.55
+			if iconImg then iconImg.ImageColor3 = T.Text end
 		end
 		tab.Select = select
 		btn.Activated:Connect(select)
@@ -558,7 +584,9 @@ function Window.Create(opts)
 
 	function lib.SetScale(a, b)
 		local v = (a == lib) and b or a
+		if type(v) ~= "number" then return end
 		winScale.Scale = math.clamp(v, 0.5, 2)
+		baseScale = winScale.Scale
 		S.Store.Set("__osage_scale", winScale.Scale)
 		relayout()
 	end
@@ -566,6 +594,7 @@ function Window.Create(opts)
 	if savedScale then winScale.Scale = math.clamp(savedScale, 0.5, 2) end
 	if opts.Scale then winScale.Scale = math.clamp(opts.Scale, 0.5, 2) end
 	if not savedScale and not opts.Scale then winScale.Scale = 0.9 end
+	baseScale = winScale.Scale
 
 	local offRelayout = S.Input.OnChange(function() relayout() end)
 	local function fitToViewport()
