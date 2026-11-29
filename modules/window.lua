@@ -76,7 +76,7 @@ function Window.Create(opts)
 		BorderSizePixel = 0, ZIndex = 13,
 	}, header)
 	Core.corner(headerBg, 18)
-	Core.sheen(header)
+	Core.sheen(header, 18)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
 		BackgroundColor3 = T.Line, BackgroundTransparency = 0.75, BorderSizePixel = 0, ZIndex = 14,
@@ -518,6 +518,13 @@ function Window.Create(opts)
 		Size = UDim2.new(0, 44, 0, 44), BackgroundTransparency = 1, Text = "",
 		AutoButtonColor = false, ZIndex = 20,
 	}, win)
+	for i = 0, 1 do
+		Core.mk("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 33 - i * 7, 0, 33 - i * 7),
+			Size = UDim2.new(0, 11 - i * 4, 0, 3), BackgroundColor3 = T.Sub, BackgroundTransparency = 0.3,
+			BorderSizePixel = 0, Rotation = -45, ZIndex = 21,
+		}, grip)
+	end
 	grip.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			local startSize = win.Size
