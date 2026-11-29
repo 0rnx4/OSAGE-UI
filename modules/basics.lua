@@ -123,7 +123,7 @@ S.ElementsParts.Basics = function(ctx)
 		b.InputEnded:Connect(function() f.BackgroundTransparency = 0.35 end)
 		if opt then
 			local dl = descIn(f, opt.Desc, 26)
-			if dl then dl.Position = UDim2.new(0, 10, 1, -20) end
+			if dl then dl.Position = UDim2.new(0, 10, 1, -36) dl.Size = UDim2.new(1, -20, 0, 30) end
 			depend(f, opt)
 			tooltip(f, opt)
 		end
