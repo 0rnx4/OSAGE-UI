@@ -1,4 +1,4 @@
-local PIN = "1c6c07b91cd177d65a1ed0bb521cc717cb643e6a"
+local PIN = "d0802dd666dfa3252c69326834156e230a4f0eb2"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
 	{ name = "theme", size = 3626, hash = 1861624869 },
@@ -9,7 +9,7 @@ local MODULES = {
 	{ name = "elements", size = 20087, hash = 3540683734 },
 	{ name = "selects", size = 8061, hash = 4190624939 },
 	{ name = "pickers", size = 11781, hash = 1692466304 },
-	{ name = "window", size = 24259, hash = 287620199 },
+	{ name = "window", size = 22314, hash = 2762221311 },
 	{ name = "main", size = 1316, hash = 597511599 },
 }
 
