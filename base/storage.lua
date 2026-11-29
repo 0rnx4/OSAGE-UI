@@ -143,7 +143,9 @@ function Store.SetProfile(name)
 	Store.Data = {}
 	Store.Loaded = false
 	Store.Load()
-	for _, fn in ipairs(S.Refreshers) do
+	local refs = {}
+	for i, fn in ipairs(S.Refreshers) do refs[i] = fn end
+	for _, fn in ipairs(refs) do
 		pcall(fn)
 	end
 	Store.Recheck()
