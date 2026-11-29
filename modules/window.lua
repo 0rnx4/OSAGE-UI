@@ -67,12 +67,12 @@ function Window.Create(opts)
 	Window.Bg = { Img = bgImg, Veil = veil }
 
 	local header = Core.mk("Frame", {
-		Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.45, ZIndex = 13,
+		Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5, ZIndex = 13,
 	}, win)
 	Core.corner(header, 18)
 	Core.mk("Frame", {
 		Position = UDim2.new(0, 0, 0, 18), Size = UDim2.new(1, 0, 1, -18),
-		BackgroundColor3 = T.Panel, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 13,
+		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 13,
 	}, header)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
@@ -81,30 +81,30 @@ function Window.Create(opts)
 	local titleX = 14
 	if bgSrc ~= "" then
 		local chip = Core.mk("ImageLabel", {
-			Position = UDim2.new(0, 9, 0, 8), Size = UDim2.new(0, 26, 0, 26), BackgroundColor3 = T.PanelDark,
+			Position = UDim2.new(0, 8, 0, 5), Size = UDim2.new(0, 32, 0, 32), BackgroundColor3 = T.PanelDark,
 			BackgroundTransparency = 0.3, Image = bgSrc, ScaleType = Enum.ScaleType.Crop, ZIndex = 14,
 		}, header)
-		Core.corner(chip, 8)
-		titleX = 43
+		Core.corner(chip, 9)
+		titleX = 48
 	end
 	local titleLbl = Core.mk("TextLabel", {
-		Position = UDim2.new(0, titleX, 0, 1), Size = UDim2.new(0, 180 - (titleX - 14), 0, 23), BackgroundTransparency = 1,
-		Text = cfg.Title, TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 18,
+		Position = UDim2.new(0, titleX, 0, 0), Size = UDim2.new(0, 180 - (titleX - 14), 0, 25), BackgroundTransparency = 1,
+		Text = cfg.Title, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 21,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
 	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "1.4")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
-		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 15), BackgroundTransparency = 1,
-		Text = subText, TextColor3 = T.Sub, Font = Enum.Font.BuilderSans, TextSize = 12,
+		Position = UDim2.new(0, titleX, 0, 26), Size = UDim2.new(0, 180 - (titleX - 14), 0, 14), BackgroundTransparency = 1,
+		Text = subText, TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSans, TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
 
 	local search = Core.mk("TextBox", {
 		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -86, 0.5, 0),
-		Size = UDim2.new(0, 150, 0, 28), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.4,
+		Size = UDim2.new(0, 110, 0, 24), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.4,
 		Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
-		Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 14,
+		Font = Enum.Font.BuilderSans, TextSize = 12, ClearTextOnFocus = false, ZIndex = 14,
 	}, header)
 	Core.corner(search, 8)
 	Core.stroke(search, 0.85)
