@@ -95,7 +95,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 24,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "1.4")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "1.5")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 26), Size = UDim2.new(0, 180 - (titleX - 14), 0, 15), BackgroundTransparency = 1,
@@ -311,19 +311,41 @@ function Window.Create(opts)
 
 	local function makeTab(name, icon, order)
 		local btn = Core.mk("TextButton", {
-			BackgroundColor3 = T.Panel, BackgroundTransparency = 1, TextColor3 = T.SubOnDark, AutoButtonColor = true, Text = name,
-			Font = Enum.Font.BuilderSansBold, TextSize = 14, LayoutOrder = order, ZIndex = 15,
+			BackgroundColor3 = T.Panel, BackgroundTransparency = 1, AutoButtonColor = false, Text = "",
+			LayoutOrder = order, ZIndex = 15,
 		}, tabHolder)
 		Core.corner(btn, 12)
 		Core.grad(btn, 212)
 		local btnStroke = Core.stroke(btn, 0.6)
 		btnStroke.Transparency = 1
-		local iconImg = nil
+		local chip = Core.mk("Frame", {
+			AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 7, 0.5, 0), Size = UDim2.new(0, 24, 0, 24),
+			BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 16,
+		}, btn)
+		Core.corner(chip, 8)
+		local chipGlyph = nil
 		if icon then
-			iconImg = Core.mk("ImageLabel", {
-				Size = UDim2.new(0, 18, 0, 18), Position = UDim2.new(0, 8, 0.5, -9),
-				BackgroundTransparency = 1, Image = tostring(icon), ImageColor3 = T.SubOnDark, ZIndex = 16,
-			}, btn)
+			chipGlyph = Core.mk("ImageLabel", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 16, 0, 16),
+				BackgroundTransparency = 1, Image = tostring(icon), ImageColor3 = T.SubOnDark, ZIndex = 17,
+			}, chip)
+		else
+			local letter = string.match(name, "^[\0-\127\194-\244][\128-\191]*") or "?"
+			chipGlyph = Core.mk("TextLabel", {
+				Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = letter,
+				TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 17,
+			}, chip)
+		end
+		local label = Core.mk("TextLabel", {
+			Position = UDim2.new(0, 38, 0, 0), Size = UDim2.new(1, -44, 1, 0), BackgroundTransparency = 1,
+			Text = name, TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 16,
+		}, btn)
+		if S.Anim then
+			S.Delay((order - 1) * 0.04, function()
+				S.Anim.nudge(chip, -6, 0, 0.16)
+				S.Anim.nudge(label, -6, 0, 0.16)
+			end)
 		end
 		local page = Core.mk("ScrollingFrame", {
 			Size = UDim2.new(1, -8, 1, -8), Position = UDim2.new(0, 4, 0, 4),
@@ -333,22 +355,26 @@ function Window.Create(opts)
 		}, pageHolder)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, page)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2), PaddingBottom = UDim.new(0, 26) }, page)
-		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Icon = iconImg }
+		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Chip = chip, Glyph = chipGlyph, Label = label }
 		local function deselect(t)
 			t.Page.Visible = false
 			t.Button.BackgroundTransparency = 1
-			t.Button.TextColor3 = T.SubOnDark
 			if t.Stroke then t.Stroke.Transparency = 1 end
-			if t.Icon then t.Icon.ImageColor3 = T.SubOnDark end
+			if t.Label then t.Label.TextColor3 = T.SubOnDark end
+			if t.Chip then t.Chip.BackgroundTransparency = 0.35 end
+			if t.Glyph then
+				if t.Glyph:IsA("ImageLabel") then t.Glyph.ImageColor3 = T.SubOnDark else t.Glyph.TextColor3 = T.SubOnDark end
+			end
 		end
 		local function select()
 			for _, t in ipairs(tabs) do deselect(t) end
 			page.Visible = true
-			if S.Anim then S.Anim.rise(page, 10, 0.18) end
+			if S.Anim then S.Anim.nudge(page, 12, 8, 0.18) end
 			S.Tween(btn, { BackgroundTransparency = 0.05 }, 0.12)
-			btn.TextColor3 = T.Text
 			btnStroke.Transparency = 0.55
-			if iconImg then iconImg.ImageColor3 = T.Text end
+			label.TextColor3 = T.Text
+			chip.BackgroundTransparency = 0
+			if chipGlyph:IsA("ImageLabel") then chipGlyph.ImageColor3 = T.TextOnDark else chipGlyph.TextColor3 = T.TextOnDark end
 		end
 		tab.Select = select
 		btn.Activated:Connect(select)
@@ -426,9 +452,11 @@ function Window.Create(opts)
 		for _, e in ipairs(mine) do S.Elements.UpdateVisible(e) end
 	end
 
+	local promptClose = nil
 	function lib.Prompt(a, b)
 		local opts = (a == lib) and b or a
 		opts = opts or {}
+		if promptClose then promptClose() end
 		local overlay = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(0, 0, 0),
 			BackgroundTransparency = 0.45, Active = true, ZIndex = 80,
@@ -455,7 +483,11 @@ function Window.Create(opts)
 			Size = UDim2.new(1, -28, 0, 36), BackgroundTransparency = 1, ZIndex = 82,
 		}, card)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right }, holder)
-		local function close() overlay:Destroy() end
+		local function close()
+			if promptClose == close then promptClose = nil end
+			overlay:Destroy()
+		end
+		promptClose = close
 		local pbuttons = opts.Buttons
 		if type(pbuttons) ~= "table" or #pbuttons == 0 then pbuttons = { { Text = "閉じる" } } end
 		for i, b in ipairs(pbuttons) do
@@ -486,7 +518,6 @@ function Window.Create(opts)
 			Size = UDim2.new(0, 8 + i * 4, 0, 3), BackgroundColor3 = T.Sub, BackgroundTransparency = 0.25,
 			BorderSizePixel = 0, Rotation = -45, ZIndex = 21,
 		}, grip)
-		Core.corner(bar, 1)
 		gripBars[i + 1] = bar
 	end
 	grip.MouseEnter:Connect(function()
