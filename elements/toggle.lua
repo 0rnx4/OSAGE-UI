@@ -13,6 +13,7 @@ S.ElementsParts.Toggle = function(ctx)
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
+	local syncFlag = ctx.syncFlag
 	local attachVis = ctx.attachVis
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
@@ -73,6 +74,9 @@ S.ElementsParts.Toggle = function(ctx)
 				fire(opt.Callback, state)
 			end)
 		end
+		syncFlag(f, opt.Flag, function(v)
+			if type(v) == "boolean" and v ~= state then state = v render() end
+		end)
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
