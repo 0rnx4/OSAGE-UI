@@ -318,32 +318,27 @@ function Window.Create(opts)
 		Core.grad(btn, 212)
 		local btnStroke = Core.stroke(btn, 0.6)
 		btnStroke.Transparency = 1
-		local chip = Core.mk("Frame", {
-			AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 7, 0.5, 0), Size = UDim2.new(0, 24, 0, 24),
-			BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.35, ZIndex = 16,
-		}, btn)
-		Core.corner(chip, 8)
-		local chipGlyph = nil
+		local mark = nil
 		if icon then
-			chipGlyph = Core.mk("ImageLabel", {
-				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 16, 0, 16),
-				BackgroundTransparency = 1, Image = tostring(icon), ImageColor3 = T.SubOnDark, ZIndex = 17,
-			}, chip)
+			mark = Core.mk("ImageLabel", {
+				AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.new(0, 18, 0, 18),
+				BackgroundTransparency = 1, Image = tostring(icon), ImageColor3 = T.SubOnDark, ZIndex = 16,
+			}, btn)
 		else
-			local letter = string.match(name, "^[\0-\127\194-\244][\128-\191]*") or "?"
-			chipGlyph = Core.mk("TextLabel", {
-				Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = letter,
-				TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 17,
-			}, chip)
+			mark = Core.mk("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 15, 0.5, 0), Size = UDim2.new(0, 7, 0, 7),
+				BackgroundColor3 = T.SubOnDark, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 16,
+			}, btn)
+			Core.corner(mark, 4)
 		end
 		local label = Core.mk("TextLabel", {
-			Position = UDim2.new(0, 38, 0, 0), Size = UDim2.new(1, -44, 1, 0), BackgroundTransparency = 1,
+			Position = UDim2.new(0, 27, 0, 0), Size = UDim2.new(1, -33, 1, 0), BackgroundTransparency = 1,
 			Text = name, TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 14,
 			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 16,
 		}, btn)
 		if S.Anim then
 			S.Delay((order - 1) * 0.04, function()
-				S.Anim.nudge(chip, -6, 0, 0.16)
+				S.Anim.nudge(mark, -6, 0, 0.16)
 				S.Anim.nudge(label, -6, 0, 0.16)
 			end)
 		end
@@ -355,15 +350,20 @@ function Window.Create(opts)
 		}, pageHolder)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, page)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2), PaddingBottom = UDim.new(0, 26) }, page)
-		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Chip = chip, Glyph = chipGlyph, Label = label }
+		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Mark = mark, Label = label }
 		local function deselect(t)
 			t.Page.Visible = false
 			t.Button.BackgroundTransparency = 1
 			if t.Stroke then t.Stroke.Transparency = 1 end
 			if t.Label then t.Label.TextColor3 = T.SubOnDark end
-			if t.Chip then t.Chip.BackgroundTransparency = 0.35 end
-			if t.Glyph then
-				if t.Glyph:IsA("ImageLabel") then t.Glyph.ImageColor3 = T.SubOnDark else t.Glyph.TextColor3 = T.SubOnDark end
+			if t.Mark then
+				if t.Mark:IsA("ImageLabel") then
+					t.Mark.ImageColor3 = T.SubOnDark
+				else
+					t.Mark.BackgroundColor3 = T.SubOnDark
+					t.Mark.BackgroundTransparency = 0.45
+					t.Mark.Size = UDim2.new(0, 7, 0, 7)
+				end
 			end
 		end
 		local function select()
@@ -373,8 +373,13 @@ function Window.Create(opts)
 			S.Tween(btn, { BackgroundTransparency = 0.05 }, 0.12)
 			btnStroke.Transparency = 0.55
 			label.TextColor3 = T.Text
-			chip.BackgroundTransparency = 0
-			if chipGlyph:IsA("ImageLabel") then chipGlyph.ImageColor3 = T.TextOnDark else chipGlyph.TextColor3 = T.TextOnDark end
+			if mark:IsA("ImageLabel") then
+				mark.ImageColor3 = T.Text
+			else
+				mark.BackgroundColor3 = T.Text
+				mark.BackgroundTransparency = 0
+				S.Tween(mark, { Size = UDim2.new(0, 9, 0, 9) }, 0.12)
+			end
 		end
 		tab.Select = select
 		btn.Activated:Connect(select)
