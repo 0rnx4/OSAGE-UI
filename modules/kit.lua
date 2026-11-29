@@ -50,6 +50,7 @@ local function makeApi(container, scrollPage)
 			BackgroundTransparency = 0.35, ZIndex = 15, LayoutOrder = Core.nextOrder(),
 		}, container)
 		Core.corner(f, 10)
+		Core.grad(f, 208)
 		f:SetAttribute("SearchName", name)
 		f:SetAttribute("BaseH", baseH)
 		f.MouseEnter:Connect(function()
