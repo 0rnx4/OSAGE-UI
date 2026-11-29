@@ -88,15 +88,15 @@ function Window.Create(opts)
 		titleX = 48
 	end
 	local titleLbl = Core.mk("TextLabel", {
-		Position = UDim2.new(0, titleX, 0, 0), Size = UDim2.new(0, 180 - (titleX - 14), 0, 25), BackgroundTransparency = 1,
+		Position = UDim2.new(0, titleX, 0, 0), Size = UDim2.new(0, 180 - (titleX - 14), 0, 24), BackgroundTransparency = 1,
 		Text = cfg.Title, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 21,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
 	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "1.4")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
-		Position = UDim2.new(0, titleX, 0, 26), Size = UDim2.new(0, 180 - (titleX - 14), 0, 14), BackgroundTransparency = 1,
-		Text = subText, TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSans, TextSize = 12,
+		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 16), BackgroundTransparency = 1,
+		Text = subText, TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSans, TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
 
@@ -272,24 +272,12 @@ function Window.Create(opts)
 			pageHolder.Position = UDim2.new(0, 120, 0, 42)
 			pageHolder.Size = UDim2.new(1, -120, 1, -42)
 		end
-		local function orientAccent(t)
-			if isCompact then
-				t.Accent.AnchorPoint = Vector2.new(0.5, 1)
-				t.Accent.Position = UDim2.new(0.5, 0, 1, -3)
-				t.Accent.Size = UDim2.new(0, 16, 0, 3)
-			else
-				t.Accent.AnchorPoint = Vector2.new(0, 0.5)
-				t.Accent.Position = UDim2.new(0, 8, 0.5, 0)
-				t.Accent.Size = UDim2.new(0, 3, 0, 16)
-			end
-		end
 		for _, t in ipairs(tabs) do
 			if isCompact then
 				t.Button.Size = UDim2.new(0, 88, 1, 0)
 			else
 				t.Button.Size = UDim2.new(1, 0, 0, 32)
 			end
-			orientAccent(t)
 		end
 		S.Elements.ResizeAll()
 	end
@@ -300,10 +288,6 @@ function Window.Create(opts)
 			Font = Enum.Font.BuilderSansBold, TextSize = 13, LayoutOrder = order, ZIndex = 15,
 		}, tabHolder)
 		Core.corner(btn, 10)
-		local accent = Core.mk("Frame", {
-			Size = UDim2.new(0, 3, 0, 16), Position = UDim2.new(0, 8, 0.5, -8),
-			BackgroundColor3 = T.PanelDark, BorderSizePixel = 0, Visible = false, ZIndex = 16,
-		}, btn)
 		if icon then
 			Core.mk("ImageLabel", {
 				Size = UDim2.new(0, 18, 0, 18), Position = UDim2.new(0, 8, 0.5, -9),
@@ -318,19 +302,17 @@ function Window.Create(opts)
 		}, pageHolder)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, page)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2), PaddingBottom = UDim.new(0, 26) }, page)
-		local tab = { Button = btn, Page = page, Name = name, Accent = accent }
+		local tab = { Button = btn, Page = page, Name = name }
 		local function deselect(t)
 			t.Page.Visible = false
 			t.Button.BackgroundTransparency = 1
 			t.Button.TextColor3 = T.SubOnDark
-			if t.Accent then t.Accent.Visible = false end
 		end
 		local function select()
 			for _, t in ipairs(tabs) do deselect(t) end
 			page.Visible = true
 			S.Tween(btn, { BackgroundTransparency = 0.05 }, 0.12)
 			btn.TextColor3 = T.Text
-			accent.Visible = true
 		end
 		tab.Select = select
 		btn.Activated:Connect(select)
