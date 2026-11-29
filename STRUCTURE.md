@@ -5,12 +5,12 @@
 ## 層
 
 ```
-土台:  modules/base/       theme → core → anim → assetdata → input → storage
-部品:  modules/elements/   kit → basics / toggle / slider / textbox / dropdown / keybind / colorpicker
-外枠:  modules/ui/         window → main
+土台:  base/       theme → core → anim → assetdata → input → storage
+部品:  elements/   kit → basics / toggle / slider / textbox / dropdown / keybind / colorpicker
+外枠:  ui/         window → main
 ```
 
-ルートには main.lua（ローダー）・standalone.lua・README.md・STRUCTURE.md のみ。
+フォルダーは全てリポジトリ直下（README.md と同じ階層）。ルート直下のファイルは main.lua（ローダー）・standalone.lua・README.md・STRUCTURE.md のみ。
 
 ## モジュール一覧
 
