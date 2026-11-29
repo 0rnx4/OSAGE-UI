@@ -16,6 +16,7 @@ S.ElementsParts.Dropdown = function(ctx)
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
+	local syncFlag = ctx.syncFlag
 	local attachVis = ctx.attachVis
 	local rowH = ctx.rowH
 	local P = {}
@@ -63,7 +64,13 @@ S.ElementsParts.Dropdown = function(ctx)
 
 	local function build(text, opt, multi)
 		local fire = Core.firer()
-		local options = (type(opt.Options) == "table") and opt.Options or {}
+		local options = {}
+		if type(opt.Options) == "table" then
+			local seen = {}
+			for _, o in ipairs(opt.Options) do
+				if not seen[o] then seen[o] = true table.insert(options, o) end
+			end
+		end
 		local value, chosen
 		local function inOptions(v)
 			for _, o in ipairs(options) do if o == v then return true end end
@@ -77,7 +84,7 @@ S.ElementsParts.Dropdown = function(ctx)
 			local saved = S.Store.Get(opt.Flag, opt.Default or {})
 			if type(saved) ~= "table" then saved = {} end
 			chosen = {}
-			for _, v in ipairs(saved) do chosen[v] = true end
+			for _, v in ipairs(saved) do if inOptions(v) then chosen[v] = true end end
 		else
 			value = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
 			if (type(value) ~= "string" and type(value) ~= "number") or not inOptions(value) then value = fallback() end
@@ -208,11 +215,11 @@ S.ElementsParts.Dropdown = function(ctx)
 				local sv = S.Store.Get(opt.Flag, opt.Default or {})
 				if type(sv) ~= "table" then sv = {} end
 				for k in pairs(chosen) do chosen[k] = nil end
-				for _, v in ipairs(sv) do chosen[v] = true end
+				for _, v in ipairs(sv) do if inOptions(v) then chosen[v] = true end end
 			else
 				local sv = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
 				if (type(sv) ~= "string" and type(sv) ~= "number") or not inOptions(sv) then
-					sv = (type(opt.Default) == "string" or type(opt.Default) == "number") and opt.Default or (options[1] or "")
+					sv = fallback()
 				end
 				value = sv
 			end
@@ -251,7 +258,14 @@ S.ElementsParts.Dropdown = function(ctx)
 			end
 		end
 		function obj.SetOptions(newOpts)
-			options = (type(newOpts) == "table") and newOpts or {}
+			options = {}
+			if type(newOpts) == "table" then
+				local seen = {}
+				for _, o in ipairs(newOpts) do
+					if not seen[o] then seen[o] = true table.insert(options, o) end
+				end
+			end
+			local before = multi and table.concat(selectedList(), "\n") or value
 			for _, ob in pairs(btns) do ob:Destroy() end
 			btns = {}
 			built = false
@@ -280,7 +294,34 @@ S.ElementsParts.Dropdown = function(ctx)
 				ctl.Layout(0)
 			end
 			renderBtn()
+			local after = multi and table.concat(selectedList(), "\n") or value
+			if after ~= before then
+				if multi then fire(opt.Callback, selectedList()) else fire(opt.Callback, value) end
+			end
 		end
+		syncFlag(f, opt.Flag, function(v)
+			if multi then
+				if type(v) == "table" then
+					local changed = false
+					local want = {}
+					for _, x in ipairs(v) do if inOptions(x) then want[x] = true end end
+					for k in pairs(chosen) do if not want[k] then changed = true end end
+					for k in pairs(want) do if not chosen[k] then changed = true end end
+					if changed then
+						for k in pairs(chosen) do chosen[k] = nil end
+						for k in pairs(want) do chosen[k] = true end
+						paintAll()
+						renderBtn()
+					end
+				end
+			else
+				if inOptions(v) and v ~= value then
+					value = v
+					paintAll()
+					renderBtn()
+				end
+			end
+		end)
 		if multi then
 			fire(opt.Callback, selectedList())
 		else
