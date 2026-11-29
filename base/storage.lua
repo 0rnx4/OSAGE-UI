@@ -18,6 +18,7 @@ end
 function Store.Load()
 	if Store.Loaded then return end
 	Store.Loaded = true
+	Store.Gen = (Store.Gen or 0) + 1
 	if readfile and isfile then
 		local file = fileFor(Store.Profile)
 		local ok, isf = pcall(isfile, file)
