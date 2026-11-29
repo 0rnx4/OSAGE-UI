@@ -1,4 +1,4 @@
-local PIN = "8d799e2954c71d2319673c60ce7fa7b8b0f07dc4"
+local PIN = "44c11d425a4b2c98179801ccfe89e96b94d8ef72"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
 	{ name = "theme", path = "base/theme.lua", size = 3791, hash = 3313983322 },
