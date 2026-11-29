@@ -1,0 +1,106 @@
+local S = select(1, ...) or _G.__OSAGE
+if not S then S = {} end
+pcall(function() _G.__OSAGE = S end)
+if getgenv then pcall(function() getgenv().__OSAGE = S end) end
+
+local Palettes = {
+	["モノクロ"] = {
+		Bg = Color3.fromRGB(154, 154, 154), Panel = Color3.fromRGB(255, 255, 255),
+		PanelDark = Color3.fromRGB(14, 14, 14), Header = Color3.fromRGB(0, 0, 0), Text = Color3.fromRGB(12, 12, 12),
+		TextOnDark = Color3.fromRGB(242, 242, 242), Sub = Color3.fromRGB(70, 70, 70),
+		SubOnDark = Color3.fromRGB(184, 184, 184), Line = Color3.fromRGB(30, 30, 30),
+		Track = Color3.fromRGB(110, 110, 110), Off = Color3.fromRGB(120, 120, 120),
+		Veil = Color3.fromRGB(235, 235, 235),
+	},
+	["ダーク"] = {
+		Bg = Color3.fromRGB(18, 18, 18), Panel = Color3.fromRGB(30, 30, 30),
+		PanelDark = Color3.fromRGB(240, 240, 240), Header = Color3.fromRGB(228, 228, 228), Text = Color3.fromRGB(242, 242, 242),
+		TextOnDark = Color3.fromRGB(14, 14, 14), Sub = Color3.fromRGB(170, 170, 170),
+		SubOnDark = Color3.fromRGB(40, 40, 40), Line = Color3.fromRGB(74, 74, 74),
+		Track = Color3.fromRGB(70, 70, 70), Off = Color3.fromRGB(80, 80, 80),
+		Veil = Color3.fromRGB(10, 10, 10),
+	},
+	["ライト"] = {
+		Bg = Color3.fromRGB(225, 225, 225), Panel = Color3.fromRGB(255, 255, 255),
+		PanelDark = Color3.fromRGB(30, 30, 30), Header = Color3.fromRGB(0, 0, 0), Text = Color3.fromRGB(20, 20, 20),
+		TextOnDark = Color3.fromRGB(250, 250, 250), Sub = Color3.fromRGB(100, 100, 100),
+		SubOnDark = Color3.fromRGB(200, 200, 200), Line = Color3.fromRGB(160, 160, 160),
+		Track = Color3.fromRGB(190, 190, 190), Off = Color3.fromRGB(180, 180, 180),
+		Veil = Color3.fromRGB(254, 254, 254),
+	},
+}
+
+local Theme = { Radius = 12, RowWide = 44, RowCompact = 52, Current = "モノクロ", Palettes = Palettes }
+S.Theme = Theme
+
+local function applyPalette(name)
+	local pal = Palettes[name]
+	if not pal then return false end
+	for k, v in pairs(pal) do Theme[k] = v end
+	Theme.Current = name
+	return true
+end
+applyPalette("モノクロ")
+function Theme.Apply(name) return applyPalette(name) end
+
+function Theme.Swap(root, name, from)
+	local old = Palettes[from or Theme.Current]
+	local new = Palettes[name]
+	if not old or not new or not root then return false end
+	local map = {}
+	for k, nc in pairs(new) do
+		local oc = old[k]
+		if oc then
+			local r = math.floor(oc.R * 255 + 0.5)
+			local g = math.floor(oc.G * 255 + 0.5)
+			local b = math.floor(oc.B * 255 + 0.5)
+			map[r] = map[r] or {}
+			map[r][g] = map[r][g] or {}
+			if map[r][g][b] == nil then map[r][g][b] = nc end
+		end
+	end
+	local function swapColor(cur)
+		if not cur then return nil end
+		local rm = map[math.floor(cur.R * 255 + 0.5)]
+		if not rm then return nil end
+		local gm = rm[math.floor(cur.G * 255 + 0.5)]
+		if not gm then return nil end
+		return gm[math.floor(cur.B * 255 + 0.5)]
+	end
+	local function visit(o)
+		if o:GetAttribute("NoTheme") then return end
+		if o:IsA("GuiObject") then
+			local bg = swapColor(o.BackgroundColor3)
+			if bg then o.BackgroundColor3 = bg end
+		end
+		if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
+			local tc = swapColor(o.TextColor3)
+			if tc then o.TextColor3 = tc end
+		end
+		if o:IsA("UIStroke") then
+			local sc = swapColor(o.Color)
+			if sc then o.Color = sc end
+		end
+		if o:IsA("ScrollingFrame") then
+			local sc = swapColor(o.ScrollBarImageColor3)
+			if sc then o.ScrollBarImageColor3 = sc end
+		end
+		if o:IsA("TextBox") then
+			local pc = swapColor(o.PlaceholderColor3)
+			if pc then o.PlaceholderColor3 = pc end
+		end
+	end
+	visit(root)
+	for _, o in ipairs(root:GetDescendants()) do visit(o) end
+	applyPalette(name)
+	return true
+end
+
+S.Settings = {
+	Title = "OSAGE UI",
+	Subtitle = "",
+	Footer = "OSAGE UI",
+	BackgroundAssetId = "",
+	BackgroundFile = "ui_bg.jpg",
+	ConfigFile = "osage_config.json",
+}
