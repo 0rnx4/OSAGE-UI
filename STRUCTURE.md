@@ -5,12 +5,12 @@
 ## 層
 
 ```
-土台:  theme → core → anim → assetdata → input → storage
-部品:  kit → basics / toggle / slider / textbox / dropdown / keybind / colorpicker
-外枠:  window → lib
+土台:  modules/base/       theme → core → anim → assetdata → input → storage
+部品:  modules/elements/   kit → basics / toggle / slider / textbox / dropdown / keybind / colorpicker
+外枠:  modules/ui/         window → main
 ```
 
-全ファイルがリポジトリ直下（README.md と同じ場所）。main.lua はローダー、lib.lua が本体API。
+ルートには main.lua（ローダー）・standalone.lua・README.md・STRUCTURE.md のみ。
 
 ## モジュール一覧
 
@@ -31,7 +31,7 @@
 | keybind.lua | キー割り当て（実行/切替/長押し） | 部品1種 | kit, input |
 | colorpicker.lua | 色選択 | 部品1種 | kit |
 | window.lua | 窓・タブ・検索・プロンプト | CreateWindow | 全部 |
-| lib.lua | 公開API（窓生成/テーマ/プロファイル/終了） | 返り値 Lib | window |
+| main.lua | 公開API（窓生成/テーマ/プロファイル/終了） | 返り値 Lib | window |
 
 ## 規則
 
