@@ -1,22 +1,22 @@
-local PIN = "ea8de70eb80e9291024fd5f81ad08053dc7914e1"
+local PIN = "bbb59c4042adff4059f9f0e10735f612584136f6"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
-	{ name = "theme", size = 3791, hash = 3313983322 },
-	{ name = "core", size = 6939, hash = 3200205390 },
-	{ name = "anim", size = 683, hash = 3075090404 },
-	{ name = "assetdata", size = 83043, hash = 1528733418 },
-	{ name = "input", size = 2631, hash = 2575386421 },
-	{ name = "storage", size = 3395, hash = 3426967628 },
-	{ name = "kit", size = 6841, hash = 3520074666 },
-	{ name = "basics", size = 5994, hash = 245258179 },
-	{ name = "toggle", size = 2535, hash = 2961471865 },
-	{ name = "slider", size = 5998, hash = 2351502177 },
-	{ name = "textbox", size = 2140, hash = 834811102 },
-	{ name = "dropdown", size = 8374, hash = 1040062940 },
-	{ name = "keybind", size = 4047, hash = 270894648 },
-	{ name = "colorpicker", size = 8395, hash = 2847054640 },
-	{ name = "window", size = 25288, hash = 2604738229 },
-	{ name = "main", size = 1424, hash = 1749277581 },
+	{ name = "theme", path = "theme.lua", size = 3791, hash = 3313983322 },
+	{ name = "core", path = "core.lua", size = 6939, hash = 3200205390 },
+	{ name = "anim", path = "anim.lua", size = 683, hash = 3075090404 },
+	{ name = "assetdata", path = "assetdata.lua", size = 83043, hash = 1528733418 },
+	{ name = "input", path = "input.lua", size = 2631, hash = 2575386421 },
+	{ name = "storage", path = "storage.lua", size = 3395, hash = 3426967628 },
+	{ name = "kit", path = "kit.lua", size = 6841, hash = 3520074666 },
+	{ name = "basics", path = "basics.lua", size = 5994, hash = 245258179 },
+	{ name = "toggle", path = "toggle.lua", size = 2535, hash = 2961471865 },
+	{ name = "slider", path = "slider.lua", size = 5998, hash = 2351502177 },
+	{ name = "textbox", path = "textbox.lua", size = 2140, hash = 834811102 },
+	{ name = "dropdown", path = "dropdown.lua", size = 8374, hash = 1040062940 },
+	{ name = "keybind", path = "keybind.lua", size = 4047, hash = 270894648 },
+	{ name = "colorpicker", path = "colorpicker.lua", size = 8607, hash = 3601275275 },
+	{ name = "window", path = "window.lua", size = 25288, hash = 2604738229 },
+	{ name = "lib", path = "lib.lua", size = 1424, hash = 1749277581 },
 }
 
 local function fnv(s)
@@ -45,10 +45,10 @@ local function fetch(url)
 end
 
 local bases = {
-	"https://raw.githubusercontent.com/" .. REPO .. "/" .. PIN .. "/modules/",
-	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@" .. PIN .. "/modules/",
-	"https://raw.githubusercontent.com/" .. REPO .. "/main/modules/",
-	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@main/modules/",
+	"https://raw.githubusercontent.com/" .. REPO .. "/" .. PIN .. "/",
+	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@" .. PIN .. "/",
+	"https://raw.githubusercontent.com/" .. REPO .. "/main/",
+	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@main/",
 }
 local loadstr = loadstring or load
 
@@ -88,7 +88,7 @@ local function fetchModule(m)
 	local cached = readCache(m)
 	if cached then return cached end
 	for _, base in ipairs(bases) do
-		local got = fetch(base .. m.name .. ".lua")
+		local got = fetch(base .. m.path)
 		if got and #got == m.size and fnv(got) == m.hash then
 			writeCache(m, got)
 			return got
