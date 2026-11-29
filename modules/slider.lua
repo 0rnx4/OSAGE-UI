@@ -13,6 +13,7 @@ S.ElementsParts.Slider = function(ctx)
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
+	local attachVis = ctx.attachVis
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
 	local scrollPage = ctx.scrollPage
@@ -70,6 +71,7 @@ S.ElementsParts.Slider = function(ctx)
 			BackgroundColor3 = T.Panel, ZIndex = 18,
 		}, track)
 		Core.corner(knob, 8)
+		Core.grad(knob, 215)
 		Core.stroke(knob, 0.35)
 		local function stepBtn(txt, off)
 			return Core.mk("TextButton", {
@@ -117,6 +119,7 @@ S.ElementsParts.Slider = function(ctx)
 			regRef(f, function()
 				value = storedOrDefault()
 				render()
+				S.Safe(opt.Callback, value)
 			end)
 		end
 		depend(f, opt)
@@ -129,6 +132,7 @@ S.ElementsParts.Slider = function(ctx)
 		end
 		function obj.Get() return value end
 		S.Safe(opt.Callback, value)
+		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
 
@@ -161,6 +165,7 @@ S.ElementsParts.Slider = function(ctx)
 		obj.Set(value)
 		depend(f, opt)
 		tooltip(f, opt)
+		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
 
