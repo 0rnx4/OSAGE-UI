@@ -13,6 +13,7 @@ S.ElementsParts.Toggle = function(ctx)
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
+	local attachVis = ctx.attachVis
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
 	local scrollPage = ctx.scrollPage
@@ -41,6 +42,7 @@ S.ElementsParts.Toggle = function(ctx)
 			BackgroundColor3 = T.Panel, ZIndex = 17,
 		}, sw)
 		Core.corner(knob, 10)
+		Core.grad(knob, 215)
 		Core.stroke(knob, 0.8)
 		local function render(instant)
 			local col = state and T.PanelDark or T.Off
@@ -65,6 +67,7 @@ S.ElementsParts.Toggle = function(ctx)
 			regRef(f, function()
 				state = read()
 				render()
+				S.Safe(opt.Callback, state)
 			end)
 		end
 		depend(f, opt)
@@ -79,6 +82,7 @@ S.ElementsParts.Toggle = function(ctx)
 		end
 		function obj.Get() return state end
 		S.Safe(opt.Callback, state)
+		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
 
