@@ -14,6 +14,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
+	local attachVis = ctx.attachVis
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
 	local scrollPage = ctx.scrollPage
@@ -210,6 +211,8 @@ S.ElementsParts.ColorPicker = function(ctx)
 					alpha = 1
 				end
 				paint()
+				lastSent = nil
+				commit()
 			end)
 		end
 		depend(f, opt)
@@ -224,6 +227,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 		function obj.Get() return col, alpha end
 		lastSent = { math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5), math.floor(alpha * 255 + 0.5) }
 		S.Safe(opt.Callback, col, alpha)
+		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
 
