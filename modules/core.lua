@@ -111,23 +111,27 @@ local function tryGetters(name)
 	return nil
 end
 
+local function embeddedSource(asset)
+	local name = asset.Name or "ui_bg.jpg"
+	local need = true
+	if isfile and readfile then
+		local okF, exists = pcall(isfile, name)
+		if okF and exists then
+			local okR, cur = pcall(readfile, name)
+			if okR and type(cur) == "string" and #cur == (asset.Size or -1) then need = false end
+		end
+	end
+	if need then pcall(writefile, name, b64decode(asset.B64)) end
+	return tryGetters(name)
+end
+
 function Core.bgSourceFor(assetId, file)
 	if assetId and assetId ~= "" then
 		if type(assetId) == "string" and string.find(assetId, "://", 1, true) then return assetId end
 		return "rbxassetid://" .. tostring(assetId)
 	end
 	if S.Asset and S.Asset.B64 and writefile then
-		local name = S.Asset.Name or "ui_bg.jpg"
-		local need = true
-		if isfile and readfile then
-			local okF, exists = pcall(isfile, name)
-			if okF and exists then
-				local okR, cur = pcall(readfile, name)
-				if okR and type(cur) == "string" and #cur == (S.Asset.Size or -1) then need = false end
-			end
-		end
-		if need then pcall(writefile, name, b64decode(S.Asset.B64)) end
-		local embedded = tryGetters(name)
+		local embedded = embeddedSource(S.Asset)
 		if embedded then return embedded end
 	end
 	local seen = {}
@@ -143,6 +147,14 @@ end
 
 function Core.bgSource()
 	return Core.bgSourceFor(S.Settings.BackgroundAssetId, S.Settings.BackgroundFile)
+end
+
+function Core.iconSource()
+	if S.AssetIcon and S.AssetIcon.B64 and writefile then
+		local got = embeddedSource(S.AssetIcon)
+		if got then return got end
+	end
+	return Core.bgSource()
 end
 
 function Core.guiParents(lp)
