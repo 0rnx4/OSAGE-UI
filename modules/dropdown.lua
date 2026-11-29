@@ -16,6 +16,7 @@ S.ElementsParts.Dropdown = function(ctx)
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
+	local attachVis = ctx.attachVis
 	local rowH = ctx.rowH
 	local P = {}
 
@@ -51,17 +52,17 @@ S.ElementsParts.Dropdown = function(ctx)
 	local function build(text, opt, multi)
 		local options = opt.Options or {}
 		local value, chosen
+		local function fallback() return (type(opt.Default) == "string" or type(opt.Default) == "number") and opt.Default or (options[1] or "") end
+		local function inOptions(v)
+			for _, o in ipairs(options) do if o == v then return true end end
+			return false
+		end
 		if multi then
 			local saved = S.Store.Get(opt.Flag, opt.Default or {})
 			if type(saved) ~= "table" then saved = {} end
 			chosen = {}
 			for _, v in ipairs(saved) do chosen[v] = true end
 		else
-			local function fallback() return (type(opt.Default) == "string" or type(opt.Default) == "number") and opt.Default or (options[1] or "") end
-			local function inOptions(v)
-				for _, o in ipairs(options) do if o == v then return true end end
-				return false
-			end
 			value = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
 			if (type(value) ~= "string" and type(value) ~= "number") or not inOptions(value) then value = fallback() end
 		end
@@ -201,6 +202,7 @@ S.ElementsParts.Dropdown = function(ctx)
 			ctl.open = false
 			ctl.Layout(0)
 			renderBtn()
+			if multi then S.Safe(opt.Callback, selectedList()) else S.Safe(opt.Callback, value) end
 		end
 		if opt.Flag then regRef(f, reload) end
 		depend(f, opt)
@@ -264,6 +266,7 @@ S.ElementsParts.Dropdown = function(ctx)
 		else
 			S.Safe(opt.Callback, value)
 		end
+		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
 
