@@ -237,7 +237,7 @@ function Window.Create(opts)
 				for i, t in ipairs(targets) do starts[i] = t.Position end
 				local startIn = input.Position
 				S.Input.Start(input, function(i)
-					local d = i.Position - startIn
+					local d = (i.Position - startIn) / math.max(0.05, winScale.Scale)
 					for j, t in ipairs(targets) do
 						local sp = starts[j]
 						local np2 = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
@@ -481,9 +481,11 @@ function Window.Create(opts)
 		promptClose = close
 		local pbuttons = opts.Buttons
 		if type(pbuttons) ~= "table" or #pbuttons == 0 then pbuttons = { { Text = "閉じる" } } end
+		local btnW = math.min(96, math.floor((boxW - 28 - (#pbuttons - 1) * 8) / #pbuttons))
+		if btnW < 48 then btnW = 48 end
 		for i, b in ipairs(pbuttons) do
 			local btn = Core.mk("TextButton", {
-				Size = UDim2.new(0, 96, 0, 36), BackgroundColor3 = T.PanelDark, Text = b.Text,
+				Size = UDim2.new(0, btnW, 0, 36), BackgroundColor3 = T.PanelDark, Text = b.Text,
 				TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 13,
 				LayoutOrder = i, ZIndex = 83,
 			}, holder)
@@ -602,8 +604,8 @@ function Window.Create(opts)
 		relayout()
 	end
 	local savedScale = S.Store.Get("__osage_scale", nil)
-	if savedScale then winScale.Scale = math.clamp(savedScale, 0.5, 2) end
-	if opts.Scale then winScale.Scale = math.clamp(opts.Scale, 0.5, 2) end
+	if type(savedScale) == "number" then winScale.Scale = math.clamp(savedScale, 0.5, 2) end
+	if type(opts.Scale) == "number" then winScale.Scale = math.clamp(opts.Scale, 0.5, 2) end
 	if not savedScale and not opts.Scale then winScale.Scale = 0.9 end
 	baseScale = winScale.Scale
 
