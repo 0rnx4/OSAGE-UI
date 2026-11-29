@@ -486,6 +486,7 @@ function Window.Create(opts)
 				local nw = math.clamp(startSize.X.Offset + d.X, math.min(340, maxW), maxW)
 				local nh = math.clamp(startSize.Y.Offset + d.Y, math.min(300, maxH), maxH)
 				win.Size = UDim2.new(0, nw, 0, nh)
+				layoutHeader(nw)
 				local moved = UDim2.new(
 					startPos.X.Scale, startPos.X.Offset + (nw - startSize.X.Offset) * sc / 2,
 					startPos.Y.Scale, startPos.Y.Offset + (nh - startSize.Y.Offset) * sc / 2
