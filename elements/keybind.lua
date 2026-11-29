@@ -14,6 +14,7 @@ S.ElementsParts.Keybind = function(ctx)
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
+	local syncFlag = ctx.syncFlag
 	local attachVis = ctx.attachVis
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
@@ -36,7 +37,8 @@ S.ElementsParts.Keybind = function(ctx)
 			if type(k) == "string" then return k end
 			return tostring(k.Name or k)
 		end
-		local keyName = keyStr(S.Store.Get(opt.Flag, keyStr(opt.Default)))
+		local storedKb = S.Store.Get(opt.Flag, keyStr(opt.Default))
+		local keyName = (type(storedKb) == "string") and storedKb or keyStr(opt.Default)
 		local capturing = false
 		local held = false
 		local function render()
@@ -75,7 +77,13 @@ S.ElementsParts.Keybind = function(ctx)
 			if touch then
 				if mode ~= "長押し" then press() end
 			else
+				if S.__kbCapCancel then pcall(S.__kbCapCancel) end
 				capturing = true
+				local myCancel = function()
+					if capturing then capturing = false render() end
+					if S.__kbCapCancel == myCancel then S.__kbCapCancel = nil end
+				end
+				S.__kbCapCancel = myCancel
 				render()
 			end
 		end)
@@ -91,8 +99,9 @@ S.ElementsParts.Keybind = function(ctx)
 		end)
 		local offKey = S.Input.OnKey(function(input, gpe, ended)
 			if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
-			if not ended and capturing then
+			if not ended and capturing and not gpe then
 				capturing = false
+				S.__kbCapCancel = nil
 				local kn = input.KeyCode.Name
 				if kn == "Escape" then render() return true end
 				keyName = (kn == "Backspace" or kn == "Delete") and "None" or kn
@@ -106,6 +115,9 @@ S.ElementsParts.Keybind = function(ctx)
 			elseif not gpe then
 				press()
 			end
+		end)
+		syncFlag(f, opt.Flag, function(v)
+			if type(v) == "string" and v ~= keyName then keyName = v render() end
 		end)
 		local offChange = S.Input.OnChange(render)
 		f.Destroying:Connect(function()
