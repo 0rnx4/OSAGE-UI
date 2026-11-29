@@ -188,7 +188,7 @@ end
 local bgResolve = Core.bgSourceFor
 function Core.bgSourceFor(assetId, file)
 	local r = bgResolve(assetId, file)
-	if not assetId and not file and S.Asset then
+	if not assetId and not file and S.Asset and r ~= "" then
 		bgCacheB64, bgCacheSrc = S.Asset.B64, r
 	end
 	return r
@@ -206,9 +206,11 @@ function Core.iconSource()
 	if S.AssetIcon and S.AssetIcon.B64 and writefile then
 		r = embeddedSource(S.AssetIcon)
 	end
-	if not r then r = Core.bgSource() end
-	if S.AssetIcon then iconCacheB64, iconCacheSrc = S.AssetIcon.B64, r end
-	return r
+	if r and r ~= "" then
+		if S.AssetIcon then iconCacheB64, iconCacheSrc = S.AssetIcon.B64, r end
+		return r
+	end
+	return Core.bgSource()
 end
 
 function Core.guiParents(lp)
@@ -270,10 +272,25 @@ function S.Tween(obj, props, dur)
 				S._tweens = S._tweens or setmetatable({}, { __mode = "k" })
 				local reg = S._tweens[obj]
 				if not reg then reg = {} S._tweens[obj] = reg end
+				local cancelled = {}
 				for k in pairs(props) do
 					local old = reg[k]
-					if old and old ~= tw then pcall(function() old:Cancel() end) end
-					reg[k] = tw
+					if old and old.tw and old.tw ~= tw and not cancelled[old.tw] then
+						cancelled[old.tw] = true
+						pcall(function() old.tw:Cancel() end)
+						local left = {}
+						for pk, pv in pairs(old.goals) do
+							if props[pk] == nil then left[pk] = pv end
+						end
+						if next(left) then
+							local ltw = S._tweenSvc:Create(obj, TweenInfo.new(dur or 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), left)
+							if ltw and ltw.Play then
+								for pk in pairs(left) do reg[pk] = { tw = ltw, goals = left } end
+								ltw:Play()
+							end
+						end
+					end
+					reg[k] = { tw = tw, goals = props }
 				end
 				tw:Play()
 				done = true
