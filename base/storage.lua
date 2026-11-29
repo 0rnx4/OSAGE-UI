@@ -100,6 +100,7 @@ end
 function Store.Set(flag, value)
 	if flag == nil then return end
 	Store.Data[flag] = value
+	Store.Gen = (Store.Gen or 0) + 1
 	Store.Save()
 	notify(flag, value)
 end
