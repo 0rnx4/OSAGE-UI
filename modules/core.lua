@@ -22,6 +22,32 @@ function Core.stroke(parent, a)
 	return Core.mk("UIStroke", { Color = S.Theme.Line, Transparency = a or 0.6, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, parent)
 end
 
+function Core.grad(parent, bottom)
+	return Core.mk("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(bottom, bottom, bottom)),
+		}),
+		Rotation = 90,
+	}, parent)
+end
+
+function Core.sheen(parent)
+	local f = Core.mk("Frame", {
+		Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BorderSizePixel = 0, ZIndex = 13,
+	}, parent)
+	f:SetAttribute("NoTheme", true)
+	Core.mk("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.88),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Rotation = 90,
+	}, f)
+	return f
+end
+
 function S.Safe(fn, ...)
 	if type(fn) ~= "function" then return end
 	local ok, err = pcall(fn, ...)
