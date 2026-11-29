@@ -62,11 +62,11 @@ S.ElementsParts.Basics = function(ctx)
 		opt = norm(opt or {})
 		local f = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.45, ZIndex = 15,
+			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.42, ZIndex = 15,
 			LayoutOrder = Core.nextOrder(),
 		}, container)
-		Core.corner(f, 9)
-		Core.stroke(f, 0.85)
+		Core.corner(f, 10)
+		Core.stroke(f, 0.8)
 		f:SetAttribute("SearchName", text)
 		trackAll(f)
 		local head = Core.mk("TextLabel", {
@@ -101,7 +101,7 @@ S.ElementsParts.Basics = function(ctx)
 		hbtn.Activated:Connect(function()
 			collapsed = not collapsed
 			content.Visible = not collapsed
-			chev.Text = collapsed and "▶" or "▼"
+			S.Tween(chev, { Rotation = collapsed and -90 or 0 }, 0.15)
 		end)
 		depend(f, opt)
 		tooltip(f, opt)
@@ -122,10 +122,10 @@ S.ElementsParts.Basics = function(ctx)
 		}, f)
 		b.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				f.BackgroundTransparency = 0.22
+				f.BackgroundTransparency = 0.18
 			end
 		end)
-		b.InputEnded:Connect(function() f.BackgroundTransparency = 0.35 end)
+		b.InputEnded:Connect(function() f.BackgroundTransparency = 0.3 end)
 		if opt then
 			local dl = descIn(f, opt.Desc, 37)
 			if dl then dl.Position = UDim2.new(0, 10, 1, -36) dl.Size = UDim2.new(1, -20, 0, 30) end
@@ -171,7 +171,8 @@ S.ElementsParts.Basics = function(ctx)
 			Size = UDim2.new(0, 74, 0, 30), BackgroundColor3 = T.PanelDark, Text = "コピー",
 			TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 16,
 		}, f)
-		Core.corner(b, 7)
+		Core.corner(b, 8)
+		Core.dip(b, 0.25, 0)
 		depend(f, opt)
 		tooltip(f, opt)
 		b.Activated:Connect(function()
