@@ -78,6 +78,10 @@ S.ElementsParts.Basics = function(ctx)
 			Position = UDim2.new(0, -10, 0, 6), Size = UDim2.new(0, 3, 0, 14),
 			BackgroundColor3 = T.PanelDark, ZIndex = 16,
 		}, head)
+		Core.mk("Frame", {
+			Position = UDim2.new(0, 2, 1, 1), Size = UDim2.new(1, -4, 0, 1),
+			BackgroundColor3 = T.Line, BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 16,
+		}, head)
 		local content = Core.mk("Frame", {
 			Position = UDim2.new(0, 6, 0, 30), Size = UDim2.new(1, -12, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 15,
