@@ -6,7 +6,7 @@ if getgenv then pcall(function() getgenv().__OSAGE = S end) end
 local Palettes = {
 	["モノクロ"] = {
 		Bg = Color3.fromRGB(154, 154, 154), Panel = Color3.fromRGB(255, 255, 255),
-		PanelDark = Color3.fromRGB(14, 14, 14), Text = Color3.fromRGB(12, 12, 12),
+		PanelDark = Color3.fromRGB(14, 14, 14), Header = Color3.fromRGB(0, 0, 0), Text = Color3.fromRGB(12, 12, 12),
 		TextOnDark = Color3.fromRGB(242, 242, 242), Sub = Color3.fromRGB(70, 70, 70),
 		SubOnDark = Color3.fromRGB(184, 184, 184), Line = Color3.fromRGB(30, 30, 30),
 		Track = Color3.fromRGB(110, 110, 110), Off = Color3.fromRGB(120, 120, 120),
@@ -14,7 +14,7 @@ local Palettes = {
 	},
 	["ダーク"] = {
 		Bg = Color3.fromRGB(18, 18, 18), Panel = Color3.fromRGB(30, 30, 30),
-		PanelDark = Color3.fromRGB(240, 240, 240), Text = Color3.fromRGB(242, 242, 242),
+		PanelDark = Color3.fromRGB(240, 240, 240), Header = Color3.fromRGB(228, 228, 228), Text = Color3.fromRGB(242, 242, 242),
 		TextOnDark = Color3.fromRGB(14, 14, 14), Sub = Color3.fromRGB(170, 170, 170),
 		SubOnDark = Color3.fromRGB(40, 40, 40), Line = Color3.fromRGB(74, 74, 74),
 		Track = Color3.fromRGB(70, 70, 70), Off = Color3.fromRGB(80, 80, 80),
@@ -22,7 +22,7 @@ local Palettes = {
 	},
 	["ライト"] = {
 		Bg = Color3.fromRGB(225, 225, 225), Panel = Color3.fromRGB(255, 255, 255),
-		PanelDark = Color3.fromRGB(30, 30, 30), Text = Color3.fromRGB(20, 20, 20),
+		PanelDark = Color3.fromRGB(30, 30, 30), Header = Color3.fromRGB(0, 0, 0), Text = Color3.fromRGB(20, 20, 20),
 		TextOnDark = Color3.fromRGB(250, 250, 250), Sub = Color3.fromRGB(100, 100, 100),
 		SubOnDark = Color3.fromRGB(200, 200, 200), Line = Color3.fromRGB(160, 160, 160),
 		Track = Color3.fromRGB(190, 190, 190), Off = Color3.fromRGB(180, 180, 180),
