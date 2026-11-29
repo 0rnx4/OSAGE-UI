@@ -31,6 +31,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 	end
 	function P.ColorPicker(text, opt)
 		opt = norm(opt or {})
+		local fire = Core.firer()
 		local saved = S.Store.Get(opt.Flag, nil)
 		local col = savedColor(saved) or asColor(opt.Default) or Color3.fromRGB(20, 20, 20)
 		local baseH = 44 + extraH(opt)
@@ -62,7 +63,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 			if lastSent and lastSent[1] == q[1] and lastSent[2] == q[2] and lastSent[3] == q[3] and lastSent[4] == q[4] then return end
 			lastSent = q
 			S.Store.Set(opt.Flag, q)
-			if not silent then S.Safe(opt.Callback, col, alpha) end
+			if not silent then fire(opt.Callback, col, alpha) end
 		end
 		local function paint()
 			swatch.BackgroundColor3 = col
@@ -235,7 +236,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 		end
 		function obj.Get() return col, alpha end
 		lastSent = { math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5), math.floor(alpha * 255 + 0.5) }
-		S.Safe(opt.Callback, col, alpha)
+		fire(opt.Callback, col, alpha)
 		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
