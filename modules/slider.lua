@@ -61,11 +61,10 @@ S.ElementsParts.Slider = function(ctx)
 		}, f)
 		local track = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0),
-			Size = UDim2.new(1, 0, 0, 10), BackgroundColor3 = T.Track, ZIndex = 16,
+			Size = UDim2.new(1, 0, 0, 10), BackgroundColor3 = T.Track, ZIndex = 16, ClipsDescendants = true,
 		}, hitbox)
 		Core.corner(track, 5)
 		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
-		Core.corner(fill, 5)
 		local knob = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 16, 0, 16),
 			BackgroundColor3 = T.Panel, ZIndex = 18,
@@ -149,11 +148,10 @@ S.ElementsParts.Slider = function(ctx)
 		}, f)
 		local track = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -10),
-			Size = UDim2.new(1, -20, 0, 12), BackgroundColor3 = T.Track, ZIndex = 16,
+			Size = UDim2.new(1, -20, 0, 12), BackgroundColor3 = T.Track, ZIndex = 16, ClipsDescendants = true,
 		}, f)
 		Core.corner(track, 6)
 		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17 }, track)
-		Core.corner(fill, 6)
 		local obj = { Frame = f }
 		function obj.Set(v)
 			if type(v) ~= "number" or v ~= v then v = 0 end
