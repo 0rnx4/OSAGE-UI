@@ -6,7 +6,8 @@ local Lib = {}
 Lib.Version = "1.4"
 
 function Lib.CreateWindow(a, b)
-	local opts = (a == Lib) and b or a
+	local opts
+	if a == Lib then opts = b else opts = a end
 	return S.Window.Create(opts)
 end
 
@@ -19,7 +20,11 @@ function Lib.SetTheme(a, b)
 	for _, w in ipairs(S.Windows or {}) do
 		if w.SetTheme and w.SetTheme(name, from) then ok = true end
 	end
-	if ok then S.Theme.Current = name end
+	if ok then
+		S.Theme.Current = name
+	elseif S.Theme.Apply and S.Theme.Apply(name) then
+		ok = true
+	end
 	return ok
 end
 
@@ -32,7 +37,8 @@ function Lib.RegisterElement(a, b, c)
 end
 
 function Lib.SetProfile(a, b)
-	local name = (a == Lib) and b or a
+	local name
+	if a == Lib then name = b else name = a end
 	S.Store.SetProfile(name)
 end
 
