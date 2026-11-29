@@ -41,10 +41,22 @@ S.ElementsParts.Dropdown = function(ctx)
 		function ctl.Layout(rows)
 			local h = math.min(rows * ROW, MAXLIST)
 			list.Size = UDim2.new(1, -16, 0, h)
-			list.Visible = ctl.open
 			local extra = ctl.open and (h + 6) or 0
 			f:SetAttribute("Extra", extra)
-			f.Size = UDim2.new(1, 0, 0, rowH(baseH) + extra)
+			local target = UDim2.new(1, 0, 0, rowH(baseH) + extra)
+			ctl.hideToken = (ctl.hideToken or 0) + 1
+			if ctl.open then
+				list.Visible = true
+				S.Tween(f, { Size = target }, 0.16)
+			elseif list.Visible then
+				local tk = ctl.hideToken
+				S.Tween(f, { Size = target }, 0.16)
+				S.Delay(0.17, function()
+					if ctl.hideToken == tk and not ctl.open then list.Visible = false end
+				end)
+			else
+				f.Size = target
+			end
 		end
 		return f, btn, list, ctl
 	end
