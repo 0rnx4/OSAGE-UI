@@ -66,12 +66,13 @@ S.ElementsParts.Basics = function(ctx)
 			LayoutOrder = Core.nextOrder(),
 		}, container)
 		Core.corner(f, 9)
+		Core.stroke(f, 0.85)
 		f:SetAttribute("SearchName", text)
 		trackAll(f)
 		local head = Core.mk("TextLabel", {
 			Size = UDim2.new(1, -16, 0, 26), Position = UDim2.new(0, 8, 0, 2),
 			BackgroundTransparency = 1, Text = text, TextColor3 = T.Text,
-			Font = Enum.Font.BuilderSansBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
+			Font = Enum.Font.BuilderSansBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
 		}, f)
 		Core.mk("UIPadding", { PaddingLeft = UDim.new(0, 10) }, head)
 		local bar = Core.mk("Frame", {
@@ -117,7 +118,7 @@ S.ElementsParts.Basics = function(ctx)
 		local f = card(text, 44 + (opt and extraH(opt) or 0))
 		local b = Core.mk("TextButton", {
 			Size = UDim2.new(1, 0, 1, hasDesc and -18 or 0), BackgroundTransparency = 1, Text = text,
-			TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 14, ZIndex = 16,
+			TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 15, ZIndex = 16,
 		}, f)
 		b.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
