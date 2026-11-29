@@ -35,6 +35,14 @@ local function makeApi(container, scrollPage)
 		end)
 	end
 
+	local function syncFlag(f, flag, apply)
+		if not flag then return end
+		local off = S.Store.OnChange(function(fl, v)
+			if fl == flag then apply(v) end
+		end)
+		f.Destroying:Connect(off)
+	end
+
 	local function trackAll(f)
 		table.insert(Elements.All, f)
 		f.Destroying:Connect(function()
@@ -177,7 +185,7 @@ local function makeApi(container, scrollPage)
 		end
 	end
 
-	local ctx = { makeApi = makeApi, container = container, card = card, titleIn = titleIn, descIn = descIn, depend = depend, tooltip = tooltip, norm = norm, extraH = extraH, regRef = regRef, trackAll = trackAll, rowH = rowH, scrollPage = scrollPage, Store = S.Store, Theme = T, Core = Core, attachVis = attachVis }
+	local ctx = { makeApi = makeApi, container = container, card = card, titleIn = titleIn, descIn = descIn, depend = depend, tooltip = tooltip, norm = norm, extraH = extraH, regRef = regRef, syncFlag = syncFlag, trackAll = trackAll, rowH = rowH, scrollPage = scrollPage, Store = S.Store, Theme = T, Core = Core, attachVis = attachVis }
 	for _, part in pairs(S.ElementsParts or {}) do
 		local t = part(ctx)
 		for k, v in pairs(t) do api[k] = v end
