@@ -1,0 +1,105 @@
+local S = select(1, ...) or _G.__OSAGE
+local UIS = game:GetService("UserInputService")
+
+local Input = { Callbacks = {}, Compact = false, Touch = false }
+S.Input = Input
+
+local active = nil
+
+function Input.Start(input, move, done)
+	if active then
+		local prev = active.done
+		active = nil
+		if prev then pcall(prev) end
+	end
+	active = { input = input, move = move, done = done }
+	move(input)
+end
+
+UIS.InputChanged:Connect(function(input)
+	if active and (input == active.input or input.UserInputType == Enum.UserInputType.MouseMovement) then
+		active.move(input)
+	end
+end)
+
+UIS.InputEnded:Connect(function(input)
+	if active and input == active.input then
+		local d = active.done
+		active = nil
+		if d then d() end
+	end
+end)
+
+local function evaluate()
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1024, 768)
+	local compact = vp.X < 600 or vp.Y < 400
+	local touch = false
+	pcall(function() touch = UIS.PreferredInput == Enum.PreferredInput.Touch end)
+	if not touch and UIS.TouchEnabled and not UIS.KeyboardEnabled then touch = true end
+	if compact ~= Input.Compact or touch ~= Input.Touch then
+		Input.Compact = compact
+		Input.Touch = touch
+		for _, cb in ipairs(Input.Callbacks) do
+			pcall(cb, compact, touch)
+		end
+	end
+	return compact, touch
+end
+
+function Input.Get()
+	return Input.Compact, Input.Touch
+end
+
+function Input.OnChange(cb)
+	table.insert(Input.Callbacks, cb)
+	return function()
+		for i, v in ipairs(Input.Callbacks) do
+			if v == cb then table.remove(Input.Callbacks, i) break end
+		end
+	end
+end
+
+Input.KeyHandlers = {}
+
+function Input.OnKey(cb)
+	table.insert(Input.KeyHandlers, cb)
+	return function()
+		for i, v in ipairs(Input.KeyHandlers) do
+			if v == cb then table.remove(Input.KeyHandlers, i) break end
+		end
+	end
+end
+
+UIS.InputBegan:Connect(function(input, gpe)
+	for _, cb in ipairs(Input.KeyHandlers) do
+		local ok, stop = pcall(cb, input, gpe, false)
+		if ok and stop then break end
+	end
+end)
+
+UIS.InputEnded:Connect(function(input, gpe)
+	for _, cb in ipairs(Input.KeyHandlers) do
+		local ok, stop = pcall(cb, input, gpe, true)
+		if ok and stop then break end
+	end
+end)
+
+pcall(function()
+	UIS:GetPropertyChangedSignal("PreferredInput"):Connect(evaluate)
+end)
+local camConn = nil
+local function bindCamera()
+	if camConn then pcall(function() camConn:Disconnect() end) camConn = nil end
+	local cam = workspace.CurrentCamera
+	if cam then
+		pcall(function()
+			camConn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(evaluate)
+		end)
+	end
+end
+pcall(function()
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
+end)
+bindCamera()
+evaluate()
