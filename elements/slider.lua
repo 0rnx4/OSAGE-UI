@@ -13,6 +13,7 @@ S.ElementsParts.Slider = function(ctx)
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
+	local syncFlag = ctx.syncFlag
 	local attachVis = ctx.attachVis
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
@@ -30,10 +31,14 @@ S.ElementsParts.Slider = function(ctx)
 		opt = norm(opt or {})
 		local fire = Core.firer()
 		local minV, maxV = tonumber(opt.Min) or 0, tonumber(opt.Max) or 100
+		if minV ~= minV then minV = 0 end
+		if maxV ~= maxV then maxV = 100 end
 		if minV > maxV then minV, maxV = maxV, minV end
-		local step = tonumber(opt.Step) or (opt.Decimals and opt.Decimals > 0 and (10 ^ -opt.Decimals) or 1)
-		if step <= 0 then step = 1 end
-		local dec = opt.Decimals or decimalsOf(step)
+		local decN = tonumber(opt.Decimals)
+		if decN then decN = math.clamp(math.floor(decN), 0, 6) end
+		local step = tonumber(opt.Step) or (decN and decN > 0 and (10 ^ -decN) or 1)
+		if step ~= step or step <= 0 then step = 1 end
+		local dec = decN or decimalsOf(step)
 		local function snap(v)
 			v = minV + math.floor((v - minV) / step + 0.5) * step
 			v = math.floor(v * 10 ^ dec + 0.5) / 10 ^ dec
@@ -48,7 +53,7 @@ S.ElementsParts.Slider = function(ctx)
 			if type(rv) ~= "number" then rv = opt.Default or minV end
 			return sane(rv)
 		end
-		local value = storedOrDefault()
+		local value = snap(storedOrDefault())
 		local f = card(text, 56 + extraH(opt))
 		titleIn(f, text, 112)
 		descIn(f, opt.Desc, 24)
@@ -95,9 +100,13 @@ S.ElementsParts.Slider = function(ctx)
 				lab.Text = tostring(value) .. (opt.Suffix or "")
 			end
 		end
+		local lastFired = nil
 		local function commit(silent)
 			S.Store.Set(opt.Flag, value)
-			if not silent then fire(opt.Callback, value) end
+			if not silent and value ~= lastFired then
+				lastFired = value
+				fire(opt.Callback, value)
+			end
 		end
 		local function setFromX(x)
 			local p = math.clamp((x - hitbox.AbsolutePosition.X) / math.max(1, hitbox.AbsoluteSize.X), 0, 1)
@@ -122,11 +131,18 @@ S.ElementsParts.Slider = function(ctx)
 		render()
 		if opt.Flag then
 			regRef(f, function()
-				value = storedOrDefault()
+				value = snap(storedOrDefault())
 				render()
+				lastFired = value
 				fire(opt.Callback, value)
 			end)
 		end
+		syncFlag(f, opt.Flag, function(v)
+			if type(v) == "number" and v == v then
+				local nv = snap(sane(v))
+				if nv ~= value then value = nv render() end
+			end
+		end)
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
@@ -136,6 +152,7 @@ S.ElementsParts.Slider = function(ctx)
 			commit(silent)
 		end
 		function obj.Get() return value end
+		lastFired = value
 		fire(opt.Callback, value)
 		attachVis(f, obj)
 		return Core.dualize(obj)
