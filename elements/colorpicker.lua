@@ -227,10 +227,11 @@ S.ElementsParts.ColorPicker = function(ctx)
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
-		function obj.Set(c, silent)
+		function obj.Set(c, silent, a)
 			local nc = asColor(c)
 			if not nc then return end
 			col = nc
+			if type(a) == "number" then alpha = math.clamp(a, 0, 1) end
 			paint()
 			commit(silent)
 		end
