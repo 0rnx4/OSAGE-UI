@@ -196,18 +196,22 @@ function Window.Create(opts)
 		local my = openToken
 		if open then
 			win.Visible = true
-			if S.Anim then S.Anim.popScale(winScale, baseScale * 0.94, baseScale, 0.16) end
+			local bp = win.Position
+			win.Position = UDim2.new(bp.X.Scale, bp.X.Offset, bp.Y.Scale, bp.Y.Offset + 10)
+			S.Tween(win, { Position = bp }, 0.14)
 		else
-			S.Tween(winScale, { Scale = baseScale * 0.93 }, 0.1)
-			local hid = S.Delay(0.1, function()
+			local bp = win.Position
+			local down = UDim2.new(bp.X.Scale, bp.X.Offset, bp.Y.Scale, bp.Y.Offset + 8)
+			S.Tween(win, { Position = down }, 0.08)
+			local hid = S.Delay(0.08, function()
 				if openToken == my and not isOpen then
 					win.Visible = false
-					winScale.Scale = baseScale
+					win.Position = bp
 				end
 			end)
 			if not hid then
 				win.Visible = false
-				winScale.Scale = baseScale
+				win.Position = bp
 			end
 		end
 		floatBtn.Visible = not open
