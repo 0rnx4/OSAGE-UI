@@ -50,7 +50,8 @@ S.ElementsParts.Dropdown = function(ctx)
 	end
 
 	local function build(text, opt, multi)
-		local options = opt.Options or {}
+		local fire = Core.firer()
+		local options = (type(opt.Options) == "table") and opt.Options or {}
 		local value, chosen
 		local function fallback() return (type(opt.Default) == "string" or type(opt.Default) == "number") and opt.Default or (options[1] or "") end
 		local function inOptions(v)
@@ -142,7 +143,7 @@ S.ElementsParts.Dropdown = function(ctx)
 						renderBtn()
 						local out = selectedList()
 						S.Store.Set(opt.Flag, out)
-						S.Safe(opt.Callback, out)
+						fire(opt.Callback, out)
 					else
 						value = name
 						paintAll()
@@ -150,7 +151,7 @@ S.ElementsParts.Dropdown = function(ctx)
 						ctl.Layout(0)
 						renderBtn()
 						S.Store.Set(opt.Flag, value)
-						S.Safe(opt.Callback, value)
+						fire(opt.Callback, value)
 					end
 				end)
 			end
@@ -202,7 +203,7 @@ S.ElementsParts.Dropdown = function(ctx)
 			ctl.open = false
 			ctl.Layout(0)
 			renderBtn()
-			if multi then S.Safe(opt.Callback, selectedList()) else S.Safe(opt.Callback, value) end
+			if multi then fire(opt.Callback, selectedList()) else fire(opt.Callback, value) end
 		end
 		if opt.Flag then regRef(f, reload) end
 		depend(f, opt)
@@ -222,14 +223,14 @@ S.ElementsParts.Dropdown = function(ctx)
 				renderBtn()
 				local out = selectedList()
 				S.Store.Set(opt.Flag, out)
-				if not silent then S.Safe(opt.Callback, out) end
+				if not silent then fire(opt.Callback, out) end
 			else
 				if not inOptions(v) then return end
 				value = v
 				paintAll()
 				renderBtn()
 				S.Store.Set(opt.Flag, value)
-				if not silent then S.Safe(opt.Callback, value) end
+				if not silent then fire(opt.Callback, value) end
 			end
 		end
 		function obj.SetOptions(newOpts)
@@ -264,9 +265,9 @@ S.ElementsParts.Dropdown = function(ctx)
 			renderBtn()
 		end
 		if multi then
-			S.Safe(opt.Callback, selectedList())
+			fire(opt.Callback, selectedList())
 		else
-			S.Safe(opt.Callback, value)
+			fire(opt.Callback, value)
 		end
 		attachVis(f, obj)
 		return Core.dualize(obj)
