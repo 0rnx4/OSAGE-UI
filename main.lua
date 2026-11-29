@@ -1,28 +1,31 @@
-local PIN = "97a63df381c55c3f02d9412eeff32733899aa7ec"
+local PIN = "d522a235eaabd50ff5fc74c0052cead84bc7dac9"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
-	{ name = "theme", size = 3734, hash = 3020111495 },
-	{ name = "core", size = 5468, hash = 3671852962 },
-	{ name = "assetdata", size = 44711, hash = 3838599225 },
-	{ name = "input", size = 2523, hash = 2946743804 },
+	{ name = "theme", size = 3791, hash = 3313983322 },
+	{ name = "core", size = 5780, hash = 1584560492 },
+	{ name = "anim", size = 447, hash = 1720714707 },
+	{ name = "assetdata", size = 83043, hash = 1528733418 },
+	{ name = "input", size = 2631, hash = 2575386421 },
 	{ name = "storage", size = 3395, hash = 3426967628 },
-	{ name = "kit", size = 6476, hash = 4214976653 },
-	{ name = "basics", size = 5971, hash = 2263888254 },
-	{ name = "toggle", size = 2338, hash = 2766315304 },
-	{ name = "slider", size = 5866, hash = 3872110938 },
-	{ name = "textbox", size = 2056, hash = 3666153294 },
-	{ name = "dropdown", size = 8235, hash = 610060273 },
-	{ name = "keybind", size = 3994, hash = 8279581 },
-	{ name = "colorpicker", size = 8310, hash = 1821921187 },
-	{ name = "window", size = 23326, hash = 1077677551 },
-	{ name = "main", size = 1316, hash = 597511599 },
+	{ name = "kit", size = 6841, hash = 3520074666 },
+	{ name = "basics", size = 5994, hash = 245258179 },
+	{ name = "toggle", size = 2446, hash = 1197637181 },
+	{ name = "slider", size = 5994, hash = 3882990758 },
+	{ name = "textbox", size = 2140, hash = 834811102 },
+	{ name = "dropdown", size = 8374, hash = 1040062940 },
+	{ name = "keybind", size = 4047, hash = 270894648 },
+	{ name = "colorpicker", size = 8395, hash = 2847054640 },
+	{ name = "window", size = 24386, hash = 428212192 },
+	{ name = "main", size = 1424, hash = 2579546684 },
 }
 
 local function fnv(s)
 	local h = 2166136261
 	for i = 1, #s do
 		h = bit32.bxor(h, string.byte(s, i))
-		h = (h * 16777619) % 4294967296
+		local lo = h % 65536
+		local hi = (h - lo) / 65536
+		h = (((hi * 16777619) % 65536) * 65536 + lo * 16777619) % 4294967296
 	end
 	return h
 end
@@ -49,15 +52,45 @@ local bases = {
 }
 local loadstr = loadstring or load
 
-local shared = {}
-if getgenv then pcall(function() shared = getgenv() end) end
-shared.__OSAGE = {}
+local shared = { __OSAGE = {} }
+pcall(function()
+	if getgenv then
+		local env = getgenv()
+		if type(env) == "table" then
+			env.__OSAGE = {}
+			shared = env
+		end
+	end
+end)
+if type(shared.__OSAGE) ~= "table" then shared = { __OSAGE = {} } end
 pcall(function() _G.__OSAGE = shared.__OSAGE end)
 
+local function cacheName(m)
+	return "osage_mod_" .. m.name .. "_" .. m.hash .. ".lua"
+end
+
+local function readCache(m)
+	if not (readfile and isfile) then return nil end
+	local okF, ex = pcall(isfile, cacheName(m))
+	if not (okF and ex) then return nil end
+	local okR, data = pcall(readfile, cacheName(m))
+	if okR and type(data) == "string" and #data == m.size and fnv(data) == m.hash then
+		return data
+	end
+	return nil
+end
+
+local function writeCache(m, src)
+	if writefile then pcall(writefile, cacheName(m), src) end
+end
+
 local function fetchModule(m)
+	local cached = readCache(m)
+	if cached then return cached end
 	for _, base in ipairs(bases) do
 		local got = fetch(base .. m.name .. ".lua")
 		if got and #got == m.size and fnv(got) == m.hash then
+			writeCache(m, got)
 			return got
 		end
 	end
@@ -65,12 +98,17 @@ local function fetchModule(m)
 end
 
 local sources = {}
-if task and task.spawn and task.wait then
+local missing = {}
+for i, m in ipairs(MODULES) do
+	sources[i] = readCache(m)
+	if not sources[i] then table.insert(missing, i) end
+end
+if #missing > 0 and task and task.spawn and task.wait then
 	local pending = 0
-	for i, m in ipairs(MODULES) do
+	for _, i in ipairs(missing) do
 		pending += 1
 		task.spawn(function()
-			sources[i] = fetchModule(m)
+			sources[i] = fetchModule(MODULES[i])
 			pending -= 1
 		end)
 	end
@@ -80,6 +118,18 @@ if task and task.spawn and task.wait then
 		waited += 0.05
 	end
 end
+pcall(function()
+	if listfiles and delfile then
+		local keep = {}
+		for _, m in ipairs(MODULES) do keep[cacheName(m)] = true end
+		for _, f in ipairs(listfiles("")) do
+			local name = string.match(f, "([^/\\]+)$") or f
+			if string.sub(name, 1, 10) == "osage_mod_" and not keep[name] then
+				pcall(delfile, f)
+			end
+		end
+	end
+end)
 for i, m in ipairs(MODULES) do
 	local src = sources[i] or fetchModule(m)
 	if not src then error("OSAGE UI: 読み込み失敗 " .. m.name) end
