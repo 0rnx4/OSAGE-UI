@@ -1,4 +1,4 @@
-local PIN = "2f36fcf9981460db3ce37bb4b8e111876bc6bee3"
+local PIN = "fc67b9fb15dca768a5e4865e07531e991a42e9eb"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
 	{ name = "theme", size = 3734, hash = 3020111495 },
@@ -10,11 +10,11 @@ local MODULES = {
 	{ name = "basics", size = 5777, hash = 2696819016 },
 	{ name = "toggle", size = 2313, hash = 2765223264 },
 	{ name = "slider", size = 5750, hash = 2561027908 },
-	{ name = "textbox", size = 1979, hash = 234815313 },
+	{ name = "textbox", size = 2056, hash = 3666153294 },
 	{ name = "dropdown", size = 8061, hash = 1316533783 },
 	{ name = "keybind", size = 3994, hash = 8279581 },
 	{ name = "colorpicker", size = 8310, hash = 1821921187 },
-	{ name = "window", size = 21661, hash = 3520683875 },
+	{ name = "window", size = 23210, hash = 3669552773 },
 	{ name = "main", size = 1316, hash = 597511599 },
 }
 
