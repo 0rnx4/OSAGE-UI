@@ -2,6 +2,8 @@ local S = select(1, ...) or _G.__OSAGE
 
 S.Store.LoadRemembered()
 
+if S.Lib and S.Lib.Unload then pcall(S.Lib.Unload) end
+
 local Lib = {}
 Lib.Version = "1.5"
 
