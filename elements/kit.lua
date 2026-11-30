@@ -66,6 +66,9 @@ local function makeApi(container, scrollPage)
 		end)
 		f.MouseLeave:Connect(function() S.Tween(f, { BackgroundTransparency = 0.3 }, 0.1) end)
 		trackAll(f)
+		if S._searchHooks then
+			for _, h in ipairs(S._searchHooks) do pcall(h) end
+		end
 		return f
 	end
 
@@ -137,6 +140,9 @@ local function makeApi(container, scrollPage)
 			tipGen = (tipGen or 0) + 1
 		end)
 		f.MouseLeave:Connect(function()
+			if tip then tip.Visible = false end
+		end)
+		f.Destroying:Connect(function()
 			if tip then tip.Visible = false end
 		end)
 		local pressing = false
