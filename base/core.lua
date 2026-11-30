@@ -270,6 +270,23 @@ function Core.dip(obj, down, up)
 	end)
 end
 
+local function tweenInfo(dur, style, dir)
+	dur = dur or 0.15
+	style = style or Enum.EasingStyle.Quad
+	dir = dir or Enum.EasingDirection.Out
+	S._tweenInfos = S._tweenInfos or {}
+	local byDur = S._tweenInfos[dur]
+	if not byDur then byDur = {} S._tweenInfos[dur] = byDur end
+	local byStyle = byDur[style]
+	if not byStyle then byStyle = {} byDur[style] = byStyle end
+	local info = byStyle[dir]
+	if not info then
+		info = TweenInfo.new(dur, style, dir)
+		byStyle[dir] = info
+	end
+	return info
+end
+
 function S.Tween(obj, props, dur, style, dir)
 	if S._tweenOk == nil then
 		S._tweenOk = false
@@ -284,15 +301,16 @@ function S.Tween(obj, props, dur, style, dir)
 	local done = false
 	if S._tweenOk then
 		pcall(function()
-			local tw = S._tweenSvc:Create(obj, TweenInfo.new(dur or 0.15, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
+			local tw = S._tweenSvc:Create(obj, tweenInfo(dur, style, dir), props)
 			if tw and tw.Play then
 				S._tweens = S._tweens or setmetatable({}, { __mode = "k" })
 				local reg = S._tweens[obj]
 				if not reg then reg = {} S._tweens[obj] = reg end
-				local cancelled = {}
+				local cancelled = nil
 				for k in pairs(props) do
 					local old = reg[k]
-					if old and old.tw and old.tw ~= tw and not cancelled[old.tw] then
+					if old and old.tw and old.tw ~= tw and not (cancelled and cancelled[old.tw]) then
+						cancelled = cancelled or {}
 						cancelled[old.tw] = true
 						pcall(function() old.tw:Cancel() end)
 						local left = {}
@@ -300,7 +318,7 @@ function S.Tween(obj, props, dur, style, dir)
 							if props[pk] == nil then left[pk] = pv end
 						end
 						if next(left) then
-							local ltw = S._tweenSvc:Create(obj, TweenInfo.new(dur or 0.15, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), left)
+							local ltw = S._tweenSvc:Create(obj, tweenInfo(dur, style, dir), left)
 							if ltw and ltw.Play then
 								for pk in pairs(left) do reg[pk] = { tw = ltw, goals = left } end
 								ltw:Play()
