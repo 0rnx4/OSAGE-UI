@@ -18,10 +18,9 @@ function Lib.Notify() end
 
 function Lib.SetTheme(a, b)
 	local name = (a == Lib) and b or a
-	local from = S.Theme.Current
 	local ok = false
 	for _, w in ipairs(S.Windows or {}) do
-		if w.SetTheme and w.SetTheme(name, from) then ok = true end
+		if w.SetTheme and w.SetTheme(name) then ok = true end
 	end
 	if ok then
 		S.Theme.Current = name
@@ -43,6 +42,12 @@ function Lib.SetProfile(a, b)
 	local name
 	if a == Lib then name = b else name = a end
 	S.Store.SetProfile(name)
+end
+
+function Lib.Config(a, b)
+	local name
+	if a == Lib then name = b else name = a end
+	S.Store.SetProfile(name, true)
 end
 
 function Lib.Unload()
