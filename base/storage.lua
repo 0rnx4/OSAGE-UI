@@ -76,7 +76,8 @@ function Store.Get(flag, default)
 	Store.Load()
 	local v = Store.Data[flag]
 	if v == nil then
-		if flag ~= nil and default ~= nil and Store.Defaults[flag] == nil then
+		if flag ~= nil and Store.Defaults[flag] ~= nil then return Store.Defaults[flag] end
+		if flag ~= nil and default ~= nil then
 			Store.Defaults[flag] = default
 			notify(flag, default)
 		end
@@ -101,6 +102,7 @@ end
 
 function Store.Set(flag, value)
 	if flag == nil then return end
+	if type(value) == "number" and (value ~= value or value == math.huge or value == -math.huge) then return end
 	Store.Data[flag] = value
 	Store.Gen = (Store.Gen or 0) + 1
 	Store.Save()
@@ -135,11 +137,11 @@ function Store.LoadRemembered()
 	end
 end
 
-function Store.SetProfile(name)
+function Store.SetProfile(name, noRemember)
 	Store.Flush()
 	if name == "" or name == "default" then name = nil end
 	Store.Profile = name
-	Store.RememberProfile()
+	if not noRemember then Store.RememberProfile() end
 	Store.Data = {}
 	Store.Loaded = false
 	Store.Load()
