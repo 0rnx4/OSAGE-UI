@@ -24,9 +24,14 @@ S.ElementsParts.ColorPicker = function(ctx)
 		if (type(c) == "table" or type(c) == "userdata") and type(c.R) == "number" and type(c.G) == "number" and type(c.B) == "number" then return c end
 		return nil
 	end
+	local function num255(x)
+		local n = tonumber(x)
+		if n == nil or n ~= n then return 0 end
+		return math.clamp(n, 0, 255)
+	end
 	local function savedColor(sv)
-		if type(sv) == "table" and type(sv[1]) == "number" then
-			return Color3.fromRGB(math.clamp(sv[1], 0, 255), math.clamp(tonumber(sv[2]) or 0, 0, 255), math.clamp(tonumber(sv[3]) or 0, 0, 255))
+		if type(sv) == "table" and type(sv[1]) == "number" and sv[1] == sv[1] then
+			return Color3.fromRGB(num255(sv[1]), num255(sv[2]), num255(sv[3]))
 		end
 		return nil
 	end
@@ -52,7 +57,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 			BackgroundTransparency = 1, Visible = false, ZIndex = 16,
 		}, f)
 		local alpha = 1
-		if type(saved) == "table" and type(saved[4]) == "number" then alpha = math.clamp(saved[4] / 255, 0, 1) end
+		if type(saved) == "table" and type(saved[4]) == "number" and saved[4] == saved[4] then alpha = math.clamp(saved[4] / 255, 0, 1) end
 		local channels = { { "色相", "H" }, { "赤", "R" }, { "緑", "G" }, { "青", "B" }, { "透明", "A" } }
 		local markers = {}
 		local hueState = 0
@@ -136,7 +141,6 @@ S.ElementsParts.ColorPicker = function(ctx)
 				end
 				track.InputBegan:Connect(function(input)
 					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-						scrollPage.ScrollingEnabled = false
 						S.Input.Start(input, function(inp)
 							local p = math.clamp((inp.Position.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
 							if i == 5 then
@@ -155,6 +159,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 							scrollPage.ScrollingEnabled = true
 							commit()
 						end)
+						scrollPage.ScrollingEnabled = false
 					end
 				end)
 			end
@@ -228,7 +233,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 				local sc = savedColor(sv)
 				if sc then
 					col = sc
-					alpha = (type(sv[4]) == "number") and math.clamp(sv[4] / 255, 0, 1) or 1
+					alpha = (type(sv[4]) == "number" and sv[4] == sv[4]) and math.clamp(sv[4] / 255, 0, 1) or 1
 				else
 					col = asColor(opt.Default) or Color3.fromRGB(20, 20, 20)
 					alpha = 1
@@ -241,8 +246,8 @@ S.ElementsParts.ColorPicker = function(ctx)
 		syncFlag(f, opt.Flag, function(v)
 			local sc = savedColor(v)
 			if sc then
-				local na = (type(v[4]) == "number") and math.clamp(v[4] / 255, 0, 1) or alpha
-				if sc ~= col or na ~= alpha then col = sc alpha = na paint() end
+				local na = (type(v[4]) == "number" and v[4] == v[4]) and math.clamp(v[4] / 255, 0, 1) or alpha
+				if sc ~= col or na ~= alpha then col = sc alpha = na paint() lastSent = nil end
 			end
 		end)
 		depend(f, opt)
@@ -252,7 +257,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 			local nc = asColor(c)
 			if not nc then return end
 			col = nc
-			if type(a) == "number" then alpha = math.clamp(a, 0, 1) end
+			if type(a) == "number" and a == a then alpha = math.clamp(a, 0, 1) end
 			paint()
 			commit(silent)
 		end
