@@ -38,6 +38,7 @@ S.ElementsParts.Keybind = function(ctx)
 			if type(k) == "string" then return k end
 			return tostring(k.Name or k)
 		end
+		local capCancel = nil
 		local storedKb = S.Store.Get(opt.Flag, keyStr(opt.Default))
 		local keyName = (type(storedKb) == "string") and storedKb or keyStr(opt.Default)
 		local capturing = false
@@ -81,11 +82,11 @@ S.ElementsParts.Keybind = function(ctx)
 			else
 				if S.__kbCapCancel then pcall(S.__kbCapCancel) end
 				capturing = true
-				local myCancel = function()
+				capCancel = function()
 					if capturing then capturing = false render() end
-					if S.__kbCapCancel == myCancel then S.__kbCapCancel = nil end
+					if S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
 				end
-				S.__kbCapCancel = myCancel
+				S.__kbCapCancel = capCancel
 				render()
 			end
 		end)
@@ -103,7 +104,8 @@ S.ElementsParts.Keybind = function(ctx)
 			if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
 			if not ended and capturing and not gpe then
 				capturing = false
-				S.__kbCapCancel = nil
+				S.__kbCapInput = input
+				if S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
 				local kn = input.KeyCode.Name
 				if kn == "Escape" then render() return true end
 				keyName = (kn == "Backspace" or kn == "Delete") and "None" or kn
@@ -114,7 +116,7 @@ S.ElementsParts.Keybind = function(ctx)
 			if keyName == "None" or input.KeyCode.Name ~= keyName then return end
 			if ended then
 				release()
-			elseif not gpe then
+			elseif not gpe and not S.__kbCapCancel then
 				press()
 			end
 		end)
@@ -123,6 +125,7 @@ S.ElementsParts.Keybind = function(ctx)
 		end)
 		local offChange = S.Input.OnChange(render)
 		f.Destroying:Connect(function()
+			if capCancel and S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
 			offKey()
 			offChange()
 		end)
@@ -140,8 +143,13 @@ S.ElementsParts.Keybind = function(ctx)
 		function obj.GetState() return held end
 		function obj.SetValue(key, m)
 			if key then
-				keyName = keyStr(key)
-				S.Store.Set(opt.Flag, keyName)
+				local kn = nil
+				if type(key) == "string" then kn = key
+				elseif (type(key) == "table" or type(key) == "userdata") and type(key.Name) == "string" then kn = key.Name end
+				if kn then
+					keyName = kn
+					S.Store.Set(opt.Flag, keyName)
+				end
 			end
 			if m then mode = m end
 			render()
