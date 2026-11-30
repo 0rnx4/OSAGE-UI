@@ -81,7 +81,9 @@ S.ElementsParts.Toggle = function(ctx)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
-			state = v and true or false
+			local nv = v and true or false
+			if nv == state then return end
+			state = nv
 			render()
 			S.Store.Set(opt.Flag, state)
 			S.Store.Flush()
