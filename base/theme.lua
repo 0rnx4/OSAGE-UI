@@ -59,47 +59,51 @@ function Theme.Swap(root, name, from)
 	for k, nc in pairs(new) do
 		local oc = old[k]
 		if oc then
-			local r = math.floor(oc.R * 255 + 0.5)
-			local g = math.floor(oc.G * 255 + 0.5)
-			local b = math.floor(oc.B * 255 + 0.5)
-			map[r] = map[r] or {}
-			map[r][g] = map[r][g] or {}
-			if map[r][g][b] == nil then map[r][g][b] = nc end
+			local key = math.floor(oc.R * 255 + 0.5) * 65536 + math.floor(oc.G * 255 + 0.5) * 256 + math.floor(oc.B * 255 + 0.5)
+			if map[key] == nil then map[key] = nc end
 		end
 	end
 	local function swapColor(cur)
 		if not cur then return nil end
-		local rm = map[math.floor(cur.R * 255 + 0.5)]
-		if not rm then return nil end
-		local gm = rm[math.floor(cur.G * 255 + 0.5)]
-		if not gm then return nil end
-		return gm[math.floor(cur.B * 255 + 0.5)]
+		return map[math.floor(cur.R * 255 + 0.5) * 65536 + math.floor(cur.G * 255 + 0.5) * 256 + math.floor(cur.B * 255 + 0.5)]
 	end
+	local skipClass = {
+		UICorner = true, UIListLayout = true, UIPadding = true, UIScale = true,
+		UIGradient = true, UISizeConstraint = true, UITextSizeConstraint = true,
+		UIAspectRatioConstraint = true, UIStroke = false,
+	}
+	local bgClass = {
+		Frame = true, TextLabel = true, TextButton = true, TextBox = true,
+		ImageLabel = true, ImageButton = true, ScrollingFrame = true,
+	}
 	local function visit(o)
 		if o:GetAttribute("NoTheme") then return end
-		if o:IsA("GuiObject") then
-			local bg = swapColor(o.BackgroundColor3)
-			if bg then o.BackgroundColor3 = bg end
-		end
-		if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
-			local tc = swapColor(o.TextColor3)
-			if tc then o.TextColor3 = tc end
-		end
-		if o:IsA("UIStroke") then
+		local cn = o.ClassName
+		local sk = skipClass[cn]
+		if sk then return end
+		if sk == false then
 			local sc = swapColor(o.Color)
 			if sc then o.Color = sc end
+			return
 		end
-		if o:IsA("ScrollingFrame") then
+		if not bgClass[cn] then return end
+		local bg = swapColor(o.BackgroundColor3)
+		if bg then o.BackgroundColor3 = bg end
+		if cn == "TextLabel" or cn == "TextButton" or cn == "TextBox" then
+			local tc = swapColor(o.TextColor3)
+			if tc then o.TextColor3 = tc end
+			if cn == "TextBox" then
+				local pc = swapColor(o.PlaceholderColor3)
+				if pc then o.PlaceholderColor3 = pc end
+			end
+		elseif cn == "ImageLabel" or cn == "ImageButton" then
+			if not o:GetAttribute("NoThemeImg") then
+				local ic = swapColor(o.ImageColor3)
+				if ic then o.ImageColor3 = ic end
+			end
+		elseif cn == "ScrollingFrame" then
 			local sc = swapColor(o.ScrollBarImageColor3)
 			if sc then o.ScrollBarImageColor3 = sc end
-		end
-		if (o:IsA("ImageLabel") or o:IsA("ImageButton")) and not o:GetAttribute("NoThemeImg") then
-			local ic = swapColor(o.ImageColor3)
-			if ic then o.ImageColor3 = ic end
-		end
-		if o:IsA("TextBox") then
-			local pc = swapColor(o.PlaceholderColor3)
-			if pc then o.PlaceholderColor3 = pc end
 		end
 	end
 	visit(root)
