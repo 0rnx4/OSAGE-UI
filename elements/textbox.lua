@@ -32,9 +32,13 @@ S.ElementsParts.Textbox = function(ctx)
 			if type(v) ~= "string" and type(v) ~= "number" then
 				v = opt.Default or (opt.Number and 0 or "")
 			end
-			if opt.Number and tonumber(v) == nil then
-				v = opt.Default or 0
-				if tonumber(v) == nil then v = 0 end
+			if opt.Number then
+				local n = tonumber(v)
+				if n == nil or n ~= n or n == math.huge or n == -math.huge then
+					v = opt.Default or 0
+					local dn = tonumber(v)
+					if dn == nil or dn ~= dn or dn == math.huge or dn == -math.huge then v = 0 end
+				end
 			end
 			return v
 		end
@@ -55,7 +59,7 @@ S.ElementsParts.Textbox = function(ctx)
 			local v = box.Text
 			if opt.Number then
 				v = tonumber(v)
-				if v == nil then
+				if v == nil or v ~= v or v == math.huge or v == -math.huge then
 					box.Text = opt.Flag and tostring(stored()) or lastText
 					return
 				end
@@ -91,7 +95,11 @@ S.ElementsParts.Textbox = function(ctx)
 			commit(silent)
 		end
 		function obj.Get()
-			if opt.Number then return tonumber(box.Text) end
+			if opt.Number then
+				local n = tonumber(box.Text)
+				if n == nil or n ~= n or n == math.huge or n == -math.huge then return lastCommitted end
+				return n
+			end
 			return box.Text
 		end
 		attachVis(f, obj)
