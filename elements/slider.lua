@@ -75,7 +75,7 @@ S.ElementsParts.Slider = function(ctx)
 		local knob = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 18, 0, 18),
 			BackgroundColor3 = T.Panel, ZIndex = 18,
-		}, track)
+		}, hitbox)
 		Core.corner(knob, 9)
 		Core.grad(knob, 215)
 		Core.stroke(knob, 0.5)
@@ -92,14 +92,15 @@ S.ElementsParts.Slider = function(ctx)
 		Core.corner(plus, 6)
 		Core.dip(minus, 0.25, 0)
 		Core.dip(plus, 0.25, 0)
+		local suffix = (type(opt.Suffix) == "string" or type(opt.Suffix) == "number") and tostring(opt.Suffix) or ""
 		local function render()
 			local p = (value - minV) / math.max(0.000001, maxV - minV)
 			fill.Size = UDim2.new(p, 0, 1, 0)
 			knob.Position = UDim2.new(p, 0, 0.5, 0)
 			if dec > 0 then
-				lab.Text = string.format("%." .. dec .. "f", value) .. (opt.Suffix or "")
+				lab.Text = string.format("%." .. dec .. "f", value) .. suffix
 			else
-				lab.Text = tostring(value) .. (opt.Suffix or "")
+				lab.Text = tostring(value) .. suffix
 			end
 		end
 		local lastFired = nil
@@ -118,7 +119,6 @@ S.ElementsParts.Slider = function(ctx)
 		local knobScale = nil
 		hitbox.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				scrollPage.ScrollingEnabled = false
 				if not knobScale then knobScale = Core.mk("UIScale", {}, knob) end
 				S.Tween(knobScale, { Scale = 1.18 }, 0.1)
 				S.Input.Start(input, function(i) setFromX(i.Position.X) end, function()
@@ -126,6 +126,7 @@ S.ElementsParts.Slider = function(ctx)
 					if knobScale then S.Tween(knobScale, { Scale = 1 }, 0.1) end
 					commit()
 				end)
+				scrollPage.ScrollingEnabled = false
 			end
 		end)
 		minus.Activated:Connect(function() value = snap(value - step) render() commit() end)
@@ -163,7 +164,7 @@ S.ElementsParts.Slider = function(ctx)
 	function P.Progress(text, opt)
 		opt = norm(opt or {})
 		local fire = Core.firer()
-		local value = math.clamp(opt.Default or 0, 0, 100)
+		local value = math.clamp(tonumber(opt.Default) or 0, 0, 100)
 		local f = card(text, 48 + extraH(opt))
 		descIn(f, opt.Desc, 24)
 		titleIn(f, text, 60)
