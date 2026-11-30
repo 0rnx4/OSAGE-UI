@@ -9,6 +9,7 @@ S.Window = Window
 
 function Window.Create(opts)
 	opts = opts or {}
+	if opts.Config then S.Store.SetProfile(opts.Config, true) end
 	local cfg = {
 		Title = opts.Title or S.Settings.Title,
 		Subtitle = opts.Subtitle or S.Settings.Subtitle,
@@ -51,6 +52,7 @@ function Window.Create(opts)
 		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Image = bgSrc,
 		ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.5, ZIndex = 11,
 	}, win)
+	bgImg:SetAttribute("NoThemeImg", true)
 	Core.corner(bgImg, 18)
 	local veil = Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = T.Veil,
@@ -87,6 +89,7 @@ function Window.Create(opts)
 			Position = UDim2.new(0, 8, 0, 5), Size = UDim2.new(0, 32, 0, 32), BackgroundColor3 = T.PanelDark,
 			BackgroundTransparency = 0.3, Image = iconSrc, ScaleType = Enum.ScaleType.Crop, ZIndex = 14,
 		}, header)
+		chip:SetAttribute("NoThemeImg", true)
 		Core.corner(chip, 9)
 		titleX = 48
 	end
@@ -166,6 +169,7 @@ function Window.Create(opts)
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.05,
 		Image = iconSrc, ScaleType = Enum.ScaleType.Crop, Visible = false, ZIndex = 40,
 	}, gui)
+	floatBtn:SetAttribute("NoThemeImg", true)
 	Core.corner(floatBtn, 24)
 	Core.stroke(floatBtn, 0.45)
 	local floatScale = Core.mk("UIScale", { Scale = 1 }, floatBtn)
@@ -188,6 +192,8 @@ function Window.Create(opts)
 	end
 
 
+	local promptClose = nil
+	local promptOverlay = nil
 	local isOpen = true
 	local baseScale = 1
 	local lastGen = -1
@@ -196,6 +202,7 @@ function Window.Create(opts)
 		isOpen = open
 		win.Visible = open
 		floatBtn.Visible = not open
+		if promptOverlay then promptOverlay.Visible = open end
 		if not open and S.Anim then S.Anim.popScale(floatScale, 0.5, 1, 0.15) end
 		if open then
 			local gen = S.Store.Gen or 0
@@ -259,6 +266,7 @@ function Window.Create(opts)
 
 	local tabs = {}
 	local lib = { Tabs = tabs, Gui = gui, Scale = winScale }
+	local winTheme = T.Current
 
 	local function relayout()
 		local camNow = workspace.CurrentCamera
@@ -394,7 +402,7 @@ function Window.Create(opts)
 				else
 					t.Mark.BackgroundColor3 = T.SubOnDark
 					t.Mark.BackgroundTransparency = 0.45
-					t.Mark.Size = UDim2.new(0, 7, 0, 7)
+					S.Tween(t.Mark, { Size = UDim2.new(0, 7, 0, 7) }, 0.12)
 				end
 			end
 		end
@@ -508,7 +516,10 @@ function Window.Create(opts)
 		for _, e in ipairs(mine) do S.Elements.UpdateVisible(e) end
 	end
 
-	local promptClose = nil
+	S._searchHooks = S._searchHooks or {}
+	local searchHook = function() if search.Text ~= "" then applySearch() end end
+	table.insert(S._searchHooks, searchHook)
+
 	function lib.Prompt(a, b)
 		local opts = (a == lib) and b or a
 		opts = opts or {}
@@ -517,6 +528,7 @@ function Window.Create(opts)
 			Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(0, 0, 0),
 			BackgroundTransparency = 1, Active = true, ZIndex = 80,
 		}, gui)
+		promptOverlay = overlay
 		S.Tween(overlay, { BackgroundTransparency = 0.45 }, 0.2)
 		local boxW = math.min(360, win.Size.X.Offset - 32)
 		local card = Core.mk("Frame", {
@@ -544,6 +556,7 @@ function Window.Create(opts)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right }, holder)
 		local function close()
 			if promptClose == close then promptClose = nil end
+			if promptOverlay == overlay then promptOverlay = nil end
 			overlay:Destroy()
 		end
 		promptClose = close
@@ -607,7 +620,9 @@ function Window.Create(opts)
 	function lib.SetTheme(a, b, c)
 		local name, from
 		if a == lib then name, from = b, c else name, from = a, b end
+		from = from or winTheme
 		if S.Theme.Swap(gui, name, from) then
+			winTheme = name
 			if lib._bg then
 				lib._bg.Veil.BackgroundColor3 = S.Theme.Veil
 			end
@@ -657,6 +672,7 @@ function Window.Create(opts)
 		local UIS = game:GetService("UserInputService")
 		keyConn = UIS.InputBegan:Connect(function(input, gpe)
 			if gpe then return end
+			if S.__kbCapCancel or S.__kbCapInput == input then return end
 			if UIS:GetFocusedTextBox() then return end
 			if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode.Name == opts.ToggleKey then
 				setOpen(not isOpen)
@@ -664,17 +680,24 @@ function Window.Create(opts)
 		end)
 	end
 
+	local function saneScale(v)
+		if type(v) == "number" and v == v then return math.clamp(v, 0.5, 2) end
+		return nil
+	end
 	function lib.SetScale(a, b)
 		local v = (a == lib) and b or a
-		if type(v) ~= "number" then return end
-		winScale.Scale = math.clamp(v, 0.5, 2)
+		local sv = saneScale(v)
+		if not sv then return end
+		winScale.Scale = sv
 		baseScale = winScale.Scale
 		S.Store.Set("__osage_scale", winScale.Scale)
 		relayout()
 	end
 	local savedScale = S.Store.Get("__osage_scale", nil)
-	if type(savedScale) == "number" then winScale.Scale = math.clamp(savedScale, 0.5, 2) end
-	if type(opts.Scale) == "number" then winScale.Scale = math.clamp(opts.Scale, 0.5, 2) end
+	local svS = saneScale(savedScale)
+	if svS then winScale.Scale = svS end
+	local svO = saneScale(opts.Scale)
+	if svO then winScale.Scale = svO end
 	if not savedScale and not opts.Scale then winScale.Scale = 0.9 end
 	baseScale = winScale.Scale
 
@@ -707,6 +730,11 @@ function Window.Create(opts)
 	local camSwitch = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
 	gui.Destroying:Connect(function()
 		S.Store.Flush()
+		if S._searchHooks then
+			for i, h in ipairs(S._searchHooks) do
+				if h == searchHook then table.remove(S._searchHooks, i) break end
+			end
+		end
 		offRelayout()
 		if camConn then camConn:Disconnect() end
 		camSwitch:Disconnect()
