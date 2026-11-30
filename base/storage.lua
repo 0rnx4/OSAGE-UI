@@ -103,6 +103,7 @@ end
 function Store.Set(flag, value)
 	if flag == nil then return end
 	if type(value) == "number" and (value ~= value or value == math.huge or value == -math.huge) then return end
+	if Store.Data[flag] == value then return end
 	Store.Data[flag] = value
 	Store.Gen = (Store.Gen or 0) + 1
 	Store.Save()
