@@ -68,7 +68,7 @@ S.ElementsParts.Dropdown = function(ctx)
 		if type(opt.Options) == "table" then
 			local seen = {}
 			for _, o in ipairs(opt.Options) do
-				if not seen[o] then seen[o] = true table.insert(options, o) end
+				if o == o and not seen[o] then seen[o] = true table.insert(options, o) end
 			end
 		end
 		local value, chosen
@@ -82,6 +82,7 @@ S.ElementsParts.Dropdown = function(ctx)
 		end
 		if multi then
 			local saved = S.Store.Get(opt.Flag, opt.Default or {})
+			if type(saved) == "string" then saved = { saved } end
 			if type(saved) ~= "table" then saved = {} end
 			chosen = {}
 			for _, v in ipairs(saved) do if inOptions(v) then chosen[v] = true end end
@@ -213,6 +214,7 @@ S.ElementsParts.Dropdown = function(ctx)
 		local function reload()
 			if multi then
 				local sv = S.Store.Get(opt.Flag, opt.Default or {})
+				if type(sv) == "string" then sv = { sv } end
 				if type(sv) ~= "table" then sv = {} end
 				for k in pairs(chosen) do chosen[k] = nil end
 				for _, v in ipairs(sv) do if inOptions(v) then chosen[v] = true end end
@@ -262,7 +264,7 @@ S.ElementsParts.Dropdown = function(ctx)
 			if type(newOpts) == "table" then
 				local seen = {}
 				for _, o in ipairs(newOpts) do
-					if not seen[o] then seen[o] = true table.insert(options, o) end
+					if o == o and not seen[o] then seen[o] = true table.insert(options, o) end
 				end
 			end
 			local before = multi and table.concat(selectedList(), "\n") or value
