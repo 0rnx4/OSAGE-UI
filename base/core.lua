@@ -240,7 +240,13 @@ function Core.destroyStale(name)
 	for _, parent in ipairs(Core.guiParents(lp)) do
 		if parent ~= main then
 			local stale = parent:FindFirstChild(name)
-			if stale then stale:Destroy() end
+			if stale then
+				local live = false
+				for _, w in ipairs(S.Windows or {}) do
+					if w.Gui == stale then live = true break end
+				end
+				if not live then stale:Destroy() end
+			end
 		end
 	end
 end
