@@ -95,14 +95,14 @@ function Window.Create(opts)
 	end
 	local titleLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 0), Size = UDim2.new(0, 180 - (titleX - 14), 0, 27), BackgroundTransparency = 1,
-		Text = cfg.Title, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
+		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
 	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "1.6")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
-		Text = subText, TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSans, TextSize = 17, Active = true,
+		Text = subText, TextColor3 = T.HeaderSub, Font = Enum.Font.BuilderSans, TextSize = 17, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
 
@@ -114,6 +114,8 @@ function Window.Create(opts)
 	}, header)
 	Core.corner(search, 8)
 	Core.stroke(search, 0.8)
+	search.Focused:Connect(function() S.Tween(search, { BackgroundTransparency = 0.22 }, 0.12) end)
+	search.FocusLost:Connect(function() S.Tween(search, { BackgroundTransparency = 0.4 }, 0.12) end)
 	Core.grad(search, 215)
 
 	local function headBtn(txt, off, color)
@@ -205,6 +207,8 @@ function Window.Create(opts)
 		if promptOverlay then promptOverlay.Visible = open end
 		if not open and S.Anim then S.Anim.popScale(floatScale, 0.5, 1, 0.15) end
 		if open then
+			winScale.Scale = baseScale * 0.95
+			S.Tween(winScale, { Scale = baseScale }, 0.22, Enum.EasingStyle.Cubic)
 			local gen = S.Store.Gen or 0
 			if gen ~= lastGen then
 				lastGen = gen
@@ -412,7 +416,7 @@ function Window.Create(opts)
 			for _, t in ipairs(tabs) do deselect(t) end
 			currentTab = tab
 			page.Visible = true
-			if S.Anim then S.Anim.nudge(page, 12, 8, 0.18) end
+			if S.Anim then S.Anim.nudge(page, 10, 6, 0.22, Enum.EasingStyle.Cubic) end
 			showPill(tab, dir)
 			btnStroke.Transparency = 0.5
 			label.TextColor3 = T.Text
@@ -626,6 +630,8 @@ function Window.Create(opts)
 			if lib._bg then
 				lib._bg.Veil.BackgroundColor3 = S.Theme.Veil
 			end
+			titleLbl.TextColor3 = S.Theme.HeaderText
+			subLbl.TextColor3 = S.Theme.HeaderSub
 			return true
 		end
 		return false
