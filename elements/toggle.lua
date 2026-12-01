@@ -55,7 +55,7 @@ S.ElementsParts.Toggle = function(ctx)
 				sw.BackgroundColor3 = col
 				knob.Position = pos
 			else
-				S.Tween(sw, { BackgroundColor3 = col }, 0.14)
+				S.Tween(sw, { BackgroundColor3 = col }, 0.15)
 				S.Tween(knob, { Position = pos }, 0.18, Enum.EasingStyle.Back)
 			end
 		end
