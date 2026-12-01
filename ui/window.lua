@@ -150,7 +150,7 @@ function Window.Create(opts)
 	}, win)
 	local sidebarBg = Core.mk("Frame", {
 		Position = UDim2.new(0, 0, 0, -18), Size = UDim2.new(1, 18, 1, 18),
-		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 13,
+		BackgroundColor3 = T.Side, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 13,
 	}, sidebar)
 	Core.corner(sidebarBg, 18)
 	Core.grad(sidebarBg, 228)
@@ -632,6 +632,7 @@ function Window.Create(opts)
 			end
 			titleLbl.TextColor3 = S.Theme.HeaderText
 			subLbl.TextColor3 = S.Theme.HeaderSub
+			sidebarBg.BackgroundColor3 = S.Theme.Side
 			return true
 		end
 		return false
