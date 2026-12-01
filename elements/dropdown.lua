@@ -32,7 +32,7 @@ S.ElementsParts.Dropdown = function(ctx)
 		}, f)
 		Core.corner(btn, 8)
 		local list = Core.mk("ScrollingFrame", {
-			Position = UDim2.new(0, 8, 0, baseH - 2), Size = UDim2.new(1, -16, 0, 0),
+			Position = UDim2.new(0, 8, 0, rowH(baseH) - 2), Size = UDim2.new(1, -16, 0, 0),
 			BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = T.Line,
 			CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			Visible = false, ZIndex = 16,
@@ -68,7 +68,7 @@ S.ElementsParts.Dropdown = function(ctx)
 		if type(opt.Options) == "table" then
 			local seen = {}
 			for _, o in ipairs(opt.Options) do
-				if o == o and not seen[o] then seen[o] = true table.insert(options, o) end
+				if (type(o) == "string" or type(o) == "number") and o == o and not seen[o] then seen[o] = true table.insert(options, o) end
 			end
 		end
 		local value, chosen
@@ -243,15 +243,18 @@ S.ElementsParts.Dropdown = function(ctx)
 		function obj.Set(v, silent)
 			if multi then
 				if type(v) == "string" then v = { v } elseif type(v) ~= "table" then v = {} end
+				local before = table.concat(selectedList(), "\n")
 				for k in pairs(chosen) do chosen[k] = nil end
 				for _, x in ipairs(v) do if inOptions(x) then chosen[x] = true end end
 				paintAll()
 				renderBtn()
 				local out = selectedList()
-				S.Store.Set(opt.Flag, out)
-				if not silent then fire(opt.Callback, out) end
+				if table.concat(out, "\n") ~= before then
+					S.Store.Set(opt.Flag, out)
+					if not silent then fire(opt.Callback, out) end
+				end
 			else
-				if not inOptions(v) then return end
+				if not inOptions(v) or v == value then return end
 				value = v
 				paintAll()
 				renderBtn()
@@ -264,7 +267,7 @@ S.ElementsParts.Dropdown = function(ctx)
 			if type(newOpts) == "table" then
 				local seen = {}
 				for _, o in ipairs(newOpts) do
-					if o == o and not seen[o] then seen[o] = true table.insert(options, o) end
+					if (type(o) == "string" or type(o) == "number") and o == o and not seen[o] then seen[o] = true table.insert(options, o) end
 				end
 			end
 			local before = multi and table.concat(selectedList(), "\n") or value
