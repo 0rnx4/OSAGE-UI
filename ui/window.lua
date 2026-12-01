@@ -538,7 +538,7 @@ function Window.Create(opts)
 		local opts = (a == lib) and b or a
 		opts = opts or {}
 		if promptClose then promptClose() end
-		local overlay = Core.mk("Frame", {
+		local overlay = Core.mk("Frame", { Visible = isOpen,
 			Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(0, 0, 0),
 			BackgroundTransparency = 1, Active = true, ZIndex = 80,
 		}, gui)
