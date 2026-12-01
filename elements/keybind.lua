@@ -39,6 +39,7 @@ S.ElementsParts.Keybind = function(ctx)
 			return tostring(k.Name or k)
 		end
 		local capCancel = nil
+		local dead = false
 		local storedKb = S.Store.Get(opt.Flag, keyStr(opt.Default))
 		local keyName = (type(storedKb) == "string") and storedKb or keyStr(opt.Default)
 		local capturing = false
@@ -46,6 +47,7 @@ S.ElementsParts.Keybind = function(ctx)
 		local function render()
 			local _, touch = S.Input.Get()
 			btn.BackgroundColor3 = capturing and T.Off or T.PanelDark
+			S.Tween(btn, { BackgroundTransparency = 0.3 }, 0.12)
 			if capturing then btn.Text = "入力待ち"
 			elseif touch then
 				if mode == "切替" then btn.Text = held and "タップ: オン" or "タップ: オフ"
@@ -88,6 +90,16 @@ S.ElementsParts.Keybind = function(ctx)
 				end
 				S.__kbCapCancel = capCancel
 				render()
+				local function pulse()
+					if not capturing or dead then return end
+					S.Tween(btn, { BackgroundTransparency = 0.55 }, 0.45)
+					S.Delay(0.45, function()
+						if not capturing or dead then return end
+						S.Tween(btn, { BackgroundTransparency = 0.3 }, 0.45)
+						S.Delay(0.45, pulse)
+					end)
+				end
+				pulse()
 			end
 		end)
 		btn.InputBegan:Connect(function(input)
@@ -125,6 +137,7 @@ S.ElementsParts.Keybind = function(ctx)
 		end)
 		local offChange = S.Input.OnChange(render)
 		f.Destroying:Connect(function()
+			dead = true
 			if capCancel and S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
 			offKey()
 			offChange()
