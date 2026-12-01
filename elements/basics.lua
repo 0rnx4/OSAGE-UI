@@ -120,12 +120,14 @@ S.ElementsParts.Basics = function(ctx)
 			Size = UDim2.new(1, 0, 1, hasDesc and -34 or 0), BackgroundTransparency = 1, Text = text,
 			TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 15, ZIndex = 16,
 		}, f)
+		local restT = f.BackgroundTransparency
+		local pressT = (restT >= 1) and 0.88 or 0.18
 		b.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				f.BackgroundTransparency = 0.18
+				f.BackgroundTransparency = pressT
 			end
 		end)
-		b.InputEnded:Connect(function() f.BackgroundTransparency = 0.3 end)
+		b.InputEnded:Connect(function() f.BackgroundTransparency = restT end)
 		if opt then
 			local dl = descIn(f, opt.Desc, 37)
 			if dl then dl.Position = UDim2.new(0, 10, 1, -36) dl.Size = UDim2.new(1, -20, 0, 30) end
@@ -175,11 +177,14 @@ S.ElementsParts.Basics = function(ctx)
 		Core.dip(b, 0.25, 0)
 		depend(f, opt)
 		tooltip(f, opt)
+		local copyGen = 0
 		b.Activated:Connect(function()
 			local setter = setclipboard or toclipboard or writeclipboard
 			local ok = setter ~= nil and pcall(setter, text)
 			b.Text = ok and "コピー済み" or "未対応"
-			S.Delay(1.2, function() if b.Parent then b.Text = "コピー" end end)
+			copyGen += 1
+			local g = copyGen
+			S.Delay(1.2, function() if b.Parent and copyGen == g then b.Text = "コピー" end end)
 		end)
 		return f
 	end
