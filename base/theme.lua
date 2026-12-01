@@ -148,7 +148,6 @@ end
 S.Settings = {
 	Title = "OSAGE UI",
 	Subtitle = "",
-	Footer = "OSAGE UI",
 	BackgroundAssetId = "",
 	BackgroundFile = "ui_bg.jpg",
 	ConfigFile = "osage_config.json",
