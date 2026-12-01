@@ -7,8 +7,11 @@ S.Refreshers = S.Refreshers or {}
 
 local function fileFor(name)
 	if name and name ~= "" then
-		local safe = string.gsub(tostring(name), "[/\\:*?\"<>|]", "")
-		safe = string.gsub(safe, "^%.+", "")
+		local safe = string.gsub(tostring(name), "[^%w%-%.]", function(ch)
+			if ch == "_" then return "__" end
+			return "_" .. string.format("%02x", string.byte(ch))
+		end)
+		safe = string.gsub(safe, "^%.+", function(m) return string.rep("_2e", #m) end)
 		if safe ~= "" then return "osage_" .. safe .. ".json" end
 		return S.Settings.ConfigFile
 	end
@@ -132,6 +135,7 @@ function Store.LoadRemembered()
 			local okR, raw = pcall(readfile, "osage_profile.txt")
 			if okR and type(raw) == "string" and raw ~= "" and raw ~= "default" then
 				Store.Profile = raw
+				Store.Data = {}
 				Store.Loaded = false
 			end
 		end
