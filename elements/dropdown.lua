@@ -48,10 +48,10 @@ S.ElementsParts.Dropdown = function(ctx)
 			ctl.hideToken = (ctl.hideToken or 0) + 1
 			if ctl.open then
 				list.Visible = true
-				S.Tween(f, { Size = target }, 0.18, Enum.EasingStyle.Cubic)
+				S.Tween(f, { Size = target }, 0.25, Enum.EasingStyle.Quint)
 			elseif list.Visible then
 				local tk = ctl.hideToken
-				S.Tween(f, { Size = target }, 0.18, Enum.EasingStyle.Cubic)
+				S.Tween(f, { Size = target }, 0.18, Enum.EasingStyle.Quint)
 				S.Delay(0.17, function()
 					if ctl.hideToken == tk and not ctl.open then list.Visible = false end
 				end)
