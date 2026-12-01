@@ -152,11 +152,11 @@ local function embeddedSource(asset)
 		end
 	end
 	if need then pcall(writefile, name, b64decode(asset.B64)) end
-	return tryGetters(name)
+	return tryGetters(name), name
 end
 
-local bgCacheB64, bgCacheSrc = nil, nil
-local iconCacheB64, iconCacheSrc = nil, nil
+local bgCacheB64, bgCacheSrc, bgCacheFile = nil, nil, nil
+local iconCacheB64, iconCacheSrc, iconCacheFile, iconFailB64 = nil, nil, nil, nil
 
 function Core.bgSourceFor(assetId, file)
 	if not assetId and not file and S.Asset and bgCacheB64 == S.Asset.B64 and bgCacheSrc ~= nil then
@@ -168,18 +168,18 @@ function Core.bgSourceFor(assetId, file)
 	end
 	if file then
 		local got = tryGetters(file)
-		if got then return got end
+		if got then return got, file end
 	end
 	if S.Asset and S.Asset.B64 and writefile then
-		local embedded = embeddedSource(S.Asset)
-		if embedded then return embedded end
+		local embedded, eName = embeddedSource(S.Asset)
+		if embedded then return embedded, eName end
 	end
 	local seen = {}
 	for _, name in ipairs({ file or S.Settings.BackgroundFile, "ui_bg.jpg", "ui_bg.png", "ui_bg.jpeg" }) do
 		if name and not seen[name] then
 			seen[name] = true
 			local got = tryGetters(name)
-			if got then return got end
+			if got then return got, name end
 		end
 	end
 	return ""
@@ -187,9 +187,21 @@ end
 
 local bgResolve = Core.bgSourceFor
 function Core.bgSourceFor(assetId, file)
-	local r = bgResolve(assetId, file)
-	if not assetId and not file and S.Asset and r ~= "" then
-		bgCacheB64, bgCacheSrc = S.Asset.B64, r
+	if not assetId and not file and S.Asset and bgCacheB64 == S.Asset.B64 and bgCacheSrc ~= nil then
+		if bgCacheFile and isfile then
+			local okF, exists = pcall(isfile, bgCacheFile)
+			if okF and not exists then
+				bgCacheB64, bgCacheSrc, bgCacheFile = nil, nil, nil
+			else
+				return bgCacheSrc
+			end
+		else
+			return bgCacheSrc
+		end
+	end
+	local r, rName = bgResolve(assetId, file)
+	if not assetId and not file and S.Asset then
+		bgCacheB64, bgCacheSrc, bgCacheFile = S.Asset.B64, r, rName
 	end
 	return r
 end
@@ -200,14 +212,24 @@ end
 
 function Core.iconSource()
 	if S.AssetIcon and iconCacheB64 == S.AssetIcon.B64 and iconCacheSrc ~= nil then
-		return iconCacheSrc
+		if iconCacheFile and isfile then
+			local okF, exists = pcall(isfile, iconCacheFile)
+			if okF and not exists then
+				iconCacheB64, iconCacheSrc, iconCacheFile = nil, nil, nil
+			else
+				return iconCacheSrc
+			end
+		else
+			return iconCacheSrc
+		end
 	end
-	local r
-	if S.AssetIcon and S.AssetIcon.B64 and writefile then
-		r = embeddedSource(S.AssetIcon)
+	local r, rName
+	if S.AssetIcon and S.AssetIcon.B64 and writefile and iconFailB64 ~= S.AssetIcon.B64 then
+		r, rName = embeddedSource(S.AssetIcon)
+		if not (r and r ~= "") then iconFailB64 = S.AssetIcon.B64 end
 	end
 	if r and r ~= "" then
-		if S.AssetIcon then iconCacheB64, iconCacheSrc = S.AssetIcon.B64, r end
+		iconCacheB64, iconCacheSrc, iconCacheFile = S.AssetIcon.B64, r, rName
 		return r
 	end
 	return Core.bgSource()
@@ -271,14 +293,18 @@ end
 
 function Core.dip(obj, down, up)
 	local sc = nil
+	local dipSrc = nil
 	obj.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dipSrc = input
 			S.Tween(obj, { BackgroundTransparency = down }, 0.1)
 			if not sc then sc = Core.mk("UIScale", {}, obj) end
 			S.Tween(sc, { Scale = 0.95 }, 0.1)
 		end
 	end)
-	obj.InputEnded:Connect(function()
+	obj.InputEnded:Connect(function(input)
+		if input ~= dipSrc then return end
+		dipSrc = nil
 		S.Tween(obj, { BackgroundTransparency = up }, 0.16)
 		if sc then S.Tween(sc, { Scale = 1 }, 0.16, Enum.EasingStyle.Quint) end
 	end)
@@ -367,10 +393,10 @@ function S.Cancel(obj, prop)
 			for pk in pairs(e.goals) do if reg[pk] and reg[pk].tw == e.tw then reg[pk] = nil end end
 			if next(left) and S._tweenOk and S._tweenSvc then
 				local oi = e.info
-				local ltw = S._tweenSvc:Create(obj, oi and tweenInfo(oi[1], oi[2], oi[3]) or tweenInfo(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), left)
-				if ltw and ltw.Play then
+				local okL, ltw = pcall(function() return S._tweenSvc:Create(obj, oi and tweenInfo(oi[1], oi[2], oi[3]) or tweenInfo(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), left) end)
+				if okL and ltw and ltw.Play then
 					for pk in pairs(left) do reg[pk] = { tw = ltw, goals = left, info = oi } end
-					ltw:Play()
+					pcall(function() ltw:Play() end)
 				end
 			end
 		end
