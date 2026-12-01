@@ -93,7 +93,7 @@ function Input.Start(input, move, done)
 	if active then
 		local prev = active.done
 		active = nil
-		if prev then pcall(prev) end
+		if prev then pcall(prev, true) end
 	end
 	active = { input = input, move = move, done = done }
 	pcall(move, input)
