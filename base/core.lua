@@ -263,14 +263,14 @@ function Core.dip(obj, down, up)
 	local sc = nil
 	obj.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			S.Tween(obj, { BackgroundTransparency = down }, 0.08)
+			S.Tween(obj, { BackgroundTransparency = down }, 0.1)
 			if not sc then sc = Core.mk("UIScale", {}, obj) end
-			S.Tween(sc, { Scale = 0.95 }, 0.08)
+			S.Tween(sc, { Scale = 0.95 }, 0.1)
 		end
 	end)
 	obj.InputEnded:Connect(function()
-		S.Tween(obj, { BackgroundTransparency = up }, 0.15)
-		if sc then S.Tween(sc, { Scale = 1 }, 0.15, Enum.EasingStyle.Quint) end
+		S.Tween(obj, { BackgroundTransparency = up }, 0.16)
+		if sc then S.Tween(sc, { Scale = 1 }, 0.16, Enum.EasingStyle.Quint) end
 	end)
 end
 
