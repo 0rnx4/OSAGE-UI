@@ -215,10 +215,10 @@ S.ElementsParts.ColorPicker = function(ctx)
 			if open then
 				buildPanel() paint()
 				panel.Visible = true
-				S.Tween(f, { Size = target }, 0.16)
+				S.Tween(f, { Size = target }, 0.25, Enum.EasingStyle.Quint)
 			elseif panel.Visible then
 				local tk = hideToken
-				S.Tween(f, { Size = target }, 0.16)
+				S.Tween(f, { Size = target }, 0.18, Enum.EasingStyle.Quint)
 				S.Delay(0.17, function()
 					if hideToken == tk and not open then panel.Visible = false end
 				end)
