@@ -21,8 +21,14 @@ S.ElementsParts.ColorPicker = function(ctx)
 	local scrollPage = ctx.scrollPage
 	local P = {}
 	local function asColor(c)
-		if (type(c) == "table" or type(c) == "userdata") and type(c.R) == "number" and type(c.G) == "number" and type(c.B) == "number" then return c end
-		return nil
+		if c == nil then return nil end
+		local ok, r, g, b = pcall(function() return c.R, c.G, c.B end)
+		if not ok or type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then return nil end
+		if type(c) == "table" then
+			local function cl(x) if x ~= x then return 0 end return math.clamp(x, 0, 1) end
+			return Color3.new(cl(r), cl(g), cl(b))
+		end
+		return c
 	end
 	local function num255(x)
 		local n = tonumber(x)
@@ -53,7 +59,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 		Core.corner(swatch, 8)
 		Core.stroke(swatch, 0.45)
 		local panel = Core.mk("Frame", {
-			Position = UDim2.new(0, 8, 0, baseH), Size = UDim2.new(1, -16, 0, 250),
+			Position = UDim2.new(0, 8, 0, rowH(baseH)), Size = UDim2.new(1, -16, 0, 250),
 			BackgroundTransparency = 1, Visible = false, ZIndex = 16,
 		}, f)
 		local alpha = 1
