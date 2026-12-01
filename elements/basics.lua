@@ -63,33 +63,32 @@ S.ElementsParts.Basics = function(ctx)
 		opt = norm(opt or {})
 		local f = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.42, ZIndex = 15,
+			BackgroundColor3 = T.Panel, BackgroundTransparency = 1, ZIndex = 15,
 			LayoutOrder = Core.nextOrder(),
 		}, container)
 		Core.corner(f, 12)
-		Core.stroke(f, 0.8)
 		f:SetAttribute("SearchName", text)
 		trackAll(f)
 		local head = Core.mk("TextLabel", {
 			Size = UDim2.new(1, -16, 0, 26), Position = UDim2.new(0, 8, 0, 2),
-			BackgroundTransparency = 1, Text = text, TextColor3 = T.Text,
-			Font = Enum.Font.BuilderSansBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
+			BackgroundTransparency = 1, Text = text, TextColor3 = T.Sub,
+			Font = Enum.Font.BuilderSansBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
 		}, f)
 		Core.mk("UIPadding", { PaddingLeft = UDim.new(0, 10) }, head)
 		local bar = Core.mk("Frame", {
 			Position = UDim2.new(0, -10, 0, 6), Size = UDim2.new(0, 3, 0, 14),
 			BackgroundColor3 = T.PanelDark, ZIndex = 16,
 		}, head)
-		Core.mk("Frame", {
-			Position = UDim2.new(0, 2, 1, 1), Size = UDim2.new(1, -4, 0, 1),
-			BackgroundColor3 = T.Line, BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = 16,
-		}, head)
 		local content = Core.mk("Frame", {
 			Position = UDim2.new(0, 6, 0, 30), Size = UDim2.new(1, -12, 0, 0),
-			AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 15,
+			AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ZIndex = 15,
 		}, f)
+		Core.corner(content, 12)
+		Core.grad(content, 196)
+		Core.stroke(content, 0.82)
+		content:SetAttribute("OsageGroup", true)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, content)
-		Core.mk("UIPadding", { PaddingBottom = UDim.new(0, 6) }, content)
+		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, content)
 		local chev = Core.mk("TextLabel", {
 			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 2), Size = UDim2.new(0, 26, 0, 26),
 			BackgroundTransparency = 1, Text = "▼", TextColor3 = T.Sub,
