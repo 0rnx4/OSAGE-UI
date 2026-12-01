@@ -48,6 +48,7 @@ S.ElementsParts.Toggle = function(ctx)
 		Core.grad(knob, 215)
 		Core.stroke(knob, 0.65)
 		local function render(instant)
+			sw:SetAttribute("OsageBgRole", state and "PanelDark" or "Off")
 			swStroke.Transparency = state and 0.35 or 0.9
 			local col = state and T.PanelDark or T.Off
 			local pos = state and UDim2.new(1, -24, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
