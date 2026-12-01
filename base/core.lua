@@ -322,14 +322,15 @@ function S.Tween(obj, props, dur, style, dir)
 							if props[pk] == nil then left[pk] = pv end
 						end
 						if next(left) then
-							local ltw = S._tweenSvc:Create(obj, tweenInfo(dur, style, dir), left)
+							local oi = old.info
+								local ltw = S._tweenSvc:Create(obj, oi and tweenInfo(oi[1], oi[2], oi[3]) or tweenInfo(dur, style, dir), left)
 							if ltw and ltw.Play then
-								for pk in pairs(left) do reg[pk] = { tw = ltw, goals = left } end
+								for pk in pairs(left) do reg[pk] = { tw = ltw, goals = left, info = oi or { dur, style, dir } } end
 								ltw:Play()
 							end
 						end
 					end
-					reg[k] = { tw = tw, goals = props }
+					reg[k] = { tw = tw, goals = props, info = { dur, style, dir } }
 				end
 				tw:Play()
 				done = true
@@ -349,8 +350,20 @@ function S.Cancel(obj, prop)
 	if not reg then return end
 	if prop then
 		local e = reg[prop]
-		if e and e.tw then pcall(function() e.tw:Cancel() end) end
-		reg[prop] = nil
+		if e and e.tw then
+			local left = {}
+			for pk, pv in pairs(e.goals) do if pk ~= prop then left[pk] = pv end end
+			pcall(function() e.tw:Cancel() end)
+			for pk in pairs(e.goals) do if reg[pk] and reg[pk].tw == e.tw then reg[pk] = nil end end
+			if next(left) and S._tweenOk and S._tweenSvc then
+				local oi = e.info
+				local ltw = S._tweenSvc:Create(obj, oi and tweenInfo(oi[1], oi[2], oi[3]) or tweenInfo(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), left)
+				if ltw and ltw.Play then
+					for pk in pairs(left) do reg[pk] = { tw = ltw, goals = left, info = oi } end
+					ltw:Play()
+				end
+			end
+		end
 	else
 		local seen = {}
 		for _, e in pairs(reg) do
