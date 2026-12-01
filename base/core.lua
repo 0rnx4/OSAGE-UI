@@ -259,6 +259,16 @@ function S.Delay(t, fn, ...)
 	return false
 end
 
+function Core.inGrip(obj, input)
+	if not (input and input.Position) then return false end
+	local node = obj
+	while node and node.Parent and not node.Parent:IsA("ScreenGui") do node = node.Parent end
+	if not node or not node:IsA("GuiObject") then return false end
+	local p, s = node.AbsolutePosition, node.AbsoluteSize
+	local x, y = input.Position.X, input.Position.Y
+	return x >= p.X + s.X - 44 and y >= p.Y + s.Y - 44 and x <= p.X + s.X and y <= p.Y + s.Y
+end
+
 function Core.dip(obj, down, up)
 	local sc = nil
 	obj.InputBegan:Connect(function(input)
