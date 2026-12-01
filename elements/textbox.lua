@@ -81,9 +81,17 @@ S.ElementsParts.Textbox = function(ctx)
 		end
 		syncFlag(f, opt.Flag, function(v)
 			if type(v) == "string" or type(v) == "number" then
-				box.Text = tostring(v)
-				lastText = box.Text
-				lastCommitted = opt.Number and tonumber(box.Text) or box.Text
+				if opt.Number then
+					local n = tonumber(v)
+					if n == nil or n ~= n or n == math.huge or n == -math.huge then return end
+					box.Text = tostring(n)
+					lastText = box.Text
+					lastCommitted = n
+				else
+					box.Text = tostring(v)
+					lastText = box.Text
+					lastCommitted = box.Text
+				end
 			end
 		end)
 		depend(f, opt)
