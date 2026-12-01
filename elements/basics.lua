@@ -52,6 +52,7 @@ S.ElementsParts.Basics = function(ctx)
 		l.AutomaticSize = Enum.AutomaticSize.Y
 		l.TextTruncate = Enum.TextTruncate.None
 		l.TextWrapped = true
+		l.LineHeight = 1.4
 		l.TextYAlignment = Enum.TextYAlignment.Top
 		depend(f, opt)
 		tooltip(f, opt)
@@ -65,7 +66,7 @@ S.ElementsParts.Basics = function(ctx)
 			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.42, ZIndex = 15,
 			LayoutOrder = Core.nextOrder(),
 		}, container)
-		Core.corner(f, 10)
+		Core.corner(f, 12)
 		Core.stroke(f, 0.8)
 		f:SetAttribute("SearchName", text)
 		trackAll(f)
