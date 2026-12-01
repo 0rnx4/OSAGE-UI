@@ -11,7 +11,7 @@ local Palettes = {
 		SubOnDark = Color3.fromRGB(184, 184, 184), Line = Color3.fromRGB(30, 30, 30),
 		HeaderText = Color3.fromRGB(242, 242, 242), HeaderSub = Color3.fromRGB(184, 184, 184),
 		Track = Color3.fromRGB(120, 120, 120), Off = Color3.fromRGB(130, 130, 130),
-		Veil = Color3.fromRGB(235, 235, 235),
+		Veil = Color3.fromRGB(235, 235, 235), Side = Color3.fromRGB(14, 14, 14),
 	},
 	["ダーク"] = {
 		Bg = Color3.fromRGB(16, 16, 16), Panel = Color3.fromRGB(33, 33, 33),
@@ -20,7 +20,7 @@ local Palettes = {
 		SubOnDark = Color3.fromRGB(40, 40, 40), Line = Color3.fromRGB(84, 84, 84),
 		HeaderText = Color3.fromRGB(14, 14, 14), HeaderSub = Color3.fromRGB(40, 40, 40),
 		Track = Color3.fromRGB(62, 62, 62), Off = Color3.fromRGB(70, 70, 70),
-		Veil = Color3.fromRGB(10, 10, 10),
+		Veil = Color3.fromRGB(10, 10, 10), Side = Color3.fromRGB(240, 240, 240),
 	},
 	["ミッドナイト"] = {
 		Bg = Color3.fromRGB(10, 12, 20), Panel = Color3.fromRGB(22, 27, 43),
@@ -29,7 +29,16 @@ local Palettes = {
 		SubOnDark = Color3.fromRGB(16, 22, 40), Line = Color3.fromRGB(60, 74, 110),
 		HeaderText = Color3.fromRGB(226, 232, 248), HeaderSub = Color3.fromRGB(148, 160, 190),
 		Track = Color3.fromRGB(64, 78, 114), Off = Color3.fromRGB(90, 104, 140),
-		Veil = Color3.fromRGB(6, 8, 16),
+		Veil = Color3.fromRGB(6, 8, 16), Side = Color3.fromRGB(98, 130, 235),
+	},
+	["ガラス"] = {
+		Bg = Color3.fromRGB(13, 13, 17), Panel = Color3.fromRGB(64, 64, 78),
+		PanelDark = Color3.fromRGB(244, 244, 246), Header = Color3.fromRGB(0, 0, 0), Text = Color3.fromRGB(245, 245, 247),
+		TextOnDark = Color3.fromRGB(12, 12, 16), Sub = Color3.fromRGB(163, 163, 175),
+		SubOnDark = Color3.fromRGB(172, 172, 182), Line = Color3.fromRGB(255, 255, 255),
+		HeaderText = Color3.fromRGB(245, 245, 247), HeaderSub = Color3.fromRGB(148, 148, 160),
+		Track = Color3.fromRGB(62, 62, 74), Off = Color3.fromRGB(44, 44, 54),
+		Veil = Color3.fromRGB(7, 7, 10), Side = Color3.fromRGB(34, 34, 44),
 	},
 	["ライト"] = {
 		Bg = Color3.fromRGB(229, 229, 229), Panel = Color3.fromRGB(255, 255, 255),
@@ -38,11 +47,11 @@ local Palettes = {
 		SubOnDark = Color3.fromRGB(200, 200, 200), Line = Color3.fromRGB(170, 170, 170),
 		HeaderText = Color3.fromRGB(250, 250, 250), HeaderSub = Color3.fromRGB(200, 200, 200),
 		Track = Color3.fromRGB(198, 198, 198), Off = Color3.fromRGB(188, 188, 188),
-		Veil = Color3.fromRGB(254, 254, 254),
+		Veil = Color3.fromRGB(254, 254, 254), Side = Color3.fromRGB(30, 30, 30),
 	},
 }
 
-local Theme = { Radius = 12, RowWide = 44, RowCompact = 52, Current = "モノクロ", Palettes = Palettes }
+local Theme = { Radius = 12, RowWide = 44, RowCompact = 52, Current = "ガラス", Palettes = Palettes }
 S.Theme = Theme
 
 local function applyPalette(name)
@@ -52,7 +61,7 @@ local function applyPalette(name)
 	Theme.Current = name
 	return true
 end
-applyPalette("モノクロ")
+applyPalette("ガラス")
 function Theme.Apply(name) return applyPalette(name) end
 
 function Theme.Swap(root, name, from)
