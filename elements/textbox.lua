@@ -55,6 +55,9 @@ S.ElementsParts.Textbox = function(ctx)
 		box.FocusLost:Connect(function() S.Tween(boxStroke, { Transparency = 0.8 }, 0.12) end)
 		local lastText = box.Text
 		local lastCommitted = opt.Number and tonumber(box.Text) or box.Text
+		local focused = false
+		local deferredApply = nil
+		box.Focused:Connect(function() focused = true end)
 		local function commit(silent)
 			local v = box.Text
 			if opt.Number then
@@ -71,16 +74,28 @@ S.ElementsParts.Textbox = function(ctx)
 			S.Store.Set(opt.Flag, v)
 			if not silent then fire(opt.Callback, v) end
 		end
-		box.FocusLost:Connect(function() commit() end)
+		box.FocusLost:Connect(function()
+			focused = false
+			if deferredApply then
+				local apply = deferredApply
+				deferredApply = nil
+				if box.Text == lastText then apply() end
+			end
+			commit()
+		end)
 		if opt.Flag then
 			regRef(f, function()
-				box.Text = tostring(stored())
-				lastText = box.Text
-				lastCommitted = opt.Number and tonumber(box.Text) or box.Text
+				local function apply()
+					box.Text = tostring(stored())
+					lastText = box.Text
+					lastCommitted = opt.Number and tonumber(box.Text) or box.Text
+				end
+				if focused then deferredApply = apply else apply() end
 			end)
 		end
 		syncFlag(f, opt.Flag, function(v)
 			if type(v) == "string" or type(v) == "number" then
+				local function apply()
 				if opt.Number then
 					local n = tonumber(v)
 					if n == nil or n ~= n or n == math.huge or n == -math.huge then return end
@@ -92,14 +107,16 @@ S.ElementsParts.Textbox = function(ctx)
 					lastText = box.Text
 					lastCommitted = box.Text
 				end
+				end
+				if focused then deferredApply = apply else apply() end
 			end
 		end)
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
-			if v == nil then v = "" end
-			box.Text = tostring(v)
+			if v == nil then v = "" elseif type(v) == "number" then v = tostring(v) elseif type(v) ~= "string" then return end
+			box.Text = v
 			commit(silent)
 		end
 		function obj.Get()
