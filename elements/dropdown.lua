@@ -306,6 +306,7 @@ S.ElementsParts.Dropdown = function(ctx)
 		end
 		syncFlag(f, opt.Flag, function(v)
 			if multi then
+				if type(v) ~= "table" then v = { v } end
 				if type(v) == "table" then
 					local changed = false
 					local want = {}
