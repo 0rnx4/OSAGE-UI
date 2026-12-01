@@ -540,6 +540,7 @@ function Window.Create(opts)
 			Size = UDim2.new(0, boxW, 0, 150), BackgroundColor3 = T.Panel, ZIndex = 81,
 		}, overlay)
 		Core.corner(card, 16)
+		Core.stroke(card, 0.8)
 		local cardScale = Core.mk("UIScale", { Scale = 0.95 }, card)
 		S.Tween(cardScale, { Scale = 1 }, 0.25, Enum.EasingStyle.Quint)
 		Core.mk("TextLabel", {
