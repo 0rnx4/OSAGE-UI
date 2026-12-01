@@ -260,13 +260,17 @@ function S.Delay(t, fn, ...)
 end
 
 function Core.dip(obj, down, up)
+	local sc = nil
 	obj.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			S.Tween(obj, { BackgroundTransparency = down }, 0.08)
+			if not sc then sc = Core.mk("UIScale", {}, obj) end
+			S.Tween(sc, { Scale = 0.95 }, 0.08)
 		end
 	end)
 	obj.InputEnded:Connect(function()
 		S.Tween(obj, { BackgroundTransparency = up }, 0.15)
+		if sc then S.Tween(sc, { Scale = 1 }, 0.15, Enum.EasingStyle.Quint) end
 	end)
 end
 
@@ -336,5 +340,25 @@ function S.Tween(obj, props, dur, style, dir)
 		for k, v in pairs(props) do
 			pcall(function() obj[k] = v end)
 		end
+	end
+end
+
+function S.Cancel(obj, prop)
+	if not S._tweens then return end
+	local reg = S._tweens[obj]
+	if not reg then return end
+	if prop then
+		local e = reg[prop]
+		if e and e.tw then pcall(function() e.tw:Cancel() end) end
+		reg[prop] = nil
+	else
+		local seen = {}
+		for _, e in pairs(reg) do
+			if e.tw and not seen[e.tw] then
+				seen[e.tw] = true
+				pcall(function() e.tw:Cancel() end)
+			end
+		end
+		S._tweens[obj] = nil
 	end
 end
