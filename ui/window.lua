@@ -54,6 +54,7 @@ function Window.Create(opts)
 	}, win)
 	bgImg:SetAttribute("NoThemeImg", true)
 	Core.corner(bgImg, 18)
+	Core.grad(bgImg, 168)
 	local veil = Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = T.Veil,
 		BackgroundTransparency = (S.Theme.VeilA and S.Theme.VeilA[S.Theme.Current]) or 0.85, ZIndex = 12,
@@ -656,7 +657,7 @@ function Window.Create(opts)
 		else
 			bg.Img.Visible = true
 			bg.Img.ImageTransparency = 0.5
-			bg.Veil.BackgroundTransparency = (S.Theme.VeilA and S.Theme.VeilA[S.Theme.Current]) or 0.85
+			bg.Veil.BackgroundTransparency = (S.Theme.VeilA and S.Theme.VeilA[winTheme]) or 0.85
 		end
 	end
 
@@ -768,18 +769,3 @@ function Window.Create(opts)
 	return lib
 end
 
-function Window.SetBackground(mode)
-	local bg = Window.Bg
-	if not bg then return end
-	if mode == "オフ" then
-		bg.Img.Visible = false
-	elseif mode == "薄く" then
-		bg.Img.Visible = true
-		bg.Img.ImageTransparency = 0.75
-		bg.Veil.BackgroundTransparency = 0.92
-	else
-		bg.Img.Visible = true
-		bg.Img.ImageTransparency = 0.5
-		bg.Veil.BackgroundTransparency = 0.85
-	end
-end
