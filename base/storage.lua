@@ -25,11 +25,21 @@ function Store.Load()
 	if readfile and isfile then
 		local file = fileFor(Store.Profile)
 		local ok, isf = pcall(isfile, file)
+		if not (ok and isf) and Store.Profile then
+			local legacy = "osage_" .. tostring(Store.Profile) .. ".json"
+			if legacy ~= file then
+				local okL, isfL = pcall(isfile, legacy)
+				if okL and isfL then file = legacy ok, isf = true, true end
+			end
+		end
 		if ok and isf then
 			local okR, raw = pcall(readfile, file)
 			if okR and type(raw) == "string" then
 				local okJ, data = pcall(function() return Http:JSONDecode(raw) end)
-				if okJ and type(data) == "table" then Store.Data = data end
+				if okJ and type(data) == "table" then
+					if data[1] ~= nil then local clean = {} for k, v in pairs(data) do if type(k) == "string" then clean[k] = v end end data = clean end
+					Store.Data = data
+				end
 			end
 		end
 	end
@@ -41,7 +51,9 @@ local function writeNow()
 			writefile(fileFor(Store.Profile), Http:JSONEncode(Store.Data))
 		end)
 		if ok then Store.LastError = nil else Store.LastError = tostring(err) end
+		return ok
 	end
+	return true
 end
 
 function Store.Save()
@@ -51,21 +63,18 @@ function Store.Save()
 	local ok = S.Delay(0.4, function()
 		Store.Pending = false
 		if Store.Dirty then
-			Store.Dirty = false
-			writeNow()
+			if writeNow() then Store.Dirty = false end
 		end
 	end)
 	if not ok then
 		Store.Pending = false
-		Store.Dirty = false
-		writeNow()
+		if writeNow() then Store.Dirty = false end
 	end
 end
 
 function Store.Flush()
 	if Store.Dirty then
-		Store.Dirty = false
-		writeNow()
+		if writeNow() then Store.Dirty = false end
 	end
 end
 
