@@ -138,6 +138,18 @@ local function makeApi(container, scrollPage)
 	local tipGen = 0
 	local function tooltip(f, opt)
 		if not (opt and opt.Tooltip) then return end
+		local function watchTip(gen)
+			S.Delay(0.25, function()
+				if (tipGen or 0) ~= gen or not tip or not tip.Parent or not tip.Visible then return end
+				local node, vis = f, true
+				while node and node:IsA("GuiObject") do
+					if not node.Visible then vis = false break end
+					node = node.Parent
+				end
+				if not vis then tip.Visible = false return end
+				watchTip(gen)
+			end)
+		end
 		f.MouseEnter:Connect(function()
 			local root = f:FindFirstAncestorOfClass("ScreenGui")
 			if not root then return end
@@ -153,6 +165,7 @@ local function makeApi(container, scrollPage)
 			tip.Position = UDim2.new(0, f.AbsolutePosition.X, 0, math.max(0, f.AbsolutePosition.Y - 28))
 			tip.Visible = true
 			tipGen = (tipGen or 0) + 1
+			watchTip(tipGen)
 		end)
 		f.MouseLeave:Connect(function()
 			if tip then tip.Visible = false end
