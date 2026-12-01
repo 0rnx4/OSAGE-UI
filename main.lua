@@ -1,9 +1,9 @@
-local PIN = "5e8bfefbf30e43c1854b06a6b133cf522c28c07a"
+local PIN = "0bcb9f71bf8f740cdd36ff63312fec9a81dc7bb8"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
 	{ name = "theme", path = "base/theme.lua", size = 5905, hash = 2058399439 },
 	{ name = "core", path = "base/core.lua", size = 9786, hash = 4103523331 },
-	{ name = "anim", path = "base/anim.lua", size = 863, hash = 3925658105 },
+	{ name = "anim", path = "base/anim.lua", size = 578, hash = 3556530450 },
 	{ name = "assetdata", path = "base/assetdata.lua", size = 83083, hash = 3861307946 },
 	{ name = "input", path = "base/input.lua", size = 3635, hash = 1819152692 },
 	{ name = "storage", path = "base/storage.lua", size = 3868, hash = 3177063074 },
