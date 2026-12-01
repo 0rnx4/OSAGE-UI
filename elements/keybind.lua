@@ -36,13 +36,18 @@ S.ElementsParts.Keybind = function(ctx)
 		local function keyStr(k)
 			if k == nil then return "None" end
 			if type(k) == "string" then return k end
-			return tostring(k.Name or k)
+			if type(k) == "userdata" or type(k) == "table" then
+				local n = k.Name
+				if type(n) == "string" then return n end
+			end
+			return "None"
 		end
 		local capCancel = nil
 		local dead = false
 		local storedKb = S.Store.Get(opt.Flag, keyStr(opt.Default))
 		local keyName = (type(storedKb) == "string") and storedKb or keyStr(opt.Default)
 		local capturing = false
+		local capGen = 0
 		local held = false
 		local function render()
 			local _, touch = S.Input.Get()
@@ -90,11 +95,13 @@ S.ElementsParts.Keybind = function(ctx)
 				end
 				S.__kbCapCancel = capCancel
 				render()
+				capGen += 1
+				local gen = capGen
 				local function pulse()
-					if not capturing or dead then return end
+					if not capturing or dead or gen ~= capGen then return end
 					S.Tween(btn, { BackgroundTransparency = 0.55 }, 0.45)
 					S.Delay(0.45, function()
-						if not capturing or dead then return end
+						if not capturing or dead or gen ~= capGen then return end
 						S.Tween(btn, { BackgroundTransparency = 0.3 }, 0.45)
 						S.Delay(0.45, pulse)
 					end)
