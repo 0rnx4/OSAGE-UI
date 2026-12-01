@@ -195,6 +195,7 @@ function Window.Create(opts)
 	end
 
 
+	local lib
 	local promptClose = nil
 	local promptOverlay = nil
 	local isOpen = true
@@ -245,7 +246,15 @@ function Window.Create(opts)
 			end)
 		end
 	end)
-	closeBtn.Activated:Connect(function() gui:Destroy() end)
+	closeBtn.Activated:Connect(function()
+		lib.Prompt({
+			Text = "本当に消しますか？",
+			Buttons = {
+				{ Text = "やめる" },
+				{ Text = "消す", Callback = function() gui:Destroy() end },
+			},
+		})
+	end)
 
 	local function dragify(handle)
 		handle.InputBegan:Connect(function(input)
@@ -270,7 +279,7 @@ function Window.Create(opts)
 	dragify(subLbl)
 
 	local tabs = {}
-	local lib = { Tabs = tabs, Gui = gui, Scale = winScale }
+	lib = { Tabs = tabs, Gui = gui, Scale = winScale }
 	local winTheme = T.Current
 
 	local function relayout()
