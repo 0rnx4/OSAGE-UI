@@ -37,6 +37,7 @@ S.ElementsParts.Slider = function(ctx)
 		if maxV == math.huge or maxV == -math.huge then maxV = 100 end
 		if minV > maxV then minV, maxV = maxV, minV end
 		local decN = tonumber(opt.Decimals)
+		if decN and decN ~= decN then decN = nil end
 		if decN then decN = math.clamp(math.floor(decN), 0, 6) end
 		local step = tonumber(opt.Step) or (decN and decN > 0 and (10 ^ -decN) or 1)
 		if step ~= step or step <= 0 or step == math.huge then step = 1 end
@@ -130,15 +131,16 @@ S.ElementsParts.Slider = function(ctx)
 			if nv ~= value then value = nv render() end
 		end
 		hitbox.InputBegan:Connect(function(input)
+			if Core.inGrip(hitbox, input) then return end
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				dragging = true
 				if not knobScale then knobScale = Core.mk("UIScale", {}, knob) end
 				S.Tween(knobScale, { Scale = 1.18 }, 0.1)
-				S.Input.Start(input, function(i) setFromX(i.Position.X) end, function()
+				S.Input.Start(input, function(i) setFromX(i.Position.X) end, function(preempted)
 					dragging = false
 					scrollPage.ScrollingEnabled = true
 					if knobScale then S.Tween(knobScale, { Scale = 1 }, 0.1) end
-					commit()
+					if not preempted then commit() end
 				end)
 				scrollPage.ScrollingEnabled = false
 			end
