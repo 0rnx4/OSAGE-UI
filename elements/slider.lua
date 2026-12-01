@@ -92,6 +92,15 @@ S.ElementsParts.Slider = function(ctx)
 		Core.corner(plus, 6)
 		Core.dip(minus, 0.25, 0)
 		Core.dip(plus, 0.25, 0)
+		hitbox.MouseEnter:Connect(function()
+			if dragging then return end
+			if not knobScale then knobScale = Core.mk("UIScale", {}, knob) end
+			S.Tween(knobScale, { Scale = 1.12 }, 0.12)
+		end)
+		hitbox.MouseLeave:Connect(function()
+			if dragging then return end
+			if knobScale then S.Tween(knobScale, { Scale = 1 }, 0.12) end
+		end)
 		local suffix = (type(opt.Suffix) == "string" or type(opt.Suffix) == "number") and tostring(opt.Suffix) or ""
 		local function render()
 			local p = (value - minV) / math.max(0.000001, maxV - minV)
@@ -117,11 +126,14 @@ S.ElementsParts.Slider = function(ctx)
 			if nv ~= value then value = nv render() end
 		end
 		local knobScale = nil
+		local dragging = false
 		hitbox.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = true
 				if not knobScale then knobScale = Core.mk("UIScale", {}, knob) end
 				S.Tween(knobScale, { Scale = 1.18 }, 0.1)
 				S.Input.Start(input, function(i) setFromX(i.Position.X) end, function()
+					dragging = false
 					scrollPage.ScrollingEnabled = true
 					if knobScale then S.Tween(knobScale, { Scale = 1 }, 0.1) end
 					commit()
