@@ -51,7 +51,7 @@ S.ElementsParts.Dropdown = function(ctx)
 				S.Tween(f, { Size = target }, 0.25, Enum.EasingStyle.Quint)
 			elseif list.Visible then
 				local tk = ctl.hideToken
-				S.Tween(f, { Size = target }, 0.18, Enum.EasingStyle.Quint)
+				S.Tween(f, { Size = target }, 0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 				S.Delay(0.17, function()
 					if ctl.hideToken == tk and not ctl.open then list.Visible = false end
 				end)
@@ -154,7 +154,7 @@ S.ElementsParts.Dropdown = function(ctx)
 					TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17, LayoutOrder = i,
 					TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 				}, list)
-				Core.corner(ob, 7)
+				Core.corner(ob, 8)
 				ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.4 end)
 				ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 0.22 end)
 				btns[name] = ob
@@ -187,7 +187,7 @@ S.ElementsParts.Dropdown = function(ctx)
 					Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
 					Font = Enum.Font.BuilderSans, TextSize = 13, ClearTextOnFocus = false, ZIndex = 17, LayoutOrder = 0,
 				}, list)
-				Core.corner(sb, 7)
+				Core.corner(sb, 8)
 				Core.stroke(sb, 0.8)
 				sb:GetPropertyChangedSignal("Text"):Connect(applyFilter)
 			elseif not want and sb then
