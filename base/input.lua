@@ -57,13 +57,17 @@ local function registerAll()
 		end
 	end))
 	track(UIS.InputBegan:Connect(function(input, gpe)
-		for _, cb in ipairs(Input.KeyHandlers) do
+		local handlers = {}
+		for i, cb in ipairs(Input.KeyHandlers) do handlers[i] = cb end
+		for _, cb in ipairs(handlers) do
 			local ok, stop = pcall(cb, input, gpe, false)
 			if ok and stop then break end
 		end
 	end))
 	track(UIS.InputEnded:Connect(function(input, gpe)
-		for _, cb in ipairs(Input.KeyHandlers) do
+		local handlers = {}
+		for i, cb in ipairs(Input.KeyHandlers) do handlers[i] = cb end
+		for _, cb in ipairs(handlers) do
 			local ok, stop = pcall(cb, input, gpe, true)
 			if ok and stop then break end
 		end
