@@ -173,7 +173,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 					BackgroundColor3 = pc, Text = "", ZIndex = 16,
 				}, panel)
 				pb:SetAttribute("NoTheme", true)
-				Core.corner(pb, 7)
+				Core.corner(pb, 8)
 				Core.stroke(pb, 0.55)
 				pb.Activated:Connect(function()
 					col = pc
@@ -186,7 +186,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 				BackgroundColor3 = T.Panel, BackgroundTransparency = 0.05, Text = "",
 				TextColor3 = T.Text, Font = Enum.Font.Code, TextSize = 13, ClearTextOnFocus = false, ZIndex = 16,
 			}, panel)
-			Core.corner(hexBox, 7)
+			Core.corner(hexBox, 8)
 			Core.stroke(hexBox, 0.8)
 			hexBox.Focused:Connect(function() hexEditing = true end)
 			hexBox.FocusLost:Connect(function(enter)
@@ -218,7 +218,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 				S.Tween(f, { Size = target }, 0.25, Enum.EasingStyle.Quint)
 			elseif panel.Visible then
 				local tk = hideToken
-				S.Tween(f, { Size = target }, 0.18, Enum.EasingStyle.Quint)
+				S.Tween(f, { Size = target }, 0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 				S.Delay(0.17, function()
 					if hideToken == tk and not open then panel.Visible = false end
 				end)
