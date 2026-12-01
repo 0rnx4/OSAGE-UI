@@ -146,6 +146,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 					knob.Position = UDim2.new(p, 0, 0.5, 0)
 				end
 				track.InputBegan:Connect(function(input)
+					if Core.inGrip(track, input) then return end
 					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 						S.Input.Start(input, function(inp)
 							local p = math.clamp((inp.Position.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
@@ -161,9 +162,9 @@ S.ElementsParts.ColorPicker = function(ctx)
 								col = Color3.new(r, g, b)
 							end
 							paint()
-						end, function()
+						end, function(preempted)
 							scrollPage.ScrollingEnabled = true
-							commit()
+							if not preempted then commit() end
 						end)
 						scrollPage.ScrollingEnabled = false
 					end
@@ -253,7 +254,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 			local sc = savedColor(v)
 			if sc then
 				local na = (type(v[4]) == "number" and v[4] == v[4]) and math.clamp(v[4] / 255, 0, 1) or alpha
-				if sc ~= col or na ~= alpha then col = sc alpha = na paint() lastSent = nil end
+				if sc ~= col or na ~= alpha then col = sc alpha = na paint() lastSent = { math.floor(sc.R * 255 + 0.5), math.floor(sc.G * 255 + 0.5), math.floor(sc.B * 255 + 0.5), math.floor(na * 255 + 0.5) } end
 			end
 		end)
 		depend(f, opt)
