@@ -33,11 +33,13 @@ S.ElementsParts.Slider = function(ctx)
 		local minV, maxV = tonumber(opt.Min) or 0, tonumber(opt.Max) or 100
 		if minV ~= minV then minV = 0 end
 		if maxV ~= maxV then maxV = 100 end
+		if minV == math.huge or minV == -math.huge then minV = 0 end
+		if maxV == math.huge or maxV == -math.huge then maxV = 100 end
 		if minV > maxV then minV, maxV = maxV, minV end
 		local decN = tonumber(opt.Decimals)
 		if decN then decN = math.clamp(math.floor(decN), 0, 6) end
 		local step = tonumber(opt.Step) or (decN and decN > 0 and (10 ^ -decN) or 1)
-		if step ~= step or step <= 0 then step = 1 end
+		if step ~= step or step <= 0 or step == math.huge then step = 1 end
 		local dec = decN or decimalsOf(step)
 		local function snap(v)
 			v = minV + math.floor((v - minV) / step + 0.5) * step
@@ -92,6 +94,8 @@ S.ElementsParts.Slider = function(ctx)
 		Core.corner(plus, 6)
 		Core.dip(minus, 0.25, 0)
 		Core.dip(plus, 0.25, 0)
+		local knobScale = nil
+		local dragging = false
 		hitbox.MouseEnter:Connect(function()
 			if dragging then return end
 			if not knobScale then knobScale = Core.mk("UIScale", {}, knob) end
@@ -125,8 +129,6 @@ S.ElementsParts.Slider = function(ctx)
 			local nv = (p >= 1) and maxV or snap(minV + (maxV - minV) * p)
 			if nv ~= value then value = nv render() end
 		end
-		local knobScale = nil
-		local dragging = false
 		hitbox.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				dragging = true
@@ -155,13 +157,14 @@ S.ElementsParts.Slider = function(ctx)
 		syncFlag(f, opt.Flag, function(v)
 			if type(v) == "number" and v == v then
 				local nv = snap(sane(v))
-				if nv ~= value then value = nv render() end
+				if nv ~= value then value = nv lastFired = nv render() end
 			end
 		end)
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
+			if type(v) ~= "number" or v ~= v then return end
 			value = snap(sane(v))
 			render()
 			commit(silent)
