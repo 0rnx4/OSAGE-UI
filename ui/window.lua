@@ -9,11 +9,10 @@ S.Window = Window
 
 function Window.Create(opts)
 	opts = opts or {}
-	if opts.Config then S.Store.SetProfile(opts.Config, true) end
+	if opts.Config and not (S.Windows and #S.Windows > 0) then S.Store.SetProfile(opts.Config, true) end
 	local cfg = {
 		Title = opts.Title or S.Settings.Title,
 		Subtitle = opts.Subtitle or S.Settings.Subtitle,
-		Footer = opts.Footer or S.Settings.Footer,
 	}
 	local parent = Core.clampGuiParent(LP)
 	Core.destroyStale("OSAGE UI")
@@ -187,11 +186,12 @@ function Window.Create(opts)
 		local camNow = workspace.CurrentCamera
 		local v = camNow and camNow.ViewportSize or Vector2.new(1024, 768)
 		if v.X <= 120 or v.Y <= 120 then return pos end
-		local cx = pos.X.Scale * v.X + pos.X.Offset
-		local cy = pos.Y.Scale * v.Y + pos.Y.Offset
+		local sc = math.max(0.05, winScale.Scale)
+		local cx = pos.X.Scale * v.X + pos.X.Offset * sc
+		local cy = pos.Y.Scale * v.Y + pos.Y.Offset * sc
 		cx = math.clamp(cx, margin, v.X - margin)
 		cy = math.clamp(cy, h, v.Y - margin)
-		return UDim2.new(pos.X.Scale, cx - pos.X.Scale * v.X, pos.Y.Scale, cy - pos.Y.Scale * v.Y)
+		return UDim2.new(pos.X.Scale, (cx - pos.X.Scale * v.X) / sc, pos.Y.Scale, (cy - pos.Y.Scale * v.Y) / sc)
 	end
 
 
@@ -240,9 +240,9 @@ function Window.Create(opts)
 					np = UDim2.new(np.X.Scale, math.clamp(np.X.Offset + np.X.Scale * v2.X, 24, v2.X - 24) - np.X.Scale * v2.X, np.Y.Scale, math.clamp(np.Y.Offset + np.Y.Scale * v2.Y, 0, v2.Y - 48) - np.Y.Scale * v2.Y)
 				end
 				floatBtn.Position = np
-			end, function()
+			end, function(preempted)
 				S.Tween(floatScale, { Scale = 1 }, 0.12)
-				if not moved then setOpen(true) end
+				if not preempted and not moved then setOpen(true) end
 			end)
 		end
 	end)
@@ -259,6 +259,12 @@ function Window.Create(opts)
 	local function dragify(handle)
 		handle.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				for _, d in ipairs(header:GetDescendants()) do
+					if d.Visible and (d:IsA("TextBox") or d:IsA("TextButton")) then
+						local ap, as = d.AbsolutePosition, d.AbsoluteSize
+						if input.Position.X >= ap.X and input.Position.X <= ap.X + as.X and input.Position.Y >= ap.Y and input.Position.Y <= ap.Y + as.Y then return end
+					end
+				end
 				local targets = { win }
 				local starts = {}
 				for i, t in ipairs(targets) do starts[i] = t.Position end
@@ -624,8 +630,8 @@ function Window.Create(opts)
 				win.Size = UDim2.new(0, nw, 0, nh)
 				layoutHeader(nw)
 				local moved = UDim2.new(
-					startPos.X.Scale, startPos.X.Offset + (nw - startSize.X.Offset) * sc / 2,
-					startPos.Y.Scale, startPos.Y.Offset + (nh - startSize.Y.Offset) * sc / 2
+					startPos.X.Scale, startPos.X.Offset + (nw - startSize.X.Offset) / 2,
+					startPos.Y.Scale, startPos.Y.Offset + (nh - startSize.Y.Offset) / 2
 				)
 				win.Position = clampPos(moved, nh * sc / 2, 60)
 			end, nil)
@@ -732,11 +738,11 @@ function Window.Create(opts)
 		local sc = math.max(0.5, winScale.Scale)
 		local hw, hh = win.Size.X.Offset * sc / 2, win.Size.Y.Offset * sc / 2
 		local p = win.Position
-		local cx = p.X.Scale * v.X + p.X.Offset
-		local cy = p.Y.Scale * v.Y + p.Y.Offset
+		local cx = p.X.Scale * v.X + p.X.Offset * sc
+		local cy = p.Y.Scale * v.Y + p.Y.Offset * sc
 		cx = math.clamp(cx, math.min(hw, v.X / 2), math.max(v.X - hw, v.X / 2))
 		cy = math.clamp(cy, math.min(hh, v.Y / 2), math.max(v.Y - hh, v.Y / 2))
-		win.Position = UDim2.new(p.X.Scale, cx - p.X.Scale * v.X, p.Y.Scale, cy - p.Y.Scale * v.Y)
+		win.Position = UDim2.new(p.X.Scale, (cx - p.X.Scale * v.X) / sc, p.Y.Scale, (cy - p.Y.Scale * v.Y) / sc)
 	end
 	local camConn
 	local function bindCamera()
