@@ -533,15 +533,15 @@ function Window.Create(opts)
 			BackgroundTransparency = 1, Active = true, ZIndex = 80,
 		}, gui)
 		promptOverlay = overlay
-		S.Tween(overlay, { BackgroundTransparency = 0.45 }, 0.2)
+		S.Tween(overlay, { BackgroundTransparency = 0.5 }, 0.25)
 		local boxW = math.min(360, win.Size.X.Offset - 32)
 		local card = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
 			Size = UDim2.new(0, boxW, 0, 150), BackgroundColor3 = T.Panel, ZIndex = 81,
 		}, overlay)
 		Core.corner(card, 14)
-		local cardScale = Core.mk("UIScale", { Scale = 0.94 }, card)
-		S.Tween(cardScale, { Scale = 1 }, 0.18, Enum.EasingStyle.Cubic)
+		local cardScale = Core.mk("UIScale", { Scale = 0.95 }, card)
+		S.Tween(cardScale, { Scale = 1 }, 0.25, Enum.EasingStyle.Quint)
 		Core.mk("TextLabel", {
 			Position = UDim2.new(0, 14, 0, 10), Size = UDim2.new(1, -28, 0, 24), BackgroundTransparency = 1,
 			Text = opts.Title or "確認", TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold,
