@@ -109,15 +109,17 @@ S.ElementsParts.Keybind = function(ctx)
 				pulse()
 			end
 		end)
+		local pressSrc = nil
 		btn.InputBegan:Connect(function(input)
 			local _, touch = S.Input.Get()
 			if touch and mode == "長押し" and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+				if not held then pressSrc = input end
 				press()
 			end
 		end)
 		btn.InputEnded:Connect(function(input)
 			local _, touch = S.Input.Get()
-			if touch and mode == "長押し" then release() end
+			if touch and mode == "長押し" and input == pressSrc then pressSrc = nil release() end
 		end)
 		local offKey = S.Input.OnKey(function(input, gpe, ended)
 			if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
