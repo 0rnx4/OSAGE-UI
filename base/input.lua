@@ -24,7 +24,9 @@ local function evaluate()
 	if compact ~= Input.Compact or touch ~= Input.Touch then
 		Input.Compact = compact
 		Input.Touch = touch
-		for _, cb in ipairs(Input.Callbacks) do
+		local cbs = {}
+		for i, cb in ipairs(Input.Callbacks) do cbs[i] = cb end
+		for _, cb in ipairs(cbs) do
 			pcall(cb, compact, touch)
 		end
 	end
