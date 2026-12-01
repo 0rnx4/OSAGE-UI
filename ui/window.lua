@@ -90,7 +90,7 @@ function Window.Create(opts)
 			BackgroundTransparency = 0.3, Image = iconSrc, ScaleType = Enum.ScaleType.Crop, ZIndex = 14,
 		}, header)
 		chip:SetAttribute("NoThemeImg", true)
-		Core.corner(chip, 9)
+		Core.corner(chip, 8)
 		titleX = 48
 	end
 	local titleLbl = Core.mk("TextLabel", {
@@ -328,7 +328,7 @@ function Window.Create(opts)
 		tabPill.Parent = tab.Button
 		tabPill.Visible = true
 		tabPill.Position = UDim2.new(0, dir * 18, 0, 0)
-		S.Tween(tabPill, { Position = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 0.02 }, 0.25, Enum.EasingStyle.Quint)
+		S.Tween(tabPill, { Position = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 0.02 }, 0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
 	end
 	local function ghostPill(tab)
 		ensurePill(tab.Button)
@@ -539,7 +539,7 @@ function Window.Create(opts)
 			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
 			Size = UDim2.new(0, boxW, 0, 150), BackgroundColor3 = T.Panel, ZIndex = 81,
 		}, overlay)
-		Core.corner(card, 14)
+		Core.corner(card, 16)
 		local cardScale = Core.mk("UIScale", { Scale = 0.95 }, card)
 		S.Tween(cardScale, { Scale = 1 }, 0.25, Enum.EasingStyle.Quint)
 		Core.mk("TextLabel", {
@@ -550,7 +550,7 @@ function Window.Create(opts)
 		Core.mk("TextLabel", {
 			Position = UDim2.new(0, 14, 0, 38), Size = UDim2.new(1, -28, 0, 52), BackgroundTransparency = 1,
 			Text = opts.Text or "", TextColor3 = T.Sub, Font = Enum.Font.BuilderSans,
-			TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true,
+			TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, LineHeight = 1.4,
 			TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 82,
 		}, card)
 		local holder = Core.mk("Frame", {
@@ -574,7 +574,7 @@ function Window.Create(opts)
 				TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 13,
 				LayoutOrder = i, ZIndex = 83,
 			}, holder)
-			Core.corner(btn, 9)
+			Core.corner(btn, 8)
 			Core.dip(btn, 0.25, 0)
 			btn.Activated:Connect(function()
 				close()
