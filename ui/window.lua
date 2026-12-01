@@ -56,7 +56,7 @@ function Window.Create(opts)
 	Core.corner(bgImg, 18)
 	local veil = Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = T.Veil,
-		BackgroundTransparency = 0.85, ZIndex = 12,
+		BackgroundTransparency = (S.Theme.VeilA and S.Theme.VeilA[S.Theme.Current]) or 0.85, ZIndex = 12,
 	}, win)
 	Core.corner(veil, 18)
 	Core.mk("UIGradient", {
@@ -629,6 +629,9 @@ function Window.Create(opts)
 			winTheme = name
 			if lib._bg then
 				lib._bg.Veil.BackgroundColor3 = S.Theme.Veil
+				if lib._bg.Mode ~= "オフ" and lib._bg.Mode ~= "薄く" then
+					lib._bg.Veil.BackgroundTransparency = (S.Theme.VeilA and S.Theme.VeilA[name]) or 0.85
+				end
 			end
 			titleLbl.TextColor3 = S.Theme.HeaderText
 			subLbl.TextColor3 = S.Theme.HeaderSub
@@ -642,6 +645,7 @@ function Window.Create(opts)
 		local mode = (a == lib) and b or a
 		local bg = lib._bg
 		if not bg then return end
+		bg.Mode = (mode == "オフ" or mode == "薄く") and mode or "通常"
 		if mode == "オフ" then
 			bg.Img.Visible = false
 		elseif mode == "薄く" then
@@ -651,7 +655,7 @@ function Window.Create(opts)
 		else
 			bg.Img.Visible = true
 			bg.Img.ImageTransparency = 0.5
-			bg.Veil.BackgroundTransparency = 0.85
+			bg.Veil.BackgroundTransparency = (S.Theme.VeilA and S.Theme.VeilA[S.Theme.Current]) or 0.85
 		end
 	end
 
