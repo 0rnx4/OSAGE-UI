@@ -119,6 +119,25 @@ function Theme.Swap(root, name, from)
 			local sc = swapColor(o.ScrollBarImageColor3)
 			if sc then o.ScrollBarImageColor3 = sc end
 		end
+		local bgRole = o:GetAttribute("OsageBgRole")
+		if bgRole and new[bgRole] then o.BackgroundColor3 = new[bgRole] end
+	end
+	if S.Cancel and S._tweens then
+		local colourProps = { BackgroundColor3 = true, TextColor3 = true, ImageColor3 = true, BorderColor3 = true }
+		local objs = {}
+		for obj in pairs(S._tweens) do
+			local n, under = obj, false
+			while n do if n == root then under = true break end n = n.Parent end
+			if under then table.insert(objs, obj) end
+		end
+		for _, obj in ipairs(objs) do
+			local reg = S._tweens[obj]
+			if reg then
+				local props = {}
+				for prop in pairs(reg) do if colourProps[prop] then table.insert(props, prop) end end
+				for _, prop in ipairs(props) do S.Cancel(obj, prop) end
+			end
+		end
 	end
 	visit(root)
 	for _, o in ipairs(root:GetDescendants()) do visit(o) end
