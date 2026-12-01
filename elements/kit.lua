@@ -53,19 +53,33 @@ local function makeApi(container, scrollPage)
 	end
 
 	local function card(name, baseH)
+		local grouped = container and container:GetAttribute("OsageGroup")
 		local f = Core.mk("Frame", {
 			Size = UDim2.new(1, 0, 0, rowH(baseH)), BackgroundColor3 = T.Panel,
-			BackgroundTransparency = 0.3, ZIndex = 15, LayoutOrder = Core.nextOrder(),
+			BackgroundTransparency = grouped and 1 or 0.3, ZIndex = 15, LayoutOrder = Core.nextOrder(),
 		}, container)
 		Core.corner(f, 12)
-		Core.grad(f, 204)
-		Core.stroke(f, 0.82)
+		if grouped then
+			local sib = 0
+			for _, c in ipairs(container:GetChildren()) do
+				if c ~= f and c:IsA("Frame") and c.LayoutOrder < f.LayoutOrder then sib += 1 end
+			end
+			if sib > 0 then
+				Core.mk("Frame", {
+					Position = UDim2.new(0, 10, 0, 0), Size = UDim2.new(1, -20, 0, 1),
+					BackgroundColor3 = T.Line, BackgroundTransparency = 0.78, BorderSizePixel = 0, ZIndex = 16,
+				}, f)
+			end
+		else
+			Core.grad(f, 196)
+			Core.stroke(f, 0.82)
+		end
 		f:SetAttribute("SearchName", name)
 		f:SetAttribute("BaseH", baseH)
 		f.MouseEnter:Connect(function()
-			if not (S.Input and S.Input.Touch) then S.Tween(f, { BackgroundTransparency = 0.22 }, 0.1) end
+			if not (S.Input and S.Input.Touch) then S.Tween(f, { BackgroundTransparency = grouped and 0.88 or 0.22 }, 0.1) end
 		end)
-		f.MouseLeave:Connect(function() S.Tween(f, { BackgroundTransparency = 0.3 }, 0.1) end)
+		f.MouseLeave:Connect(function() S.Tween(f, { BackgroundTransparency = grouped and 1 or 0.3 }, 0.1) end)
 		trackAll(f)
 		if S._searchHooks then
 			for _, h in ipairs(S._searchHooks) do pcall(h) end
