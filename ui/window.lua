@@ -208,7 +208,7 @@ function Window.Create(opts)
 		if not open and S.Anim then S.Anim.popScale(floatScale, 0.5, 1, 0.15) end
 		if open then
 			winScale.Scale = baseScale * 0.95
-			S.Tween(winScale, { Scale = baseScale }, 0.22, Enum.EasingStyle.Cubic)
+			S.Tween(winScale, { Scale = baseScale }, 0.3, Enum.EasingStyle.Quint)
 			local gen = S.Store.Gen or 0
 			if gen ~= lastGen then
 				lastGen = gen
@@ -328,7 +328,7 @@ function Window.Create(opts)
 		tabPill.Parent = tab.Button
 		tabPill.Visible = true
 		tabPill.Position = UDim2.new(0, dir * 18, 0, 0)
-		S.Tween(tabPill, { Position = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 0.02 }, 0.18, Enum.EasingStyle.Cubic)
+		S.Tween(tabPill, { Position = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 0.02 }, 0.25, Enum.EasingStyle.Quint)
 	end
 	local function ghostPill(tab)
 		ensurePill(tab.Button)
@@ -416,7 +416,7 @@ function Window.Create(opts)
 			for _, t in ipairs(tabs) do deselect(t) end
 			currentTab = tab
 			page.Visible = true
-			if S.Anim then S.Anim.nudge(page, 10, 6, 0.22, Enum.EasingStyle.Cubic) end
+			if S.Anim then S.Anim.nudge(page, 10, 6, 0.25, Enum.EasingStyle.Quint) end
 			showPill(tab, dir)
 			btnStroke.Transparency = 0.5
 			label.TextColor3 = T.Text
@@ -694,6 +694,7 @@ function Window.Create(opts)
 		local v = (a == lib) and b or a
 		local sv = saneScale(v)
 		if not sv then return end
+		if S.Cancel then S.Cancel(winScale) end
 		winScale.Scale = sv
 		baseScale = winScale.Scale
 		S.Store.Set("__osage_scale", winScale.Scale)
