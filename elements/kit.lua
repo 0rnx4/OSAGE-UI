@@ -72,7 +72,7 @@ local function makeApi(container, scrollPage)
 			end
 		else
 			Core.grad(f, 196)
-			Core.stroke(f, 0.8)
+			Core.strokeFx(f, 0.8)
 		end
 		f:SetAttribute("SearchName", name)
 		f:SetAttribute("BaseH", baseH)
