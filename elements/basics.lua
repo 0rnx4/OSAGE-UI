@@ -97,7 +97,11 @@ S.ElementsParts.Basics = function(ctx)
 		local hbtn = Core.mk("TextButton", {
 			Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Text = "", ZIndex = 17,
 		}, f)
-		local collapsed = false
+		local collapsed = opt.Collapsed and true or false
+		if collapsed then
+			content.Visible = false
+			chev.Rotation = -90
+		end
 		hbtn.Activated:Connect(function()
 			collapsed = not collapsed
 			content.Visible = not collapsed
@@ -134,6 +138,7 @@ S.ElementsParts.Basics = function(ctx)
 			depend(f, opt)
 			tooltip(f, opt)
 		end
+		if opt and opt.Bind then ctx.bindChip(f, opt, function() S.Safe(cb) end) end
 		if opt and opt.DoubleClick then
 			local armed = false
 			local armGen = 0
