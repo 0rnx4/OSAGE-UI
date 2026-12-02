@@ -237,7 +237,10 @@ function Window.Create(opts)
 				lastGen = gen
 				local refs = {}
 				for i, fn in ipairs(S.Refreshers) do refs[i] = fn end
-				for _, fn in ipairs(refs) do pcall(fn) end
+				for _, fn in ipairs(refs) do
+					local ok = pcall(fn)
+					if not ok and S.Err then S.Err.note("refresh") end
+				end
 			end
 			if opts.OnOpen then pcall(opts.OnOpen) end
 		else
