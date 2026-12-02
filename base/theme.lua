@@ -65,6 +65,18 @@ end
 applyPalette("ガラス")
 function Theme.Apply(name) return applyPalette(name) end
 
+function Theme.Register(name, pal)
+	if type(name) ~= "string" or name == "" or type(pal) ~= "table" then return false end
+	local base = Palettes["ガラス"]
+	local filled = {}
+	for k, v in pairs(base) do filled[k] = v end
+	for k, v in pairs(pal) do
+		if base[k] ~= nil and ((type(v) == "Color3") or (type(v) == "table" and type(v.R) == "number")) then filled[k] = v end
+	end
+	Palettes[name] = filled
+	return true
+end
+
 function Theme.Swap(root, name, from)
 	local old = Palettes[from or Theme.Current]
 	local new = Palettes[name]
