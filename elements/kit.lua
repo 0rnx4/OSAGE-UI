@@ -225,7 +225,82 @@ local function makeApi(container, scrollPage)
 		end
 	end
 
-	local ctx = { makeApi = makeApi, container = container, card = card, titleIn = titleIn, descIn = descIn, depend = depend, tooltip = tooltip, norm = norm, extraH = extraH, regRef = regRef, syncFlag = syncFlag, trackAll = trackAll, rowH = rowH, scrollPage = scrollPage, Store = S.Store, Theme = T, Core = Core, attachVis = attachVis }
+
+	local function bindChip(f, opt, action)
+		if not opt.Bind then return nil end
+		local flag = opt.Flag and (opt.Flag .. "_bind") or nil
+		local keyName = "None"
+		if flag then
+			local sv = S.Store.Get(flag, nil)
+			if type(sv) == "string" then keyName = sv end
+		end
+		if keyName == "None" and type(opt.Bind) == "string" then keyName = opt.Bind end
+		local chip = Core.mk("TextButton", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -68, 0, 9), Size = UDim2.new(0, 54, 0, 26),
+			BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold,
+			TextSize = 11, ZIndex = 17, TextTruncate = Enum.TextTruncate.AtEnd,
+		}, f)
+		Core.corner(chip, 8)
+		Core.dip(chip, 0.25, 0)
+		local capturing = false
+		local dead = false
+		local capCancel = nil
+		local function render()
+			chip.Text = capturing and "..." or (keyName == "None" and "キー" or keyName)
+			chip.BackgroundColor3 = capturing and T.Off or T.PanelDark
+		end
+		local function stopCapture()
+			capturing = false
+			if capCancel and S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
+			capCancel = nil
+			render()
+		end
+		chip.Activated:Connect(function()
+			if dead then return end
+			if capturing then stopCapture() return end
+			if S.__kbCapCancel then pcall(S.__kbCapCancel) end
+			capturing = true
+			capCancel = function() if not dead then stopCapture() end end
+			S.__kbCapCancel = capCancel
+			render()
+		end)
+		local offKey = S.Input.OnKey(function(input, gpe, ended)
+			if dead or input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+			if not ended and capturing and not gpe then
+				capturing = false
+				S.__kbCapInput = input
+				if S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
+				capCancel = nil
+				local kn = input.KeyCode.Name
+				if kn == "Escape" then render() return true end
+				keyName = (kn == "Backspace" or kn == "Delete") and "None" or kn
+				if flag then S.Store.Set(flag, keyName) end
+				render()
+				return true
+			end
+			if ended or gpe or S.__kbCapCancel then return end
+			if keyName ~= "None" and input.KeyCode.Name == keyName then
+				action()
+				return true
+			end
+		end)
+		if flag then
+			regRef(f, function()
+				local sv = S.Store.Get(flag, nil)
+				keyName = (type(sv) == "string") and sv or "None"
+				render()
+			end)
+		end
+		f.Destroying:Connect(function()
+			dead = true
+			if capCancel and S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
+			if offKey then offKey() end
+		end)
+		render()
+		return chip
+	end
+
+	local ctx = { makeApi = makeApi, container = container, card = card, titleIn = titleIn, descIn = descIn, depend = depend, tooltip = tooltip, norm = norm, extraH = extraH, regRef = regRef, syncFlag = syncFlag, trackAll = trackAll, rowH = rowH, scrollPage = scrollPage, Store = S.Store, Theme = T, Core = Core, attachVis = attachVis, bindChip = bindChip }
 	for _, part in pairs(S.ElementsParts or {}) do
 		local t = part(ctx)
 		for k, v in pairs(t) do api[k] = v end
@@ -245,7 +320,7 @@ local function makeApi(container, scrollPage)
 		end
 	end
 
-	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Textbox", "Keybind", "Progress", "ColorPicker", "Code" }) do
+	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Textbox", "Keybind", "Progress", "ColorPicker", "Code", "Graph", "Stat", "Image", "HoldButton" }) do
 		local fn = api[k]
 		api[k] = function(a, b, c)
 			if a == api then
