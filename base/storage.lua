@@ -45,11 +45,41 @@ function Store.Load()
 	end
 end
 
+local function sanitize(v, depth, seen)
+	if type(v) == "number" then
+		if v ~= v or v == math.huge or v == -math.huge then return 0 end
+		return v
+	end
+	if type(v) ~= "table" then return v end
+	if depth <= 0 or seen[v] then return {} end
+	seen[v] = true
+	local hasArr, hasHash = false, false
+	for k in pairs(v) do
+		if type(k) == "number" and k >= 1 and k == math.floor(k) then hasArr = true else hasHash = true end
+	end
+	local out = {}
+	if hasArr and not hasHash then
+		for i = 1, #v do out[i] = sanitize(v[i], depth - 1, seen) end
+	else
+		for k, val in pairs(v) do
+			if type(k) == "string" then out[k] = sanitize(val, depth - 1, seen) end
+		end
+	end
+	seen[v] = nil
+	return out
+end
+
 local function writeNow()
 	if writefile then
 		local ok = pcall(function()
 			writefile(fileFor(Store.Profile), Http:JSONEncode(Store.Data))
 		end)
+		if not ok then
+			Store.Data = sanitize(Store.Data, 8, {})
+			ok = pcall(function()
+				writefile(fileFor(Store.Profile), Http:JSONEncode(Store.Data))
+			end)
+		end
 		return ok
 	end
 	return true
@@ -114,6 +144,7 @@ end
 function Store.Set(flag, value)
 	if flag == nil then return end
 	if type(value) == "number" and (value ~= value or value == math.huge or value == -math.huge) then return end
+	if type(value) == "table" then value = sanitize(value, 8, {}) end
 	if Store.Data[flag] == value then return end
 	Store.Data[flag] = value
 	Store.Gen = (Store.Gen or 0) + 1
@@ -141,6 +172,7 @@ function Store.LoadRemembered()
 		local ok, isf = pcall(isfile, "osage_profile.txt")
 		if ok and isf then
 			local okR, raw = pcall(readfile, "osage_profile.txt")
+			if okR and type(raw) == "string" then raw = string.match(raw, "^%s*(.-)%s*$") end
 			if okR and type(raw) == "string" and raw ~= "" and raw ~= "default" then
 				Store.Profile = raw
 				Store.Data = {}
