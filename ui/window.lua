@@ -113,7 +113,7 @@ function Window.Create(opts)
 	}, header)
 
 	local search = Core.mk("TextBox", {
-		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -86, 0.5, 0),
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, (opts.DesignButton == false) and -76 or -110, 0.5, 0),
 		Size = UDim2.new(0, 110, 0, 24), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.4,
 		Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
 		Font = Enum.Font.BuilderSans, TextSize = 12, ClearTextOnFocus = false, ZIndex = 14,
@@ -137,7 +137,7 @@ function Window.Create(opts)
 	end
 	local minBtn = headBtn("-", -42, T.Text)
 	local closeBtn = headBtn("X", -8, Color3.fromRGB(170, 30, 30))
-	local tabsRef, designTab, designPrev, designBtn
+	local tabsRef, designTab, designPrev, designBtn, buildDesignFn
 	if opts.DesignButton ~= false then
 		designBtn = headBtn("●", -76, T.PanelDark)
 		designBtn.TextSize = 12
@@ -146,6 +146,7 @@ function Window.Create(opts)
 			if designTab.Page.Visible then
 				if designPrev then designPrev.Select() end
 			else
+				if buildDesignFn then buildDesignFn() end
 				if tabsRef then for _, t in ipairs(tabsRef) do if t.Page.Visible then designPrev = t end end end
 				designTab.Select()
 			end
@@ -556,8 +557,12 @@ function Window.Create(opts)
 		dtab.Button.Visible = false
 		designTab = dtab
 		local designHomeTheme = winTheme
-		local dapi = S.Elements.New(dtab.Page)
-		local building = true
+		local designBuilt = false
+		buildDesignFn = function()
+			if designBuilt then return end
+			designBuilt = true
+			local dapi = S.Elements.New(dtab.Page)
+			local building = true
 		dapi.Button({ Text = "← 戻る", Callback = function()
 			if designPrev then designPrev.Select() end
 		end })
@@ -578,6 +583,11 @@ function Window.Create(opts)
 			if building then return end
 			local cols = { Panel = cpPanel:Get(), PanelDark = cpAccent:Get(), Text = cpText:Get(), Bg = cpBg:Get() }
 			S.Lib.RegisterTheme("カスタム", cols)
+			if not seenT["カスタム"] then
+				seenT["カスタム"] = true
+				table.insert(themeNames, "カスタム")
+				if ddTheme then ddTheme:SetOptions(themeNames) end
+			end
 			lib.SetTheme("カスタム")
 			cpPanel:Set(cols.Panel, true)
 			cpAccent:Set(cols.PanelDark, true)
@@ -603,7 +613,8 @@ function Window.Create(opts)
 			lib.SetTheme(designHomeTheme)
 			if ddTheme then ddTheme:Set(designHomeTheme, true) end
 		end })
-		building = false
+			building = false
+		end
 	end
 
 	local applySearch
