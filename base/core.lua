@@ -69,10 +69,56 @@ function Core.sheen(parent, radius)
 	return f
 end
 
+local Reg = S.Reg or { list = {} }
+S.Reg = Reg
+
+function Reg.add(kind, off)
+	if type(off) ~= "function" then return nil end
+	local item = { kind = kind, off = off }
+	table.insert(Reg.list, item)
+	return item
+end
+
+function Reg.drop(item)
+	if not item then return end
+	for i, v in ipairs(Reg.list) do
+		if v == item then table.remove(Reg.list, i) break end
+	end
+end
+
+function Reg.drain(kind)
+	local keep, run = {}, {}
+	for _, it in ipairs(Reg.list) do
+		if kind == nil or it.kind == kind then table.insert(run, it) else table.insert(keep, it) end
+	end
+	Reg.list = keep
+	for i = #run, 1, -1 do pcall(run[i].off) end
+end
+
+function Reg.count(kind)
+	if not kind then return #Reg.list end
+	local n = 0
+	for _, it in ipairs(Reg.list) do if it.kind == kind then n += 1 end end
+	return n
+end
+
+local Err = S.Err or { counts = {} }
+S.Err = Err
+
+function Err.note(name)
+	Err.counts[name] = (Err.counts[name] or 0) + 1
+end
+
+function Err.total()
+	local n = 0
+	for _, v in pairs(Err.counts) do n += v end
+	return n
+end
+
 function S.Safe(fn, ...)
 	if type(fn) ~= "function" then return end
 	local ok, err = pcall(fn, ...)
-	if not ok then warn("OSAGE UI: " .. tostring(err)) end
+	if not ok then if S.Err then S.Err.note("callback") end warn("OSAGE UI: " .. tostring(err)) end
 end
 
 function Core.firer()
@@ -284,6 +330,20 @@ function Core.destroyStale(name)
 			end
 		end
 	end
+end
+
+function S.CancelAll()
+	if not S._tweens then return end
+	local seen = {}
+	for _, props in pairs(S._tweens) do
+		for _, e in pairs(props) do
+			if e and e.tw and not seen[e.tw] then
+				seen[e.tw] = true
+				pcall(function() e.tw:Cancel() end)
+			end
+		end
+	end
+	S._tweens = setmetatable({}, { __mode = "k" })
 end
 
 function S.Delay(t, fn, ...)
