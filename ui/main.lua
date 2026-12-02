@@ -50,6 +50,33 @@ function Lib.Config(a, b)
 	S.Store.SetProfile(name, true)
 end
 
+function Lib.ExportConfig()
+	local ok, str = pcall(function()
+		return game:GetService("HttpService"):JSONEncode(S.Store.Data)
+	end)
+	return ok and str or nil
+end
+
+function Lib.ImportConfig(a, b)
+	local str = (a == Lib) and b or a
+	if type(str) ~= "string" then return false end
+	local ok, data = pcall(function()
+		return game:GetService("HttpService"):JSONDecode(str)
+	end)
+	if not ok or type(data) ~= "table" then return false end
+	for k, v in pairs(data) do
+		if type(k) == "string" then S.Store.Set(k, v) end
+	end
+	S.Store.Flush()
+	local refs = {}
+	for i, fn in ipairs(S.Refreshers or {}) do refs[i] = fn end
+	for _, fn in ipairs(refs) do
+		local okR = pcall(fn)
+		if not okR and S.Err then S.Err.note("refresh") end
+	end
+	return true
+end
+
 function Lib.Unload()
 	S.Store.Flush()
 	local wins = {}
