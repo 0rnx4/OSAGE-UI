@@ -28,10 +28,15 @@ local function makeApi(container, scrollPage)
 
 	local function regRef(f, fn)
 		table.insert(S.Refreshers, fn)
-		f.Destroying:Connect(function()
+		local function dropRef()
 			for i, v in ipairs(S.Refreshers) do
 				if v == fn then table.remove(S.Refreshers, i) break end
 			end
+		end
+		local regItem = S.Reg and S.Reg.add("ref", dropRef)
+		f.Destroying:Connect(function()
+			dropRef()
+			if regItem then S.Reg.drop(regItem) regItem = nil end
 		end)
 	end
 
@@ -228,7 +233,11 @@ local function makeApi(container, scrollPage)
 
 	for name, fn in pairs(S.CustomElements or {}) do
 		if type(fn) == "function" and api[name] == nil then
-			local raw = function(text, opt) return fn(ctx, text, opt) end
+			local raw = function(text, opt)
+				local ok, r = pcall(fn, ctx, text, opt)
+				if not ok then if S.Err then S.Err.note("element") end return nil end
+				return r
+			end
 			api[name] = function(a, b, c)
 				if a == api then return raw(b, c) end
 				return raw(a, b, c)
