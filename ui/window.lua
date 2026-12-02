@@ -408,6 +408,13 @@ function Window.Create(opts)
 				S.Anim.nudge(label, -6, 0, 0.16)
 			end)
 		end
+
+		local badge = Core.mk("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 4), Size = UDim2.new(0, 20, 0, 14),
+			BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold,
+			TextSize = 10, ZIndex = 17, Visible = false, Text = "",
+		}, btn)
+		Core.corner(badge, 7)
 		local page = Core.mk("ScrollingFrame", {
 			Size = UDim2.new(1, -8, 1, -8), Position = UDim2.new(0, 4, 0, 4),
 			BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4,
@@ -461,6 +468,11 @@ function Window.Create(opts)
 				S.Tween(mark, { Size = UDim2.new(0, 9, 0, 9) }, 0.12)
 			end
 		end
+		function tab.SetBadge(v)
+			if v == nil or v == false or v == 0 or v == "" then badge.Visible = false return end
+			badge.Text = tostring(v)
+			badge.Visible = true
+		end
 		tab.Select = select
 		btn.Activated:Connect(select)
 		btn.MouseEnter:Connect(function() if not page.Visible then ghostPill(tab) end end)
@@ -497,7 +509,13 @@ function Window.Create(opts)
 		table.insert(tabs, tab)
 		if #tabs == 1 then tab.Select() end
 		relayout()
-		return S.Elements.New(tab.Page)
+		local api = S.Elements.New(tab.Page)
+		api.SetBadge = function(a, b)
+			local v = a
+			if a == api then v = b end
+			tab.SetBadge(v)
+		end
+		return api
 	end
 
 	local applySearch
@@ -580,7 +598,7 @@ function Window.Create(opts)
 		local boxW = math.min(360, win.Size.X.Offset - 32)
 		local card = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
-			Size = UDim2.new(0, boxW, 0, 150), BackgroundColor3 = T.Pop, ZIndex = 81,
+			Size = UDim2.new(0, boxW, 0, opts.Input and 194 or 150), BackgroundColor3 = T.Pop, ZIndex = 81,
 		}, overlay)
 		Core.corner(card, 16)
 		Core.strokeFx(card, 0.8)
@@ -597,6 +615,19 @@ function Window.Create(opts)
 			TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, LineHeight = 1.4,
 			TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 82,
 		}, card)
+
+		local inputBox = nil
+		if opts.Input then
+			inputBox = Core.mk("TextBox", {
+				Position = UDim2.new(0, 14, 0, 98), Size = UDim2.new(1, -28, 0, 34),
+				BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, Text = tostring(opts.Default or ""),
+				PlaceholderText = tostring(opts.Placeholder or ""), PlaceholderColor3 = T.Sub,
+				TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 82,
+				ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left,
+			}, card)
+			Core.corner(inputBox, 8)
+			Core.mk("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, inputBox)
+		end
 		local holder = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -12),
 			Size = UDim2.new(1, -28, 0, 36), BackgroundTransparency = 1, ZIndex = 82,
@@ -622,7 +653,7 @@ function Window.Create(opts)
 			Core.dip(btn, 0.25, 0)
 			btn.Activated:Connect(function()
 				close()
-				S.Safe(b.Callback)
+				if inputBox then S.Safe(b.Callback, inputBox.Text) else S.Safe(b.Callback) end
 			end)
 		end
 		return close
