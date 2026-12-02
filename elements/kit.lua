@@ -320,7 +320,7 @@ local function makeApi(container, scrollPage)
 		end
 	end
 
-	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Textbox", "Keybind", "Progress", "ColorPicker", "Code", "Graph", "Stat", "Image", "HoldButton", "Divider", "Spacer", "Banner", "Radio", "Chips", "Segmented", "Stepper", "Password", "TextArea", "List", "Log", "Palette", "Rating", "Avatar", "Clock", "Timer", "SubTabs" }) do
+	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Textbox", "Keybind", "Progress", "ColorPicker", "Code", "Graph", "Stat", "Image", "HoldButton", "Divider", "Spacer", "Banner", "Radio", "Chips", "Segmented", "Stepper", "Password", "TextArea", "List", "Log", "Palette", "Rating", "Avatar", "Clock", "Timer", "SubTabs", "Table", "Tree", "ProgressRing", "Plot", "Gauge", "Carousel", "Seek", "DateInput", "TimeInput", "SearchList", "ColorHistory", "ToggleGroup", "NumberPad" }) do
 		local fn = api[k]
 		api[k] = function(a, b, c)
 			if a == api then
