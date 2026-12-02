@@ -79,7 +79,7 @@ Main:Code("print('hello')")
 
 local Settings = Window:Tab("設定")
 Settings:Dropdown("テーマ", {
-	Options = { "モノクロ", "ダーク", "ライト", "ミッドナイト" },
+	Options = { "ガラス", "モノクロ", "ダーク", "ライト", "ミッドナイト" },
 	Default = "モノクロ",
 	Callback = function(v) OSAGE:SetTheme(v) end,
 })
@@ -151,4 +151,38 @@ Extra:Button("設定をコピー", {
 		if s and setclipboard then setclipboard(s) end
 		print("設定", s)
 	end,
+})
+
+local Design = Window:Tab("デザイン")
+
+Design:Label("テーマ（最初からある5色）")
+Design:Dropdown("テーマ", {
+	Options = { "ガラス", "モノクロ", "ダーク", "ライト", "ミッドナイト" },
+	Default = "ガラス",
+	Callback = function(v) OSAGE:SetTheme(v) end,
+})
+
+Design:Label("自分の色を作る（足りない色はガラスで補完）")
+Design:Button("紫テーマを作って使う", {
+	Callback = function()
+		OSAGE:RegisterTheme("むらさき", {
+			Bg = Color3.fromRGB(24, 18, 38),
+			Panel = Color3.fromRGB(88, 70, 140),
+			PanelDark = Color3.fromRGB(196, 181, 253),
+			Text = Color3.fromRGB(240, 238, 255),
+			Sub = Color3.fromRGB(178, 168, 220),
+		})
+		OSAGE:SetTheme("むらさき")
+	end,
+})
+
+Design:Label("背景と濃さ")
+Design:Slider("ベールの濃さ", {
+	Min = 0, Max = 1, Default = 0.74, Step = 0.02, Decimals = 2,
+	Callback = function(v) Window:SetVeil(v) end,
+})
+Design:Dropdown("背景の見せ方", {
+	Options = { "通常", "薄く", "オフ" },
+	Default = "通常",
+	Callback = function(v) Window:SetBackground(v) end,
 })
