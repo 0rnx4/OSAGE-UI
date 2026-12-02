@@ -9,6 +9,12 @@ S.Window = Window
 
 function Window.Create(opts)
 	opts = opts or {}
+	if S.Windows then
+		for i = #S.Windows, 1, -1 do
+			local ow = S.Windows[i]
+			if not ow.Gui or not ow.Gui.Parent then table.remove(S.Windows, i) end
+		end
+	end
 	if opts.Config and not (S.Windows and #S.Windows > 0) then S.Store.SetProfile(opts.Config, true) end
 	local cfg = {
 		Title = opts.Title or S.Settings.Title,
@@ -189,11 +195,26 @@ function Window.Create(opts)
 		local sc = math.max(0.05, winScale.Scale)
 		local cx = pos.X.Scale * v.X + pos.X.Offset * sc
 		local cy = pos.Y.Scale * v.Y + pos.Y.Offset * sc
-		cx = math.clamp(cx, margin, v.X - margin)
-		cy = math.clamp(cy, h, v.Y - margin)
+		if win.Size.X.Offset * sc >= v.X then cx = v.X / 2 else cx = math.clamp(cx, margin, v.X - margin) end
+		if win.Size.Y.Offset * sc >= v.Y then cy = v.Y / 2 else cy = math.clamp(cy, h, v.Y - margin) end
 		return UDim2.new(pos.X.Scale, (cx - pos.X.Scale * v.X) / sc, pos.Y.Scale, (cy - pos.Y.Scale * v.Y) / sc)
 	end
 
+
+	local dragStops = {}
+	local function trackDrag(input, onMove, onEnd)
+		local stop
+		stop = S.Input.Poll(input, onMove, function(cancelled)
+			dragStops[stop] = nil
+			if onEnd then onEnd(cancelled) end
+		end)
+		dragStops[stop] = true
+	end
+	gui.Destroying:Connect(function()
+		local stops = {}
+		for stop in pairs(dragStops) do table.insert(stops, stop) end
+		for _, stop in ipairs(stops) do pcall(stop, true) end
+	end)
 
 	local lib
 	local promptClose = nil
@@ -230,7 +251,7 @@ function Window.Create(opts)
 			local startPos = floatBtn.Position
 			local startIn = input.Position
 			local moved = false
-			S.Input.Start(input, function(i)
+			trackDrag(input, function(i)
 				local d = i.Position - startIn
 				if math.abs(d.X) + math.abs(d.Y) > 8 then moved = true end
 				local np = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
@@ -240,9 +261,9 @@ function Window.Create(opts)
 					np = UDim2.new(np.X.Scale, math.clamp(np.X.Offset + np.X.Scale * v2.X, 24, v2.X - 24) - np.X.Scale * v2.X, np.Y.Scale, math.clamp(np.Y.Offset + np.Y.Scale * v2.Y, 0, v2.Y - 48) - np.Y.Scale * v2.Y)
 				end
 				floatBtn.Position = np
-			end, function(preempted)
+			end, function(cancelled)
 				S.Tween(floatScale, { Scale = 1 }, 0.12)
-				if not preempted and not moved then setOpen(true) end
+				if not cancelled and not moved then setOpen(true) end
 			end)
 		end
 	end)
@@ -259,23 +280,12 @@ function Window.Create(opts)
 	local function dragify(handle)
 		handle.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				for _, d in ipairs(header:GetDescendants()) do
-					if d.Visible and (d:IsA("TextBox") or d:IsA("TextButton")) then
-						local ap, as = d.AbsolutePosition, d.AbsoluteSize
-						if input.Position.X >= ap.X and input.Position.X <= ap.X + as.X and input.Position.Y >= ap.Y and input.Position.Y <= ap.Y + as.Y then return end
-					end
-				end
-				local targets = { win }
-				local starts = {}
-				for i, t in ipairs(targets) do starts[i] = t.Position end
+				local startPos = win.Position
 				local startIn = input.Position
-				S.Input.Start(input, function(i)
+				trackDrag(input, function(i)
 					local d = (i.Position - startIn) / math.max(0.05, winScale.Scale)
-					for j, t in ipairs(targets) do
-						local sp = starts[j]
-						local np2 = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
-						t.Position = clampPos(np2, win.Size.Y.Offset * winScale.Scale / 2, 60)
-					end
+					local np2 = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+					win.Position = clampPos(np2, win.Size.Y.Offset * winScale.Scale / 2, 60)
 				end, nil)
 			end
 		end)
@@ -632,7 +642,7 @@ function Window.Create(opts)
 			local startSize = win.Size
 			local startPos = win.Position
 			local startIn = input.Position
-			S.Input.Start(input, function(i)
+			trackDrag(input, function(i)
 				local sc = math.max(0.5, winScale.Scale)
 				local d = (i.Position - startIn) / sc
 				local camNow = workspace.CurrentCamera
