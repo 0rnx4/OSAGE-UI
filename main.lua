@@ -1,4 +1,4 @@
-local PIN = "69350c9d7c92a3e4cf463858625823edb239fe23"
+local PIN = "dce6766db79bbd3f7b0160bb7bdc225647fed051"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
 	{ name = "theme", path = "base/theme.lua", size = 7207, hash = 49747218 },
@@ -17,8 +17,8 @@ local MODULES = {
 	{ name = "dropdown", path = "elements/dropdown.lua", size = 10798, hash = 1963328336 },
 	{ name = "keybind", path = "elements/keybind.lua", size = 5695, hash = 3817640998 },
 	{ name = "colorpicker", path = "elements/colorpicker.lua", size = 10110, hash = 3072611999 },
-	{ name = "window", path = "ui/window.lua", size = 34690, hash = 2445027368 },
-	{ name = "main", path = "ui/main.lua", size = 8671, hash = 3364070331 },
+	{ name = "window", path = "ui/window.lua", size = 34690, hash = 3430111595 },
+	{ name = "main", path = "ui/main.lua", size = 8671, hash = 2856870452 },
 }
 
 local function fnv(s)
