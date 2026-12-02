@@ -41,7 +41,7 @@ function Window.Create(opts)
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
 		Size = UDim2.new(0, winW, 0, winH), BackgroundColor3 = T.Bg, ClipsDescendants = true, ZIndex = 10,
 	}, gui)
-	Core.corner(win, 18)
+	Core.corner(win, 20)
 	Core.strokeFx(win, 0.45)
 	local winScale = Core.mk("UIScale", { Scale = 1 }, win)
 
@@ -52,13 +52,13 @@ function Window.Create(opts)
 		ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.5, ZIndex = 11,
 	}, win)
 	bgImg:SetAttribute("NoThemeImg", true)
-	Core.corner(bgImg, 18)
+	Core.corner(bgImg, 20)
 	Core.grad(bgImg, 168)
 	local veil = Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = T.Veil,
 		BackgroundTransparency = (S.Theme.VeilA and S.Theme.VeilA[S.Theme.Current]) or 0.85, ZIndex = 12,
 	}, win)
-	Core.corner(veil, 18)
+	Core.corner(veil, 20)
 	Core.mk("UIGradient", {
 		Rotation = 90,
 		Transparency = NumberSequence.new({
@@ -77,8 +77,8 @@ function Window.Create(opts)
 		Size = UDim2.new(1, 0, 0, 42 + 18), BackgroundColor3 = T.Header, BackgroundTransparency = 0.5,
 		BorderSizePixel = 0, ZIndex = 13,
 	}, header)
-	Core.corner(headerBg, 18)
-	Core.sheen(header, 18)
+	Core.corner(headerBg, 20)
+	Core.sheen(header, 20)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1),
 		BackgroundColor3 = T.Line, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 14,
@@ -152,7 +152,7 @@ function Window.Create(opts)
 		Position = UDim2.new(0, 0, 0, -18), Size = UDim2.new(1, 18, 1, 18),
 		BackgroundColor3 = T.Side, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 13,
 	}, sidebar)
-	Core.corner(sidebarBg, 18)
+	Core.corner(sidebarBg, 20)
 	Core.grad(sidebarBg, 228)
 	Core.mk("Frame", {
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 1, 1, 0),
@@ -285,6 +285,8 @@ function Window.Create(opts)
 	dragify(subLbl)
 
 	local tabs = {}
+	local tabGroupLabels = {}
+	local lastTabGroup = nil
 	lib = { Tabs = tabs, Gui = gui, Scale = winScale }
 	local winTheme = T.Current
 
@@ -305,6 +307,7 @@ function Window.Create(opts)
 			tabHolder.Position = UDim2.new(0, 6, 0, 4)
 			tabHolder.Size = UDim2.new(1, -12, 1, -8)
 			tabLayout.FillDirection = Enum.FillDirection.Horizontal
+			for _, gl in ipairs(tabGroupLabels) do gl.Visible = false end
 			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.X
 			pageHolder.Position = UDim2.new(0, 0, 0, 80)
 			pageHolder.Size = UDim2.new(1, 0, 1, -80)
@@ -315,6 +318,7 @@ function Window.Create(opts)
 			tabHolder.Position = UDim2.new(0, 8, 0, 10)
 			tabHolder.Size = UDim2.new(1, -16, 1, -20)
 			tabLayout.FillDirection = Enum.FillDirection.Vertical
+			for _, gl in ipairs(tabGroupLabels) do gl.Visible = true end
 			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
 			pageHolder.Position = UDim2.new(0, 120, 0, 42)
 			pageHolder.Size = UDim2.new(1, -120, 1, -42)
@@ -362,7 +366,7 @@ function Window.Create(opts)
 	local function makeTab(name, icon, order)
 		local btn = Core.mk("TextButton", {
 			BackgroundColor3 = T.Panel, BackgroundTransparency = 1, AutoButtonColor = false, Text = "",
-			LayoutOrder = order, ZIndex = 15,
+			LayoutOrder = order * 10, ZIndex = 15,
 		}, tabHolder)
 		Core.corner(btn, 12)
 		local btnStroke = Core.stroke(btn, 0.6)
@@ -459,12 +463,22 @@ function Window.Create(opts)
 		return tab
 	end
 
-	function lib.Tab(a, b, c)
-		local name, icon
+	function lib.Tab(a, b, c, d)
+		local name, icon, group
 		if type(a) == "table" then
-			name, icon = b, c
+			name, icon, group = b, c, d
 		else
-			name, icon = a, b
+			name, icon, group = a, b, c
+		end
+		if type(group) == "string" and group ~= "" and group ~= lastTabGroup then
+			lastTabGroup = group
+			local gl = Core.mk("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Text = group,
+				TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = (#tabs + 1) * 10 - 5, ZIndex = 15,
+			}, tabHolder)
+			Core.mk("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingTop = UDim.new(0, 7) }, gl)
+			table.insert(tabGroupLabels, gl)
 		end
 		local tab = makeTab(name, icon, #tabs + 1)
 		table.insert(tabs, tab)
@@ -553,7 +567,7 @@ function Window.Create(opts)
 		local boxW = math.min(360, win.Size.X.Offset - 32)
 		local card = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
-			Size = UDim2.new(0, boxW, 0, 150), BackgroundColor3 = T.Panel, ZIndex = 81,
+			Size = UDim2.new(0, boxW, 0, 150), BackgroundColor3 = T.Pop, ZIndex = 81,
 		}, overlay)
 		Core.corner(card, 16)
 		Core.strokeFx(card, 0.8)
