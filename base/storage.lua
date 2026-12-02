@@ -110,7 +110,10 @@ end
 local function notify(flag, value)
 	local copy = {}
 	for i, cb in ipairs(Store.Listeners) do copy[i] = cb end
-	for _, cb in ipairs(copy) do pcall(cb, flag, value) end
+	for _, cb in ipairs(copy) do
+		local ok = pcall(cb, flag, value)
+		if not ok and S.Err then S.Err.note("store") end
+	end
 end
 
 function Store.Get(flag, default)
@@ -193,7 +196,8 @@ function Store.SetProfile(name, noRemember)
 	local refs = {}
 	for i, fn in ipairs(S.Refreshers) do refs[i] = fn end
 	for _, fn in ipairs(refs) do
-		pcall(fn)
+		local ok = pcall(fn)
+		if not ok and S.Err then S.Err.note("refresh") end
 	end
 	Store.Recheck()
 end
