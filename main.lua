@@ -1,4 +1,4 @@
-local PIN = "1c8f32fa64c1fcfbc5166775c30295df5ef7b812"
+local PIN = "816e2aff768f0b00ecf7ac5f946d9d4b6149bc71"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
 	{ name = "theme", path = "base/theme.lua", size = 7207, hash = 49747218 },
@@ -17,7 +17,7 @@ local MODULES = {
 	{ name = "dropdown", path = "elements/dropdown.lua", size = 10798, hash = 1963328336 },
 	{ name = "keybind", path = "elements/keybind.lua", size = 5695, hash = 3817640998 },
 	{ name = "colorpicker", path = "elements/colorpicker.lua", size = 10110, hash = 3072611999 },
-	{ name = "window", path = "ui/window.lua", size = 38087, hash = 278573045 },
+	{ name = "window", path = "ui/window.lua", size = 38488, hash = 3171631125 },
 	{ name = "main", path = "ui/main.lua", size = 8671, hash = 2856870452 },
 }
 
