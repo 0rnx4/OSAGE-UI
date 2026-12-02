@@ -50,6 +50,159 @@ function Lib.Config(a, b)
 	S.Store.SetProfile(name, true)
 end
 
+function Lib.FormatNumber(a, b)
+	local n
+	if a == Lib then n = b else n = a end
+	if type(n) ~= "number" or n ~= n then return "0" end
+	local neg = n < 0
+	local int = math.floor(math.abs(n))
+	local str = tostring(int)
+	local out = ""
+	while #str > 3 do
+		out = "," .. string.sub(str, -3) .. out
+		str = string.sub(str, 1, -4)
+	end
+	return (neg and "-" or "") .. str .. out
+end
+
+function Lib.FormatCompact(a, b)
+	local n
+	if a == Lib then n = b else n = a end
+	if type(n) ~= "number" or n ~= n then return "0" end
+	local abs = math.abs(n)
+	if abs >= 1e6 then return string.format("%.1fM", n / 1e6) end
+	if abs >= 1e3 then return string.format("%.1fK", n / 1e3) end
+	return tostring(math.floor(n))
+end
+
+function Lib.FormatTime(a, b)
+	local sec
+	if a == Lib then sec = b else sec = a end
+	if type(sec) ~= "number" or sec ~= sec or sec < 0 then sec = 0 end
+	sec = math.floor(sec)
+	local h = math.floor(sec / 3600)
+	local m = math.floor((sec % 3600) / 60)
+	local s2 = sec % 60
+	if h > 0 then return string.format("%d:%02d:%02d", h, m, s2) end
+	return string.format("%d:%02d", m, s2)
+end
+
+local function isColor(v)
+	return (type(v) == "Color3") or (type(v) == "table" and type(v.R) == "number")
+end
+
+function Lib.LerpColor(a, b, c, d)
+	local c1, c2, t
+	if a == Lib then c1, c2, t = b, c, d else c1, c2, t = a, b, c end
+	if not isColor(c1) or not isColor(c2) then return c1 end
+	if type(t) ~= "number" or t ~= t then t = 0 end
+	t = math.clamp(t, 0, 1)
+	return Color3.new(c1.R + (c2.R - c1.R) * t, c1.G + (c2.G - c1.G) * t, c1.B + (c2.B - c1.B) * t)
+end
+
+function Lib.Darken(a, b, c)
+	local col, amt
+	if a == Lib then col, amt = b, c else col, amt = a, b end
+	if not isColor(col) then return col end
+	if type(amt) ~= "number" or amt ~= amt then amt = 0.2 end
+	amt = math.clamp(amt, 0, 1)
+	return Color3.new(col.R * (1 - amt), col.G * (1 - amt), col.B * (1 - amt))
+end
+
+function Lib.Lighten(a, b, c)
+	local col, amt
+	if a == Lib then col, amt = b, c else col, amt = a, b end
+	if not isColor(col) then return col end
+	if type(amt) ~= "number" or amt ~= amt then amt = 0.2 end
+	amt = math.clamp(amt, 0, 1)
+	return Color3.new(col.R + (1 - col.R) * amt, col.G + (1 - col.G) * amt, col.B + (1 - col.B) * amt)
+end
+
+function Lib.Debounce(a, b, c)
+	local fn, wait
+	if a == Lib then fn, wait = b, c else fn, wait = a, b end
+	if type(fn) ~= "function" then return function() end end
+	if type(wait) ~= "number" or wait ~= wait or wait < 0 then wait = 0.3 end
+	local gen = 0
+	return function(...)
+		gen += 1
+		local g = gen
+		local args = { ... }
+		S.Delay(wait, function()
+			if gen == g then S.Safe(fn, table.unpack(args)) end
+		end)
+	end
+end
+
+function Lib.Throttle(a, b, c)
+	local fn, wait
+	if a == Lib then fn, wait = b, c else fn, wait = a, b end
+	if type(fn) ~= "function" then return function() end end
+	if type(wait) ~= "number" or wait ~= wait or wait < 0 then wait = 0.3 end
+	local last = -math.huge
+	return function(...)
+		local now = os.clock()
+		if now - last >= wait then
+			last = now
+			S.Safe(fn, ...)
+		end
+	end
+end
+
+function Lib.Watch(a, b, c)
+	local flag, fn
+	if a == Lib then flag, fn = b, c else flag, fn = a, b end
+	if type(flag) ~= "string" or type(fn) ~= "function" then return function() end end
+	return S.Store.OnChange(function(fl, v)
+		if fl == flag then S.Safe(fn, v) end
+	end)
+end
+
+function Lib.BindKey(a, b, c)
+	local keyName, fn
+	if a == Lib then keyName, fn = b, c else keyName, fn = a, b end
+	if type(keyName) ~= "string" or type(fn) ~= "function" then return function() end end
+	local kc = Enum.KeyCode[keyName]
+	if not kc then return function() end end
+	local UIS = game:GetService("UserInputService")
+	local conn = UIS.InputBegan:Connect(function(input, gpe)
+		if gpe then return end
+		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == kc then
+			S.Safe(fn)
+		end
+	end)
+	local function off() conn:Disconnect() end
+	if S.Reg then S.Reg.add("conn", off) end
+	return off
+end
+
+function Lib.Every(a, b, c)
+	local sec, fn
+	if a == Lib then sec, fn = b, c else sec, fn = a, b end
+	if type(fn) ~= "function" then return function() end end
+	if type(sec) ~= "number" or sec ~= sec or sec <= 0 then sec = 1 end
+	local alive = true
+	local function step()
+		if not alive then return end
+		S.Safe(fn)
+		if alive then S.Delay(sec, step) end
+	end
+	S.Delay(sec, step)
+	local function stop() alive = false end
+	if S.Reg then S.Reg.add("timer", stop) end
+	return stop
+end
+
+Lib.Math = {
+	Clamp = function(v, lo, hi) return math.clamp(v, lo, hi) end,
+	Lerp = function(a2, b2, t) return a2 + (b2 - a2) * t end,
+	Round = function(v, dec)
+		local m = 10 ^ (dec or 0)
+		return math.floor(v * m + 0.5) / m
+	end,
+	Map = function(v, a2, b2, c2, d2) return c2 + (math.clamp((v - a2) / (b2 - a2), 0, 1)) * (d2 - c2) end,
+}
+
 local function refreshAll()
 	local refs = {}
 	for i, fn in ipairs(S.Refreshers or {}) do refs[i] = fn end
