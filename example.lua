@@ -132,6 +132,10 @@ Extra:Button("入力ダイアログ", {
 		})
 	end,
 })
+local ExTable = Extra:Table("スコア表", { Columns = { "名前", "点数" } })
+ExTable.SetRows({ { "プレイヤー1", 1200 }, { "プレイヤー2", 950 } })
+Extra:DateInput("日付", { Flag = "ex_date", Default = "2026-12-03" })
+Extra:NumberPad("暗証番号", { Callback = function(v) print("PIN", v) end })
 Extra:Banner("新しい部品が増えました", { Dismiss = true })
 Extra:Radio("モード選択", { Flag = "ex_radio", Options = { "通常", "高速", "省電力" }, Default = "通常" })
 Extra:Stepper("回数", { Flag = "ex_step", Min = 0, Max = 10, Default = 3 })
