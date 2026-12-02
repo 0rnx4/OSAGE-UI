@@ -11,7 +11,7 @@ local Palettes = {
 		SubOnDark = Color3.fromRGB(184, 184, 184), Line = Color3.fromRGB(30, 30, 30),
 		HeaderText = Color3.fromRGB(240, 240, 240), HeaderSub = Color3.fromRGB(196, 196, 196),
 		Track = Color3.fromRGB(120, 120, 120), Off = Color3.fromRGB(130, 130, 130),
-		Veil = Color3.fromRGB(235, 235, 235), Side = Color3.fromRGB(16, 16, 16),
+		Veil = Color3.fromRGB(235, 235, 235), Side = Color3.fromRGB(16, 16, 16), Pop = Color3.fromRGB(250, 250, 250),
 	},
 	["ダーク"] = {
 		Bg = Color3.fromRGB(16, 16, 16), Panel = Color3.fromRGB(33, 33, 33),
@@ -20,7 +20,7 @@ local Palettes = {
 		SubOnDark = Color3.fromRGB(40, 40, 40), Line = Color3.fromRGB(84, 84, 84),
 		HeaderText = Color3.fromRGB(18, 18, 18), HeaderSub = Color3.fromRGB(28, 28, 28),
 		Track = Color3.fromRGB(62, 62, 62), Off = Color3.fromRGB(70, 70, 70),
-		Veil = Color3.fromRGB(10, 10, 10), Side = Color3.fromRGB(238, 238, 238),
+		Veil = Color3.fromRGB(10, 10, 10), Side = Color3.fromRGB(238, 238, 238), Pop = Color3.fromRGB(46, 46, 46),
 	},
 	["ミッドナイト"] = {
 		Bg = Color3.fromRGB(10, 12, 20), Panel = Color3.fromRGB(22, 27, 43),
@@ -29,7 +29,7 @@ local Palettes = {
 		SubOnDark = Color3.fromRGB(8, 12, 26), Line = Color3.fromRGB(60, 74, 110),
 		HeaderText = Color3.fromRGB(224, 230, 246), HeaderSub = Color3.fromRGB(146, 158, 188),
 		Track = Color3.fromRGB(64, 78, 114), Off = Color3.fromRGB(90, 104, 140),
-		Veil = Color3.fromRGB(6, 8, 16), Side = Color3.fromRGB(96, 128, 233),
+		Veil = Color3.fromRGB(6, 8, 16), Side = Color3.fromRGB(96, 128, 233), Pop = Color3.fromRGB(34, 42, 64),
 	},
 	["ガラス"] = {
 		Bg = Color3.fromRGB(13, 13, 17), Panel = Color3.fromRGB(64, 64, 78),
@@ -38,7 +38,7 @@ local Palettes = {
 		SubOnDark = Color3.fromRGB(172, 172, 182), Line = Color3.fromRGB(255, 255, 255),
 		HeaderText = Color3.fromRGB(243, 243, 245), HeaderSub = Color3.fromRGB(146, 146, 158),
 		Track = Color3.fromRGB(62, 62, 74), Off = Color3.fromRGB(44, 44, 54),
-		Veil = Color3.fromRGB(7, 7, 10), Side = Color3.fromRGB(34, 34, 44),
+		Veil = Color3.fromRGB(7, 7, 10), Side = Color3.fromRGB(34, 34, 44), Pop = Color3.fromRGB(52, 54, 68),
 	},
 	["ライト"] = {
 		Bg = Color3.fromRGB(229, 229, 229), Panel = Color3.fromRGB(255, 255, 255),
@@ -47,7 +47,7 @@ local Palettes = {
 		SubOnDark = Color3.fromRGB(200, 200, 200), Line = Color3.fromRGB(170, 170, 170),
 		HeaderText = Color3.fromRGB(248, 248, 248), HeaderSub = Color3.fromRGB(233, 233, 233),
 		Track = Color3.fromRGB(198, 198, 198), Off = Color3.fromRGB(188, 188, 188),
-		Veil = Color3.fromRGB(254, 254, 254), Side = Color3.fromRGB(32, 32, 32),
+		Veil = Color3.fromRGB(254, 254, 254), Side = Color3.fromRGB(32, 32, 32), Pop = Color3.fromRGB(252, 252, 252),
 	},
 }
 
