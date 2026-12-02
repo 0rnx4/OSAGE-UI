@@ -58,7 +58,7 @@ local function makeApi(container, scrollPage)
 			Size = UDim2.new(1, 0, 0, rowH(baseH)), BackgroundColor3 = T.Panel,
 			BackgroundTransparency = grouped and 1 or 0.3, ZIndex = 15, LayoutOrder = Core.nextOrder(),
 		}, container)
-		Core.corner(f, 12)
+		Core.corner(f, 14)
 		if grouped then
 			local sib = 0
 			for _, c in ipairs(container:GetChildren()) do
@@ -155,7 +155,7 @@ local function makeApi(container, scrollPage)
 			if not root then return end
 			if not tip or not tip.Parent then
 				tip = Core.mk("TextLabel", {
-					BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
+					BackgroundColor3 = T.Pop, TextColor3 = T.Text,
 					Font = Enum.Font.BuilderSans, TextSize = 12, ZIndex = 90,
 				}, root)
 				Core.corner(tip, 6)
@@ -183,7 +183,7 @@ local function makeApi(container, scrollPage)
 						if root then
 							if not tip or not tip.Parent then
 								tip = Core.mk("TextLabel", {
-									BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark,
+									BackgroundColor3 = T.Pop, TextColor3 = T.Text,
 									Font = Enum.Font.BuilderSans, TextSize = 12, ZIndex = 90,
 								}, root)
 								Core.corner(tip, 6)
