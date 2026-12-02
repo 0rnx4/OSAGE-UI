@@ -50,6 +50,49 @@ function Lib.Config(a, b)
 	S.Store.SetProfile(name, true)
 end
 
+local function refreshAll()
+	local refs = {}
+	for i, fn in ipairs(S.Refreshers or {}) do refs[i] = fn end
+	for _, fn in ipairs(refs) do
+		local okR = pcall(fn)
+		if not okR and S.Err then S.Err.note("refresh") end
+	end
+end
+
+function Lib.GetConfig(a, b)
+	local name = (a == Lib) and b or a
+	if type(name) ~= "string" then return nil end
+	return S.Store.Get(name, nil)
+end
+
+function Lib.SetConfig(a, b, c)
+	local name, value
+	if a == Lib then name, value = b, c else name, value = a, b end
+	if type(name) ~= "string" then return end
+	S.Store.Set(name, value)
+	S.Store.Flush()
+	refreshAll()
+end
+
+function Lib.GetTheme()
+	return S.Theme and S.Theme.Current or nil
+end
+
+function Lib.RegisterTheme(a, b, c)
+	local name, pal
+	if a == Lib then name, pal = b, c else name, pal = a, b end
+	if S.Theme and S.Theme.Register then return S.Theme.Register(name, pal) end
+	return false
+end
+
+function Lib.OnUnload(a, b)
+	local fn = (a == Lib) and b or a
+	if type(fn) == "function" then
+		S._unloadHooks = S._unloadHooks or {}
+		table.insert(S._unloadHooks, fn)
+	end
+end
+
 function Lib.ExportConfig()
 	local ok, str = pcall(function()
 		return game:GetService("HttpService"):JSONEncode(S.Store.Data)
@@ -68,16 +111,18 @@ function Lib.ImportConfig(a, b)
 		if type(k) == "string" then S.Store.Set(k, v) end
 	end
 	S.Store.Flush()
-	local refs = {}
-	for i, fn in ipairs(S.Refreshers or {}) do refs[i] = fn end
-	for _, fn in ipairs(refs) do
-		local okR = pcall(fn)
-		if not okR and S.Err then S.Err.note("refresh") end
-	end
+	refreshAll()
 	return true
 end
 
 function Lib.Unload()
+	if S._unloadHooks then
+		for _, fn in ipairs(S._unloadHooks) do
+			local okH = pcall(fn)
+			if not okH and S.Err then S.Err.note("unload") end
+		end
+		S._unloadHooks = {}
+	end
 	S.Store.Flush()
 	local wins = {}
 	for _, w in ipairs(S.Windows or {}) do table.insert(wins, w) end
