@@ -280,8 +280,10 @@ function Window.Create(opts)
 		})
 	end)
 
+	local dragEnabled = true
 	local function dragify(handle)
 		handle.InputBegan:Connect(function(input)
+			if not dragEnabled then return end
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				local startPos = win.Position
 				local startIn = input.Position
@@ -510,6 +512,7 @@ function Window.Create(opts)
 		if #tabs == 1 then tab.Select() end
 		relayout()
 		local api = S.Elements.New(tab.Page)
+		api.Select = function() tab.Select() end
 		api.SetBadge = function(a, b)
 			local v = a
 			if a == api then v = b end
@@ -736,6 +739,55 @@ function Window.Create(opts)
 
 	function lib.Toggle()
 		setOpen(not isOpen)
+	end
+
+	function lib.SetOpen(a, b)
+		local v
+		if a == lib then v = b else v = a end
+		setOpen(v and true or false)
+	end
+
+	function lib.SetTitle(a, b)
+		local v = (a == lib) and b or a
+		if type(v) == "string" then titleLbl.Text = v end
+	end
+
+	function lib.SetSubtitle(a, b)
+		local v = (a == lib) and b or a
+		if type(v) == "string" then subLbl.Text = v end
+	end
+
+	function lib.SetDraggable(a, b)
+		local v
+		if a == lib then v = b else v = a end
+		dragEnabled = v and true or false
+	end
+
+	function lib.SetSize(a, b, c)
+		local w, h
+		if a == lib then w, h = b, c else w, h = a, b end
+		if type(w) == "number" and w == w then win.Size = UDim2.new(0, math.clamp(math.floor(w), 340, 900), 0, win.Size.Y.Offset) end
+		if type(h) == "number" and h == h then win.Size = UDim2.new(0, win.Size.X.Offset, 0, math.clamp(math.floor(h), 240, 700)) end
+	end
+
+	function lib.JumpTo(a, b)
+		local q = (a == lib) and b or a
+		if type(q) ~= "string" then return false end
+		for _, e in ipairs(S.Elements and S.Elements.All or {}) do
+			if e and e.Parent and e:GetAttribute("SearchName") == q then
+				local node = e
+				while node and not (node:IsA("ScrollingFrame") and node.Parent == pageHolder) do node = node.Parent end
+				if node then
+					for _, t in ipairs(tabs) do if t.Page == node then t.Select() break end end
+					if e.AbsolutePosition and node.AbsolutePosition then
+						local dy = (e.AbsolutePosition.Y - node.AbsolutePosition.Y) + (node.CanvasPosition and node.CanvasPosition.Y or 0) - 8
+						node.CanvasPosition = Vector2.new(0, math.max(0, dy))
+					end
+					return true
+				end
+			end
+		end
+		return false
 	end
 
 	function lib.Destroy()
