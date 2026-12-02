@@ -28,11 +28,24 @@ function Core.stroke(parent, a)
 	return Core.mk("UIStroke", { Color = S.Theme.Line, Transparency = a or 0.6, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, parent)
 end
 
+function Core.strokeFx(parent, a)
+	local st = Core.stroke(parent, a)
+	Core.mk("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.45),
+			NumberSequenceKeypoint.new(0.4, 0.9),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Rotation = 90,
+	}, st)
+	return st
+end
+
 function Core.grad(parent, bottom)
 	return Core.mk("UIGradient", {
 		Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-			ColorSequenceKeypoint.new(0.12, Color3.fromRGB(240, 240, 240)),
+			ColorSequenceKeypoint.new(0.35, Color3.fromRGB(238, 238, 238)),
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(bottom, bottom, bottom)),
 		}),
 		Rotation = 90,
