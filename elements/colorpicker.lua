@@ -60,8 +60,10 @@ S.ElementsParts.ColorPicker = function(ctx)
 		Core.stroke(swatch, 0.45)
 		local panel = Core.mk("Frame", {
 			Position = UDim2.new(0, 8, 0, rowH(baseH)), Size = UDim2.new(1, -16, 0, 250),
-			BackgroundTransparency = 1, Visible = false, ZIndex = 16,
+			BackgroundColor3 = T.Pop, BackgroundTransparency = 0.04, Visible = false, ZIndex = 16,
 		}, f)
+		Core.corner(panel, 12)
+		Core.strokeFx(panel, 0.8)
 		local alpha = 1
 		if type(saved) == "table" and type(saved[4]) == "number" and saved[4] == saved[4] then alpha = math.clamp(saved[4] / 255, 0, 1) end
 		local channels = { { "色相", "H" }, { "赤", "R" }, { "緑", "G" }, { "青", "B" }, { "透明", "A" } }
@@ -134,6 +136,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 				if not colorTrack then
 					fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17, Size = UDim2.new(0, 0, 1, 0) }, track)
 					Core.corner(fill, 6)
+					Core.grad(fill, 230)
 				end
 				local knob = Core.mk("Frame", {
 					AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 14, 0, 14),
