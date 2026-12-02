@@ -52,7 +52,7 @@ local Palettes = {
 }
 
 local Theme = { Radius = 12, RowWide = 44, RowCompact = 52, Current = "ガラス", Palettes = Palettes }
-Theme.VeilA = { ["ガラス"] = 0.78 }
+Theme.VeilA = { ["ガラス"] = 0.74 }
 S.Theme = Theme
 
 local function applyPalette(name)
