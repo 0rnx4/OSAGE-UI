@@ -27,7 +27,8 @@ local function evaluate()
 		local cbs = {}
 		for i, cb in ipairs(Input.Callbacks) do cbs[i] = cb end
 		for _, cb in ipairs(cbs) do
-			pcall(cb, compact, touch)
+			local ok = pcall(cb, compact, touch)
+			if not ok and S.Err then S.Err.note("input") end
 		end
 	end
 	return compact, touch
@@ -96,6 +97,15 @@ function Input.Poll(input, move, done)
 		if not pcall(move, input) then stop(true) end
 	end)
 	polls[stop] = true
+	if S.Reg then
+		local item
+		item = S.Reg.add("poll", function() stop(true) end)
+		local baseStop = stop
+		stop = function(cancelled)
+			if item then S.Reg.drop(item) item = nil end
+			baseStop(cancelled)
+		end
+	end
 	pcall(move, input)
 	return stop
 end
