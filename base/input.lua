@@ -10,8 +10,8 @@ local function track(c)
 	return c
 end
 
-local active = nil
 local alive = false
+local polls = {}
 local camConn = nil
 
 local function evaluate()
@@ -46,18 +46,6 @@ end
 local function registerAll()
 	if alive then return end
 	alive = true
-	track(UIS.InputChanged:Connect(function(input)
-		if active and (input == active.input or (input.UserInputType == Enum.UserInputType.MouseMovement and active.input.UserInputType ~= Enum.UserInputType.Touch)) then
-			pcall(active.move, input)
-		end
-	end))
-	track(UIS.InputEnded:Connect(function(input)
-		if active and input == active.input then
-			local d = active.done
-			active = nil
-			if d then pcall(d) end
-		end
-	end))
 	track(UIS.InputBegan:Connect(function(input, gpe)
 		local handlers = {}
 		for i, cb in ipairs(Input.KeyHandlers) do handlers[i] = cb end
@@ -88,15 +76,32 @@ local function ensure()
 	if not alive then registerAll() end
 end
 
-function Input.Start(input, move, done)
+local RunService = game:GetService("RunService")
+
+function Input.Poll(input, move, done)
 	ensure()
-	if active then
-		local prev = active.done
-		active = nil
-		if prev then pcall(prev, true) end
+	local conn
+	local function stop(cancelled)
+		if not conn then return end
+		conn:Disconnect()
+		conn = nil
+		polls[stop] = nil
+		if done then pcall(done, cancelled) end
 	end
-	active = { input = input, move = move, done = done }
+	conn = RunService.Heartbeat:Connect(function()
+		if input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel then
+			stop(input.UserInputState == Enum.UserInputState.Cancel)
+			return
+		end
+		if not pcall(move, input) then stop(true) end
+	end)
+	polls[stop] = true
 	pcall(move, input)
+	return stop
+end
+
+function Input.Start(input, move, done)
+	return Input.Poll(input, move, done)
 end
 
 function Input.Get()
@@ -126,11 +131,9 @@ function Input.OnKey(cb)
 end
 
 function Input.Destroy()
-	if active then
-		local d = active.done
-		active = nil
-		if d then pcall(d) end
-	end
+	local stops = {}
+	for stop in pairs(polls) do table.insert(stops, stop) end
+	for _, stop in ipairs(stops) do pcall(stop, false) end
 	for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
 	conns = {}
 	if camConn then pcall(function() camConn:Disconnect() end) camConn = nil end
