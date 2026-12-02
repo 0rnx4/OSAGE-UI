@@ -157,7 +157,7 @@ S.ElementsParts.Dropdown = function(ctx)
 					TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 				}, list)
 				Core.corner(ob, 8)
-				ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.4 end)
+				ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.08 end)
 				ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 0.22 end)
 				btns[name] = ob
 				paint(name)
