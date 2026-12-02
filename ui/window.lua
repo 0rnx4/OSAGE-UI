@@ -137,10 +137,24 @@ function Window.Create(opts)
 	end
 	local minBtn = headBtn("-", -42, T.Text)
 	local closeBtn = headBtn("X", -8, Color3.fromRGB(170, 30, 30))
+	local tabsRef, designTab, designPrev, designBtn
+	if opts.DesignButton ~= false then
+		designBtn = headBtn("●", -76, T.PanelDark)
+		designBtn.TextSize = 12
+		designBtn.Activated:Connect(function()
+			if not designTab then return end
+			if designTab.Page.Visible then
+				if designPrev then designPrev.Select() end
+			else
+				if tabsRef then for _, t in ipairs(tabsRef) do if t.Page.Visible then designPrev = t end end end
+				designTab.Select()
+			end
+		end)
+	end
 
 	local function layoutHeader(w)
 		local sw = math.clamp(math.floor(w * 0.28), 64, 110)
-		local tw = math.max(40, w - titleX - 86 - sw - 8)
+		local tw = math.max(40, w - titleX - ((opts.DesignButton == false) and 86 or 114) - sw - 8)
 		search.Size = UDim2.new(0, sw, 0, 24)
 		titleLbl.Size = UDim2.new(0, tw, 0, 27)
 		subLbl.Size = UDim2.new(0, tw, 0, 15)
@@ -300,6 +314,7 @@ function Window.Create(opts)
 	dragify(subLbl)
 
 	local tabs = {}
+	tabsRef = tabs
 	local tabGroupLabels = {}
 	local lastTabGroup = nil
 	lib = { Tabs = tabs, Gui = gui, Scale = winScale }
@@ -490,6 +505,8 @@ function Window.Create(opts)
 		return tab
 	end
 
+	local firstUserTab = true
+	local userTabCount = 0
 	function lib.Tab(a, b, c, d)
 		local name, icon, group
 		if type(a) == "table" then
@@ -502,14 +519,15 @@ function Window.Create(opts)
 			local gl = Core.mk("TextLabel", {
 				Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Text = group,
 				TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 11,
-				TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = (#tabs + 1) * 10 - 5, ZIndex = 15,
+				TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = (userTabCount + 1) * 10 - 5, ZIndex = 15,
 			}, tabHolder)
 			Core.mk("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingTop = UDim.new(0, 7) }, gl)
 			table.insert(tabGroupLabels, gl)
 		end
-		local tab = makeTab(name, icon, #tabs + 1)
+		userTabCount += 1
+		local tab = makeTab(name, icon, userTabCount)
 		table.insert(tabs, tab)
-		if #tabs == 1 then tab.Select() end
+		if firstUserTab then firstUserTab = false tab.Select() end
 		relayout()
 		local api = S.Elements.New(tab.Page)
 		api.Select = function() tab.Select() end
@@ -530,6 +548,62 @@ function Window.Create(opts)
 			tab.SetBadge(v)
 		end
 		return api
+	end
+
+	if designBtn then
+		local dtab = makeTab("デザイン", nil, 999)
+		table.insert(tabs, dtab)
+		dtab.Button.Visible = false
+		designTab = dtab
+		local designHomeTheme = winTheme
+		local dapi = S.Elements.New(dtab.Page)
+		local building = true
+		dapi.Button({ Text = "← 戻る", Callback = function()
+			if designPrev then designPrev.Select() end
+		end })
+		dapi.Label({ Text = "テーマ" })
+		local themeNames = { "ガラス", "モノクロ", "ダーク", "ライト", "ミッドナイト" }
+		local seenT = {}
+		for _, n in ipairs(themeNames) do seenT[n] = true end
+		for n in pairs(T.Palettes) do
+			if not seenT[n] then table.insert(themeNames, n) seenT[n] = true end
+		end
+		local ddTheme = dapi.Dropdown({ Text = "テーマ", Options = themeNames, Default = winTheme, Callback = function(v)
+			if not building then lib.SetTheme(v) end
+		end })
+		dapi.Label({ Text = "自分の色（変えると「カスタム」になる）" })
+		local pal0 = T.Palettes[winTheme] or T.Palettes["ガラス"]
+		local cpPanel, cpAccent, cpText, cpBg
+		local function applyCustom()
+			if building then return end
+			local cols = { Panel = cpPanel:Get(), PanelDark = cpAccent:Get(), Text = cpText:Get(), Bg = cpBg:Get() }
+			S.Lib.RegisterTheme("カスタム", cols)
+			lib.SetTheme("カスタム")
+			cpPanel:Set(cols.Panel, true)
+			cpAccent:Set(cols.PanelDark, true)
+			cpText:Set(cols.Text, true)
+			cpBg:Set(cols.Bg, true)
+			if ddTheme then ddTheme:Set("カスタム", true) end
+		end
+		cpPanel = dapi.ColorPicker({ Text = "カードの色", Default = pal0.Panel, Callback = applyCustom })
+		cpAccent = dapi.ColorPicker({ Text = "アクセント", Default = pal0.PanelDark, Callback = applyCustom })
+		cpText = dapi.ColorPicker({ Text = "文字の色", Default = pal0.Text, Callback = applyCustom })
+		cpBg = dapi.ColorPicker({ Text = "背景の色", Default = pal0.Bg, Callback = applyCustom })
+		dapi.Label({ Text = "背景と大きさ" })
+		dapi.Slider({ Text = "ベールの濃さ", Min = 0, Max = 1, Step = 0.02, Decimals = 2, Default = (lib._bg and lib._bg.Veil and lib._bg.Veil.BackgroundTransparency) or 0.85, Callback = function(v)
+			if not building then lib.SetVeil(v) end
+		end })
+		dapi.Dropdown({ Text = "背景の見せ方", Options = { "通常", "薄く", "オフ" }, Default = "通常", Callback = function(v)
+			if not building then lib.SetBackground(v) end
+		end })
+		dapi.Slider({ Text = "大きさ", Min = 0.7, Max = 1.4, Step = 0.05, Decimals = 2, Default = lib.Scale or 1, Callback = function(v)
+			if not building then lib.SetScale(v) end
+		end })
+		dapi.Button({ Text = "デザインをリセット", Callback = function()
+			lib.SetTheme(designHomeTheme)
+			if ddTheme then ddTheme:Set(designHomeTheme, true) end
+		end })
+		building = false
 	end
 
 	local applySearch
