@@ -513,6 +513,17 @@ function Window.Create(opts)
 		relayout()
 		local api = S.Elements.New(tab.Page)
 		api.Select = function() tab.Select() end
+		api.SetVisible = function(a, b)
+			local v
+			if a == api then v = b else v = a end
+			local show = v and true or false
+			tab.Button.Visible = show
+			if not show and tab.Page.Visible then
+				for _, t in ipairs(tabs) do
+					if t ~= tab and t.Button.Visible then t.Select() break end
+				end
+			end
+		end
 		api.SetBadge = function(a, b)
 			local v = a
 			if a == api then v = b end
@@ -768,6 +779,21 @@ function Window.Create(opts)
 		if a == lib then w, h = b, c else w, h = a, b end
 		if type(w) == "number" and w == w then win.Size = UDim2.new(0, math.clamp(math.floor(w), 340, 900), 0, win.Size.Y.Offset) end
 		if type(h) == "number" and h == h then win.Size = UDim2.new(0, win.Size.X.Offset, 0, math.clamp(math.floor(h), 240, 700)) end
+	end
+
+	function lib.SetPosition(a, b, c)
+		local x, y
+		if a == lib then x, y = b, c else x, y = a, b end
+		local px = (type(x) == "number" and x == x) and x or win.Position.X.Offset
+		local py = (type(y) == "number" and y == y) and y or win.Position.Y.Offset
+		local np = UDim2.new(win.Position.X.Scale, px, win.Position.Y.Scale, py)
+		win.Position = clampPos(np, win.Size.Y.Offset * winScale.Scale / 2, 60)
+	end
+
+	function lib.SetVeil(a, b)
+		local v
+		if a == lib then v = b else v = a end
+		if type(v) == "number" and v == v and lib._bg then lib._bg.Veil.BackgroundTransparency = math.clamp(v, 0, 1) end
 	end
 
 	function lib.JumpTo(a, b)
