@@ -320,13 +320,16 @@ local function makeApi(container, scrollPage)
 		end
 	end
 
+	local function isOpts(t) return type(t) == "table" and t[1] == nil end
 	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Textbox", "Keybind", "Progress", "ColorPicker", "Code", "Graph", "Stat", "Image", "HoldButton", "Divider", "Spacer", "Banner", "Radio", "Chips", "Segmented", "Stepper", "Password", "TextArea", "List", "Log", "Palette", "Rating", "Avatar", "Clock", "Timer", "SubTabs", "Table", "Tree", "ProgressRing", "Plot", "Gauge", "Carousel", "Seek", "DateInput", "TimeInput", "SearchList", "ColorHistory", "ToggleGroup", "NumberPad" }) do
 		local fn = api[k]
 		api[k] = function(a, b, c)
 			if a == api then
+				if isOpts(b) then return fn(b.Text or b.Name or "", b) end
 				if type(c) ~= "table" and not (k == "Button" and type(c) == "function") then c = {} end
 				return fn(b, c)
 			end
+			if isOpts(a) then return fn(a.Text or a.Name or "", a) end
 			if type(b) ~= "table" and not (k == "Button" and type(b) == "function") then b = {} end
 			return fn(a, b)
 		end
