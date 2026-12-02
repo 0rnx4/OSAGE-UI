@@ -59,8 +59,23 @@ function Lib.Unload()
 	end
 	S.Windows = {}
 	if S.Input and S.Input.Destroy then pcall(S.Input.Destroy) end
+	if S.CancelAll then pcall(S.CancelAll) end
+	if S.Reg and S.Reg.drain then pcall(function() S.Reg.drain() end) end
 	if getgenv then pcall(function() getgenv()["OSAGE UI"] = nil end) end
 	pcall(function() _G["OSAGE UI"] = nil end)
+end
+
+function Lib.Health()
+	local errs = {}
+	if S.Err then for k, v in pairs(S.Err.counts) do errs[k] = v end end
+	return {
+		Version = Lib.Version,
+		Windows = S.Windows and #S.Windows or 0,
+		Registry = S.Reg and S.Reg.count() or 0,
+		Errors = errs,
+		Profile = S.Store and S.Store.Profile or nil,
+		Theme = S.Theme and S.Theme.Current or nil,
+	}
 end
 
 S.Lib = Lib
