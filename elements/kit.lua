@@ -138,6 +138,7 @@ local function makeApi(container, scrollPage)
 	local tipGen = 0
 	local function tooltip(f, opt)
 		if not (opt and opt.Tooltip) then return end
+		f.Active = true
 		local function watchTip(gen)
 			S.Delay(0.25, function()
 				if (tipGen or 0) ~= gen or not tip or not tip.Parent or not tip.Visible then return end
