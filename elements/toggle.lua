@@ -39,6 +39,7 @@ S.ElementsParts.Toggle = function(ctx)
 			Size = UDim2.new(0, 50, 0, 30), ZIndex = 16,
 		}, f)
 		Core.corner(sw, 15)
+		Core.grad(sw, 232)
 		local swStroke = Core.stroke(sw, 0.9)
 		local knob = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(0, 26, 0, 26),
