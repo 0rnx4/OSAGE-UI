@@ -137,7 +137,7 @@ S.ElementsParts.Slider = function(ctx)
 				dragging = true
 				if not knobScale then knobScale = Core.mk("UIScale", {}, knob) end
 				S.Tween(knobScale, { Scale = 1.18 }, 0.1)
-				S.Input.Start(input, function(i) setFromX(i.Position.X) end, function(preempted)
+				S.Input.Poll(input, function(i) setFromX(i.Position.X) end, function(preempted)
 					dragging = false
 					scrollPage.ScrollingEnabled = true
 					if knobScale then S.Tween(knobScale, { Scale = 1 }, 0.1) end
