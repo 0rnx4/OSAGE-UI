@@ -1,21 +1,21 @@
-local PIN = "2bad95c2abf87dd71d4ce26e51a8f6e37adc047e"
+local PIN = "5337f13c376da975ee21697bc709be7fdb4b7198"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
 	{ name = "theme", path = "base/theme.lua", size = 6788, hash = 1586465182 },
 	{ name = "core", path = "base/core.lua", size = 12168, hash = 1830598188 },
 	{ name = "anim", path = "base/anim.lua", size = 578, hash = 3556530450 },
 	{ name = "assetdata", path = "base/assetdata.lua", size = 83083, hash = 3861307946 },
-	{ name = "input", path = "base/input.lua", size = 3704, hash = 952577492 },
-	{ name = "storage", path = "base/storage.lua", size = 4412, hash = 401989623 },
-	{ name = "kit", path = "elements/kit.lua", size = 8500, hash = 526748708 },
+	{ name = "input", path = "base/input.lua", size = 3801, hash = 3575103030 },
+	{ name = "storage", path = "base/storage.lua", size = 5416, hash = 4202344313 },
+	{ name = "kit", path = "elements/kit.lua", size = 8518, hash = 936641693 },
 	{ name = "basics", path = "elements/basics.lua", size = 6287, hash = 3296530206 },
 	{ name = "toggle", path = "elements/toggle.lua", size = 2860, hash = 3082821551 },
-	{ name = "slider", path = "elements/slider.lua", size = 7846, hash = 1444698017 },
+	{ name = "slider", path = "elements/slider.lua", size = 7845, hash = 2541535636 },
 	{ name = "textbox", path = "elements/textbox.lua", size = 4117, hash = 1782286863 },
-	{ name = "dropdown", path = "elements/dropdown.lua", size = 10797, hash = 2834428414 },
-	{ name = "keybind", path = "elements/keybind.lua", size = 5751, hash = 1347766919 },
-	{ name = "colorpicker", path = "elements/colorpicker.lua", size = 10111, hash = 2590872344 },
-	{ name = "window", path = "ui/window.lua", size = 30416, hash = 1011045147 },
+	{ name = "dropdown", path = "elements/dropdown.lua", size = 10798, hash = 1963328336 },
+	{ name = "keybind", path = "elements/keybind.lua", size = 5695, hash = 3817640998 },
+	{ name = "colorpicker", path = "elements/colorpicker.lua", size = 10110, hash = 3072611999 },
+	{ name = "window", path = "ui/window.lua", size = 30637, hash = 1357353673 },
 	{ name = "main", path = "ui/main.lua", size = 1673, hash = 123313186 },
 }
 
