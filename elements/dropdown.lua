@@ -33,10 +33,12 @@ S.ElementsParts.Dropdown = function(ctx)
 		Core.corner(btn, 8)
 		local list = Core.mk("ScrollingFrame", {
 			Position = UDim2.new(0, 8, 0, rowH(baseH) - 2), Size = UDim2.new(1, -16, 0, 0),
-			BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = T.Line,
+			BackgroundColor3 = T.Pop, BackgroundTransparency = 0.04, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = T.Line,
 			CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			Visible = false, ZIndex = 16,
 		}, f)
+		Core.corner(list, 10)
+		Core.strokeFx(list, 0.8)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 		local ctl = { open = false }
 		function ctl.Layout(rows)
