@@ -35,23 +35,23 @@ S.ElementsParts.Toggle = function(ctx)
 		titleIn(f, text, 72)
 		descIn(f, opt.Desc, 37, 20)
 		local sw = Core.mk("Frame", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 9),
-			Size = UDim2.new(0, 46, 0, 26), ZIndex = 16,
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 7),
+			Size = UDim2.new(0, 50, 0, 30), ZIndex = 16,
 		}, f)
-		Core.corner(sw, 13)
+		Core.corner(sw, 15)
 		local swStroke = Core.stroke(sw, 0.9)
 		local knob = Core.mk("Frame", {
-			AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(0, 22, 0, 22),
+			AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(0, 26, 0, 26),
 			BackgroundColor3 = T.Panel, ZIndex = 17,
 		}, sw)
-		Core.corner(knob, 11)
+		Core.corner(knob, 13)
 		Core.grad(knob, 215)
 		Core.stroke(knob, 0.65)
 		local function render(instant)
 			sw:SetAttribute("OsageBgRole", state and "PanelDark" or "Off")
 			swStroke.Transparency = state and 0.35 or 0.9
 			local col = state and T.PanelDark or T.Off
-			local pos = state and UDim2.new(1, -24, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
+			local pos = state and UDim2.new(1, -28, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
 			if instant then
 				sw.BackgroundColor3 = col
 				knob.Position = pos
