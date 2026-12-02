@@ -83,7 +83,7 @@ S.ElementsParts.Basics = function(ctx)
 			Position = UDim2.new(0, 6, 0, 30), Size = UDim2.new(1, -12, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ZIndex = 15,
 		}, f)
-		Core.corner(content, 12)
+		Core.corner(content, 14)
 		Core.grad(content, 196)
 		Core.strokeFx(content, 0.8)
 		content:SetAttribute("OsageGroup", true)
