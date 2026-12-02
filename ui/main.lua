@@ -5,7 +5,7 @@ S.Store.LoadRemembered()
 if S.Lib and S.Lib.Unload then pcall(S.Lib.Unload) end
 
 local Lib = {}
-Lib.Version = "1.6"
+Lib.Version = "2.0"
 
 function Lib.CreateWindow(a, b)
 	local opts
