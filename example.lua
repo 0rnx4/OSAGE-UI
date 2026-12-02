@@ -102,3 +102,40 @@ Settings:Button("確認ダイアログ", {
 Settings:Button("アンロード", {
 	Callback = function() OSAGE:Unload() end,
 })
+
+local Extra = Window:Tab("拡張")
+Extra:SetBadge(2)
+local Fps = Extra:Graph("FPSグラフ", { Min = 0, Max = 240 })
+Extra:Stat("FPS", { Value = 60, Suffix = " fps" })
+Extra:Toggle("バインド付きトグル", {
+	Flag = "ex_bind",
+	Bind = true,
+	Default = false,
+	Callback = function(v) print("バインド", v) end,
+})
+Extra:HoldButton("長押しボタン", {
+	HoldTime = 0.6,
+	Desc = "押し続けると実行される",
+	Callback = function() print("長押し実行") end,
+})
+Extra:Button("入力ダイアログ", {
+	Callback = function()
+		Window:Prompt({
+			Title = "入力",
+			Text = "名前を入力してください",
+			Input = true,
+			Placeholder = "名前",
+			Buttons = {
+				{ Text = "やめる" },
+				{ Text = "決定", Callback = function(t) print("入力", t) end },
+			},
+		})
+	end,
+})
+Extra:Button("設定をコピー", {
+	Callback = function()
+		local s = OSAGE:ExportConfig()
+		if s and setclipboard then setclipboard(s) end
+		print("設定", s)
+	end,
+})
