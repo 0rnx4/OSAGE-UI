@@ -15,6 +15,7 @@ S.ElementsParts.Toggle = function(ctx)
 	local regRef = ctx.regRef
 	local syncFlag = ctx.syncFlag
 	local attachVis = ctx.attachVis
+	local bindChip = ctx.bindChip
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
 	local scrollPage = ctx.scrollPage
@@ -32,7 +33,7 @@ S.ElementsParts.Toggle = function(ctx)
 		local state = read()
 		local f = card(text, 44 + extraH(opt))
 		local hit = Core.mk("TextButton", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "", ZIndex = 16 }, f)
-		titleIn(f, text, 72)
+		titleIn(f, text, opt.Bind and 132 or 72)
 		descIn(f, opt.Desc, 37, 20)
 		local sw = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 7),
@@ -93,6 +94,7 @@ S.ElementsParts.Toggle = function(ctx)
 		end
 		function obj.Get() return state end
 		fire(opt.Callback, state)
+		bindChip(f, opt, function() obj.Set(not state) end)
 		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
