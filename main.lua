@@ -1,4 +1,4 @@
-local PIN = "dce6766db79bbd3f7b0160bb7bdc225647fed051"
+local PIN = "1c8f32fa64c1fcfbc5166775c30295df5ef7b812"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
 	{ name = "theme", path = "base/theme.lua", size = 7207, hash = 49747218 },
@@ -7,7 +7,7 @@ local MODULES = {
 	{ name = "assetdata", path = "base/assetdata.lua", size = 83083, hash = 3861307946 },
 	{ name = "input", path = "base/input.lua", size = 4081, hash = 4129322161 },
 	{ name = "storage", path = "base/storage.lua", size = 5545, hash = 338720926 },
-	{ name = "kit", path = "elements/kit.lua", size = 11680, hash = 3945569918 },
+	{ name = "kit", path = "elements/kit.lua", size = 11877, hash = 2522931345 },
 	{ name = "basics", path = "elements/basics.lua", size = 11913, hash = 3207655581 },
 	{ name = "extras", path = "elements/extras.lua", size = 32346, hash = 410948032 },
 	{ name = "widgets", path = "elements/widgets.lua", size = 30896, hash = 1870827288 },
@@ -17,7 +17,7 @@ local MODULES = {
 	{ name = "dropdown", path = "elements/dropdown.lua", size = 10798, hash = 1963328336 },
 	{ name = "keybind", path = "elements/keybind.lua", size = 5695, hash = 3817640998 },
 	{ name = "colorpicker", path = "elements/colorpicker.lua", size = 10110, hash = 3072611999 },
-	{ name = "window", path = "ui/window.lua", size = 34690, hash = 3430111595 },
+	{ name = "window", path = "ui/window.lua", size = 38087, hash = 278573045 },
 	{ name = "main", path = "ui/main.lua", size = 8671, hash = 2856870452 },
 }
 
