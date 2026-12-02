@@ -189,5 +189,178 @@ S.ElementsParts.Basics = function(ctx)
 		return f
 	end
 
+	function P.Graph(text, opt)
+		opt = norm(opt or {})
+		local f = card(text, 76 + extraH(opt))
+		titleIn(f, text)
+		descIn(f, opt.Desc, 60)
+		local plot = Core.mk("Frame", {
+			Position = UDim2.new(0, 10, 0, 30), Size = UDim2.new(1, -20, 0, 38),
+			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.55, ZIndex = 16,
+		}, f)
+		Core.corner(plot, 8)
+		local N = 28
+		local bars = {}
+		for i = 1, N do
+			local b = Core.mk("Frame", {
+				AnchorPoint = Vector2.new(0, 1), Position = UDim2.new((i - 1) / N, 1, 1, -2),
+				Size = UDim2.new(1 / N, -2, 0, 0), BackgroundColor3 = opt.Color or T.PanelDark, ZIndex = 17,
+			}, plot)
+			Core.corner(b, 2)
+			bars[i] = b
+		end
+		local vals = {}
+		local function repaint()
+			local lo, hi = opt.Min, opt.Max
+			if type(lo) ~= "number" or type(hi) ~= "number" then
+				lo, hi = math.huge, -math.huge
+				for _, v in ipairs(vals) do
+					if v < lo then lo = v end
+					if v > hi then hi = v end
+				end
+				if lo == math.huge then lo, hi = 0, 1 end
+				if hi <= lo then hi = lo + 1 end
+			end
+			for i = 1, N do
+				local v = vals[#vals - N + i]
+				local frac = 0
+				if v then frac = math.clamp((v - lo) / (hi - lo), 0, 1) end
+				bars[i].Size = UDim2.new(1 / N, -2, frac * 0.89, 0)
+			end
+		end
+		local obj = { Frame = f }
+		function obj.Add(v)
+			if type(v) ~= "number" or v ~= v then return end
+			table.insert(vals, v)
+			if #vals > N * 4 then table.remove(vals, 1) end
+			repaint()
+		end
+		function obj.Set(arr)
+			vals = {}
+			if type(arr) == "table" then
+				for _, v in ipairs(arr) do
+					if type(v) == "number" and v == v then table.insert(vals, v) end
+				end
+			end
+			repaint()
+		end
+		function obj.Clear()
+			vals = {}
+			repaint()
+		end
+		function obj.Get()
+			local c = {}
+			for i, v in ipairs(vals) do c[i] = v end
+			return c
+		end
+		if type(opt.Points) == "table" then obj.Set(opt.Points) end
+		depend(f, opt)
+		tooltip(f, opt)
+		return Core.dualize(obj)
+	end
+
+	function P.Stat(text, opt)
+		opt = norm(opt or {})
+		local f = card(text, 44 + extraH(opt))
+		titleIn(f, text, 150)
+		descIn(f, opt.Desc, 37, 20)
+		local val = Core.mk("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.new(0, 140, 0, 24),
+			BackgroundTransparency = 1, Text = "", TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold,
+			TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 16, TextTruncate = Enum.TextTruncate.AtEnd,
+		}, f)
+		local cur = opt.Value
+		local function render()
+			local s
+			if type(opt.Format) == "function" then
+				local ok, r = pcall(opt.Format, cur)
+				s = ok and tostring(r) or tostring(cur)
+			else
+				s = (cur == nil) and "" or tostring(cur)
+			end
+			val.Text = s .. (opt.Suffix or "")
+		end
+		local obj = { Frame = f }
+		function obj.Set(v)
+			cur = v
+			render()
+		end
+		function obj.Get() return cur end
+		render()
+		depend(f, opt)
+		tooltip(f, opt)
+		return Core.dualize(obj)
+	end
+
+	function P.Image(text, opt)
+		opt = norm(opt or {})
+		local h = opt.Height
+		if type(h) ~= "number" or h ~= h or h < 24 then h = 96 end
+		if h > 400 then h = 400 end
+		local f = card(text, h + extraH(opt))
+		local img = Core.mk("ImageLabel", {
+			Position = UDim2.new(0, 6, 0, 6), Size = UDim2.new(1, -12, 1, -12 - extraH(opt)),
+			BackgroundTransparency = 1, Image = tostring(opt.Image or ""), ScaleType = Enum.ScaleType.Crop, ZIndex = 16,
+		}, f)
+		Core.corner(img, 10)
+		if text and text ~= "" then
+			local cap = Core.mk("TextLabel", {
+				AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -10), Size = UDim2.new(1, -20, 0, 22),
+				BackgroundColor3 = T.Panel, BackgroundTransparency = 0.35, Text = text, TextColor3 = T.Text,
+				Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 17,
+			}, f)
+			Core.corner(cap, 10)
+		end
+		descIn(f, opt.Desc, 26)
+		depend(f, opt)
+		tooltip(f, opt)
+		return f
+	end
+
+	function P.HoldButton(text, opt)
+		opt = norm(opt or {})
+		local f = card(text, 44 + extraH(opt))
+		local fill = Core.mk("Frame", {
+			Position = UDim2.new(0, 0, 0, 0), Size = UDim2.new(0, 0, 1, 0),
+			BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.25, ZIndex = 15,
+		}, f)
+		Core.corner(fill, 14)
+		local b = Core.mk("TextButton", {
+			Size = UDim2.new(1, 0, 1, opt.Desc and -34 or 0), BackgroundTransparency = 1, Text = text,
+			TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 15, ZIndex = 16,
+		}, f)
+		if opt.Desc then
+			local dl = descIn(f, opt.Desc, 37)
+			if dl then dl.Position = UDim2.new(0, 10, 1, -36) dl.Size = UDim2.new(1, -20, 0, 30) end
+		end
+		local holdT = opt.HoldTime
+		if type(holdT) ~= "number" or holdT ~= holdT or holdT < 0.1 then holdT = 0.6 end
+		if holdT > 5 then holdT = 5 end
+		local gen = 0
+		b.InputBegan:Connect(function(input)
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+			if Core.inGrip(b, input) then return end
+			gen += 1
+			local g = gen
+			S.Tween(fill, { Size = UDim2.new(1, 0, 1, 0) }, holdT, Enum.EasingStyle.Linear)
+			S.Input.Poll(input, function() end, function()
+				if gen == g then gen += 1 end
+				S.Cancel(fill, "Size")
+				S.Tween(fill, { Size = UDim2.new(0, 0, 1, 0) }, 0.15)
+			end)
+			S.Delay(holdT, function()
+				if gen == g and f.Parent then
+					gen += 1
+					S.Cancel(fill, "Size")
+					fill.Size = UDim2.new(0, 0, 1, 0)
+					S.Safe(opt.Callback)
+				end
+			end)
+		end)
+		depend(f, opt)
+		tooltip(f, opt)
+		return f
+	end
+
 	return P
 end
