@@ -132,6 +132,15 @@ Extra:Button("入力ダイアログ", {
 		})
 	end,
 })
+Extra:Banner("新しい部品が増えました", { Dismiss = true })
+Extra:Radio("モード選択", { Flag = "ex_radio", Options = { "通常", "高速", "省電力" }, Default = "通常" })
+Extra:Stepper("回数", { Flag = "ex_step", Min = 0, Max = 10, Default = 3 })
+local ExList = Extra:List("項目リスト", { Flag = "ex_list" })
+ExList.Add("サンプル")
+local ExLog = Extra:Log("ログ", {})
+ExLog.Add("起動しました")
+Extra:Rating("評価", { Flag = "ex_rating", Default = 3 })
+Extra:Divider()
 Extra:Button("設定をコピー", {
 	Callback = function()
 		local s = OSAGE:ExportConfig()
