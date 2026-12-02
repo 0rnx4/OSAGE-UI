@@ -52,7 +52,6 @@ S.ElementsParts.Keybind = function(ctx)
 		local function render()
 			local _, touch = S.Input.Get()
 			btn.BackgroundColor3 = capturing and T.Off or T.PanelDark
-			S.Tween(btn, { BackgroundTransparency = 0.3 }, 0.12)
 			if capturing then btn.Text = "入力待ち"
 			elseif touch then
 				if mode == "切替" then btn.Text = held and "タップ: オン" or "タップ: オフ"
