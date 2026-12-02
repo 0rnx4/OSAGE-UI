@@ -151,7 +151,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 				track.InputBegan:Connect(function(input)
 					if Core.inGrip(track, input) then return end
 					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-						S.Input.Start(input, function(inp)
+						S.Input.Poll(input, function(inp)
 							local p = math.clamp((inp.Position.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
 							if i == 5 then
 								alpha = p
