@@ -344,7 +344,7 @@ S.ElementsParts.Extras = function(ctx)
 		local step = opt.Step or 1
 		if type(step) ~= "number" or step ~= step or step <= 0 then step = 1 end
 		local function clampV(v)
-			if type(v) ~= "number" or v ~= v then v = opt.Default or min end
+			if type(v) ~= "number" or v ~= v then v = tonumber(opt.Default) or min end
 			return math.clamp(v, min, max)
 		end
 		local function read() return clampV(S.Store.Get(opt.Flag, opt.Default)) end
@@ -357,7 +357,8 @@ S.ElementsParts.Extras = function(ctx)
 			BackgroundTransparency = 1, Text = "", TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold,
 			TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 16,
 		}, f)
-		local function render() val.Text = tostring(value) .. (opt.Suffix or "") end
+		local suffix = (type(opt.Suffix) == "string" or type(opt.Suffix) == "number") and tostring(opt.Suffix) or ""
+		local function render() val.Text = tostring(value) .. suffix end
 		local function mkBtn(x, glyph, delta)
 			local b = Core.mk("TextButton", {
 				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, x, 0, 7), Size = UDim2.new(0, 30, 0, 30),
@@ -785,7 +786,8 @@ S.ElementsParts.Extras = function(ctx)
 		if max > 10 then max = 10 end
 		local function read()
 			local sv = S.Store.Get(opt.Flag, opt.Default or 0)
-			if type(sv) ~= "number" or sv ~= sv then sv = opt.Default or 0 end
+			if type(sv) ~= "number" or sv ~= sv then sv = tonumber(opt.Default) or 0 end
+			if type(sv) ~= "number" or sv ~= sv or sv == math.huge or sv == -math.huge then sv = 0 end
 			return math.clamp(math.floor(sv), 0, max)
 		end
 		local value = read()
