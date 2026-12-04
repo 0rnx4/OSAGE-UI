@@ -336,8 +336,11 @@ S.ElementsParts.Extras = function(ctx)
 	function P.Stepper(text, opt)
 		opt = norm(opt or {})
 		local fire = Core.firer()
-		local min = opt.Min or 0
-		local max = opt.Max or 100
+		local min = tonumber(opt.Min) or 0
+		local max = tonumber(opt.Max) or 100
+		if min ~= min or min == math.huge or min == -math.huge then min = 0 end
+		if max ~= max or max == math.huge or max == -math.huge then max = 100 end
+		if min > max then min, max = max, min end
 		local step = opt.Step or 1
 		if type(step) ~= "number" or step ~= step or step <= 0 then step = 1 end
 		local function clampV(v)
@@ -643,8 +646,10 @@ S.ElementsParts.Extras = function(ctx)
 		local logH = opt.Height or 110
 		if type(logH) ~= "number" or logH ~= logH or logH < 40 then logH = 110 end
 		if logH > 400 then logH = 400 end
-		local maxLines = opt.MaxLines or 80
-		if type(maxLines) ~= "number" or maxLines < 5 then maxLines = 80 end
+		local maxLines = tonumber(opt.MaxLines) or 80
+		if maxLines ~= maxLines or maxLines == math.huge or maxLines < 5 then maxLines = 80 end
+		if maxLines > 2000 then maxLines = 2000 end
+		maxLines = math.floor(maxLines)
 		local f = card(text, 40 + logH + extraH(opt))
 		titleIn(f, text)
 		descIn(f, opt.Desc, 34 + logH)
@@ -669,7 +674,12 @@ S.ElementsParts.Extras = function(ctx)
 		function obj.Add(line)
 			if line == nil then return end
 			table.insert(lines, tostring(line))
-			while #lines > maxLines do table.remove(lines, 1) end
+			if #lines > maxLines then
+				local drop = #lines - maxLines + 16
+				local kept = {}
+				for i = drop + 1, #lines do kept[#kept + 1] = lines[i] end
+				lines = kept
+			end
 			render()
 		end
 		function obj.Clear()
