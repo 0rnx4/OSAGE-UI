@@ -108,12 +108,19 @@ S.ElementsParts.Slider = function(ctx)
 			if knobScale then S.Tween(knobScale, { Scale = 1 }, 0.12) end
 		end)
 		local suffix = (type(opt.Suffix) == "string" or type(opt.Suffix) == "number") and tostring(opt.Suffix) or ""
+		local fmtStr = "%." .. dec .. "f"
+		local function lockScroll(d)
+			local n = (scrollPage:GetAttribute("OsageSLock") or 0) + d
+			if n < 0 then n = 0 end
+			scrollPage:SetAttribute("OsageSLock", n)
+			scrollPage.ScrollingEnabled = n <= 0
+		end
 		local function render()
 			local p = (value - minV) / math.max(0.000001, maxV - minV)
 			fill.Size = UDim2.new(p, 0, 1, 0)
 			knob.Position = UDim2.new(p, 0, 0.5, 0)
 			if dec > 0 then
-				lab.Text = string.format("%." .. dec .. "f", value) .. suffix
+				lab.Text = string.format(fmtStr, value) .. suffix
 			else
 				lab.Text = tostring(value) .. suffix
 			end
@@ -139,11 +146,11 @@ S.ElementsParts.Slider = function(ctx)
 				S.Tween(knobScale, { Scale = 1.18 }, 0.1)
 				S.Input.Poll(input, function(i) setFromX(i.Position.X) end, function(preempted)
 					dragging = false
-					scrollPage.ScrollingEnabled = true
+					lockScroll(-1)
 					if knobScale then S.Tween(knobScale, { Scale = 1 }, 0.1) end
 					if not preempted then commit() end
 				end)
-				scrollPage.ScrollingEnabled = false
+				lockScroll(1)
 			end
 		end)
 		minus.Activated:Connect(function() value = snap(value - step) render() commit() end)
@@ -199,9 +206,13 @@ S.ElementsParts.Slider = function(ctx)
 		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17, Size = UDim2.new(0, 0, 1, 0) }, track)
 		Core.grad(fill, 230)
 		local obj = { Frame = f }
+		local rendered = false
 		function obj.Set(v)
 			if type(v) ~= "number" or v ~= v then v = 0 end
-			value = math.clamp(v, 0, 100)
+			local nv = math.clamp(v, 0, 100)
+			if rendered and nv == value then return end
+			rendered = true
+			value = nv
 			S.Tween(fill, { Size = UDim2.new(value / 100, 0, 1, 0) }, 0.25)
 			lab.Text = tostring(math.floor(value + 0.5)) .. "%"
 		end
