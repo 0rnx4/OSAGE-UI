@@ -66,7 +66,13 @@ applyPalette("ガラス")
 function Theme.Apply(name) return applyPalette(name) end
 
 local function validColor(v)
-	if type(v) == "Color3" then return v end
+	if type(v) == "Color3" then
+		local r, g, b = v.R, v.G, v.B
+		local function fin(x) return type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge end
+		if fin(r) and fin(g) and fin(b) and r >= 0 and r <= 1 and g >= 0 and g <= 1 and b >= 0 and b <= 1 then return v end
+		local function cl(x) if not fin(x) then return 0 end return math.clamp(x, 0, 1) end
+		return Color3.new(cl(r), cl(g), cl(b))
+	end
 	if type(v) == "table" and type(v.R) == "number" and type(v.G) == "number" and type(v.B) == "number" then
 		local r, g, b = v.R, v.G, v.B
 		if r == r and g == g and b == b and r >= 0 and r <= 1 and g >= 0 and g <= 1 and b >= 0 and b <= 1 then
@@ -76,9 +82,18 @@ local function validColor(v)
 	return nil
 end
 
+local BASE = {}
+for k, v in pairs(Palettes["ガラス"]) do BASE[k] = v end
+local BUILTIN = {}
+for n in pairs(Palettes) do BUILTIN[n] = true end
+
 function Theme.Register(name, pal)
 	if type(name) ~= "string" or name == "" or type(pal) ~= "table" then return false end
-	local base = Palettes["ガラス"]
+	if BUILTIN[name] then
+		if S.Err then S.Err.note("element") end
+		return false, "builtin"
+	end
+	local base = BASE
 	local filled = {}
 	for k, v in pairs(base) do filled[k] = v end
 	for k, v in pairs(pal) do
@@ -89,11 +104,18 @@ function Theme.Register(name, pal)
 	end
 	local seenCols = {}
 	for _, v in pairs(filled) do
-		local key = string.format("%.4f,%.4f,%.4f", v.R, v.G, v.B)
-		if seenCols[key] then return false end
+		local key = math.floor(v.R * 255 + 0.5) * 65536 + math.floor(v.G * 255 + 0.5) * 256 + math.floor(v.B * 255 + 0.5)
+		if seenCols[key] then
+			if S.Err then S.Err.note("element") end
+			return false, "duplicate"
+		end
 		seenCols[key] = true
 	end
 	Palettes[name] = filled
+	local va = pal.VeilA
+	if type(va) == "number" and va == va and va ~= math.huge and va ~= -math.huge then
+		Theme.VeilA[name] = math.clamp(va, 0, 1)
+	end
 	return true
 end
 
@@ -135,6 +157,8 @@ function Theme.Swap(root, name, from)
 		if not bgClass[cn] then return end
 		local bg = swapColor(o.BackgroundColor3)
 		if bg then o.BackgroundColor3 = bg end
+		local bc = swapColor(o.BorderColor3)
+		if bc then o.BorderColor3 = bc end
 		if cn == "TextLabel" or cn == "TextButton" or cn == "TextBox" then
 			local tc = swapColor(o.TextColor3)
 			if tc then o.TextColor3 = tc end
