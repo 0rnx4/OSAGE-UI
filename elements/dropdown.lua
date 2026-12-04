@@ -43,7 +43,7 @@ S.ElementsParts.Dropdown = function(ctx)
 		local ctl = { open = false }
 		function ctl.Layout(rows)
 			local h = math.min(rows * ROW, MAXLIST)
-			list.Size = UDim2.new(1, -16, 0, h)
+			if rows > 0 then list.Size = UDim2.new(1, -16, 0, h) end
 			local extra = ctl.open and (h + 6) or 0
 			f:SetAttribute("Extra", extra)
 			local target = UDim2.new(1, 0, 0, rowH(baseH) + extra)
@@ -172,13 +172,16 @@ S.ElementsParts.Dropdown = function(ctx)
 						S.Store.Set(opt.Flag, out)
 						fire(opt.Callback, out)
 					else
+						local changed = name ~= value
 						value = name
 						paintAll()
 						ctl.open = false
 						ctl.Layout(0)
 						renderBtn()
-						S.Store.Set(opt.Flag, value)
-						fire(opt.Callback, value)
+						if changed then
+							S.Store.Set(opt.Flag, value)
+							fire(opt.Callback, value)
+						end
 					end
 				end)
 			end
@@ -277,6 +280,7 @@ S.ElementsParts.Dropdown = function(ctx)
 			local before = multi and table.concat(selectedList(), "\n") or value
 			for _, ob in pairs(btns) do ob:Destroy() end
 			btns = {}
+		btnLowers = {}
 			built = false
 			syncSearch()
 			if multi then
