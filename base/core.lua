@@ -202,15 +202,29 @@ local function embeddedSource(asset)
 		local stem, ext = string.match(name, "^(.-)(%.[^%.]*)$")
 		if stem then name = stem .. "_" .. tostring(asset.Checksum) .. ext end
 	end
+	local function cksum(data)
+		local sum = 0
+		for i = 1, #data do sum = (sum + data:byte(i)) % 1000003 end
+		return sum
+	end
 	local need = true
 	if isfile and readfile then
 		local okF, exists = pcall(isfile, name)
 		if okF and exists then
 			local okR, cur = pcall(readfile, name)
-			if okR and type(cur) == "string" and #cur == (asset.Size or -1) then need = false end
+			if okR and type(cur) == "string" and #cur == (asset.Size or -1) then
+				if not asset.Checksum or cksum(cur) == asset.Checksum then need = false end
+			end
 		end
 	end
-	if need then pcall(writefile, name, b64decode(asset.B64)) end
+	if need then
+		local data = b64decode(asset.B64)
+		if asset.Checksum and cksum(data) ~= asset.Checksum then
+			if S.Err then S.Err.note("store") end
+			return nil, name
+		end
+		pcall(writefile, name, data)
+	end
 	return tryGetters(name), name
 end
 
