@@ -80,7 +80,7 @@ Main:Code("print('hello')")
 local Settings = Window:Tab("設定")
 Settings:Dropdown("テーマ", {
 	Options = { "ガラス", "モノクロ", "ダーク", "ライト", "ミッドナイト" },
-	Default = "モノクロ",
+	Default = "ガラス",
 	Callback = function(v) OSAGE:SetTheme(v) end,
 })
 Settings:Slider("大きさ", {
