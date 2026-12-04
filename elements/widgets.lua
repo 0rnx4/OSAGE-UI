@@ -294,8 +294,10 @@ S.ElementsParts.Widgets = function(ctx)
 	function P.Gauge(text, opt)
 		opt = norm(opt or {})
 		local fire = Core.firer()
-		local min = opt.Min or 0
-		local max = opt.Max or 100
+		local min = tonumber(opt.Min) or 0
+		local max = tonumber(opt.Max) or 100
+		if min ~= min or min == math.huge or min == -math.huge then min = 0 end
+		if max ~= max or max == math.huge or max == -math.huge then max = 100 end
 		if max <= min then max = min + 1 end
 		local value = min
 		local f = card(text, 62 + extraH(opt))
@@ -319,7 +321,7 @@ S.ElementsParts.Widgets = function(ctx)
 		local function render()
 			local frac = math.clamp((value - min) / (max - min), 0, 1)
 			fill.Size = UDim2.new(frac, 0, 1, 0)
-			val.Text = tostring(math.floor(value * 100 + 0.5) / 100) .. (opt.Suffix or "")
+			val.Text = tostring(math.floor(value * 100 + 0.5) / 100) .. ((type(opt.Suffix) == "string" or type(opt.Suffix) == "number") and tostring(opt.Suffix) or "")
 		end
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
@@ -432,12 +434,23 @@ S.ElementsParts.Widgets = function(ctx)
 		end
 		hitbox.InputBegan:Connect(function(input)
 			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
-			if ctx.scrollPage then ctx.scrollPage.ScrollingEnabled = false end
+			if ctx.scrollPage then
+				local sp = ctx.scrollPage
+				local n = (sp:GetAttribute("OsageSLock") or 0) + 1
+				sp:SetAttribute("OsageSLock", n)
+				sp.ScrollingEnabled = false
+			end
 			dragging = true
 			setFromX(input.Position.X)
 			S.Input.Poll(input, function(i) setFromX(i.Position.X) end, function()
 				dragging = false
-				if ctx.scrollPage then ctx.scrollPage.ScrollingEnabled = true end
+				if ctx.scrollPage then
+					local sp = ctx.scrollPage
+					local n = (sp:GetAttribute("OsageSLock") or 0) - 1
+					if n < 0 then n = 0 end
+					sp:SetAttribute("OsageSLock", n)
+					sp.ScrollingEnabled = n <= 0
+				end
 				fire(opt.Callback, value)
 			end)
 		end)
