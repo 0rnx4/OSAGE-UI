@@ -55,25 +55,27 @@ S.ElementsParts.Widgets = function(ctx)
 		}, f)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
 		local data = {}
+		local function addRowFrame(row, ri)
+			local rf = Core.mk("Frame", {
+				Size = UDim2.new(1, 0, 0, 24), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.45,
+				LayoutOrder = ri, ZIndex = 16,
+			}, scroll)
+			Core.corner(rf, 6)
+			for ci = 1, #cols do
+				Core.mk("TextLabel", {
+					Position = UDim2.new((ci - 1) / #cols, 8, 0, 0), Size = UDim2.new(1 / #cols, -10, 1, 0),
+					BackgroundTransparency = 1, Text = tostring(row[ci] or ""), TextColor3 = ci == 1 and T.Text or T.Sub,
+					Font = Enum.Font.BuilderSans, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 17,
+				}, rf)
+			end
+			return rf
+		end
 		local function rebuild()
 			for _, c in ipairs(scroll:GetChildren()) do
 				if c:IsA("Frame") then c:Destroy() end
 			end
-			for ri, row in ipairs(data) do
-				local rf = Core.mk("Frame", {
-					Size = UDim2.new(1, 0, 0, 24), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.45,
-					LayoutOrder = ri, ZIndex = 16,
-				}, scroll)
-				Core.corner(rf, 6)
-				for ci = 1, #cols do
-					Core.mk("TextLabel", {
-						Position = UDim2.new((ci - 1) / #cols, 8, 0, 0), Size = UDim2.new(1 / #cols, -10, 1, 0),
-						BackgroundTransparency = 1, Text = tostring(row[ci] or ""), TextColor3 = ci == 1 and T.Text or T.Sub,
-						Font = Enum.Font.BuilderSans, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
-						TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 17,
-					}, rf)
-				end
-			end
+			for ri, row in ipairs(data) do addRowFrame(row, ri) end
 		end
 		local obj = { Frame = f }
 		function obj.SetRows(rows)
@@ -95,7 +97,7 @@ S.ElementsParts.Widgets = function(ctx)
 			local r = {}
 			for ci = 1, #cols do r[ci] = row[ci] end
 			table.insert(data, r)
-			rebuild()
+			addRowFrame(r, #data)
 			fire(opt.Callback, data)
 		end
 		function obj.Clear()
@@ -579,14 +581,15 @@ S.ElementsParts.Widgets = function(ctx)
 			S.Store.Flush()
 			fire(opt.Callback, current())
 		end
-		stepperRow(holder, 0, "時", hh, 0, 23, function(v) hh = v changed() end)
-		stepperRow(holder, 29, "分", mi, 0, 59, function(v) mi = v changed() end)
+		local setH = stepperRow(holder, 0, "時", hh, 0, 23, function(v) hh = v changed() end)
+		local setM = stepperRow(holder, 29, "分", mi, 0, 59, function(v) mi = v changed() end)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
 			if type(v) ~= "string" then return end
 			local a, b = string.match(v, "^(%d+):(%d+)$")
 			if not a then return end
 			hh, mi = math.clamp(tonumber(a), 0, 23), math.clamp(tonumber(b), 0, 59)
+			setH(hh) setM(mi)
 			S.Store.Set(opt.Flag, current())
 			S.Store.Flush()
 			if not silent then fire(opt.Callback, current()) end
@@ -632,33 +635,39 @@ S.ElementsParts.Widgets = function(ctx)
 			AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 16,
 		}, f)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
-		local function rebuild()
-			for _, c in ipairs(scroll:GetChildren()) do
-				if c:IsA("TextButton") then c:Destroy() end
+		local rowPool = {}
+		local function buildRows()
+			for _, r in ipairs(rowPool) do r.btn:Destroy() end
+			rowPool = {}
+			for _, item in ipairs(items) do
+				local row = Core.mk("TextButton", {
+					Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.45,
+					LayoutOrder = 0, Text = "", ZIndex = 16,
+				}, scroll)
+				Core.corner(row, 6)
+				Core.mk("TextLabel", {
+					Position = UDim2.new(0, 8, 0, 0), Size = UDim2.new(1, -16, 1, 0), BackgroundTransparency = 1,
+					Text = item, TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 12,
+					TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 17,
+				}, row)
+				row.Activated:Connect(function() fire(opt.Callback, item) end)
+				table.insert(rowPool, { btn = row, lower = string.lower(item) })
 			end
+		end
+		local function rebuild()
 			local q = string.lower(query)
 			local order = 0
-			for _, item in ipairs(items) do
-				if q == "" or string.find(string.lower(item), q, 1, true) then
-					order += 1
-					local row = Core.mk("TextButton", {
-						Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.45,
-						LayoutOrder = order, Text = "", ZIndex = 16,
-					}, scroll)
-					Core.corner(row, 6)
-					Core.mk("TextLabel", {
-						Position = UDim2.new(0, 8, 0, 0), Size = UDim2.new(1, -16, 1, 0), BackgroundTransparency = 1,
-						Text = item, TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 12,
-						TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 17,
-					}, row)
-					row.Activated:Connect(function() fire(opt.Callback, item) end)
-				end
+			for _, r in ipairs(rowPool) do
+				local vis = (q == "") or (string.find(r.lower, q, 1, true) ~= nil)
+				r.btn.Visible = vis
+				if vis then order += 1 r.btn.LayoutOrder = order end
 			end
 		end
 		box:GetPropertyChangedSignal("Text"):Connect(function()
 			query = box.Text
 			rebuild()
 		end)
+		buildRows()
 		rebuild()
 		local obj = { Frame = f }
 		function obj.SetItems(v)
@@ -666,6 +675,7 @@ S.ElementsParts.Widgets = function(ctx)
 			if type(v) == "table" then
 				for _, x in ipairs(v) do if type(x) == "string" then table.insert(items, x) end end
 			end
+			buildRows()
 			rebuild()
 		end
 		function obj.Get()
