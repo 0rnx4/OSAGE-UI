@@ -73,7 +73,7 @@ function Window.Create(opts)
 			NumberSequenceKeypoint.new(1, 0.95),
 		}),
 	}, veil)
-	Window.Bg = { Img = bgImg, Veil = veil }
+	local bgRef = { Img = bgImg, Veil = veil }
 
 	local header = Core.mk("Frame", {
 		Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, BorderSizePixel = 0,
@@ -193,7 +193,7 @@ function Window.Create(opts)
 		Image = iconSrc, ScaleType = Enum.ScaleType.Crop, Visible = false, ZIndex = 40,
 	}, gui)
 	floatBtn:SetAttribute("NoThemeImg", true)
-	Core.corner(floatBtn, 24)
+	Core.corner(floatBtn, 13)
 	Core.stroke(floatBtn, 0.45)
 	local floatScale = Core.mk("UIScale", { Scale = 1 }, floatBtn)
 	if iconSrc == "" then
@@ -421,7 +421,7 @@ function Window.Create(opts)
 			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 16,
 		}, btn)
 		if S.Anim then
-			S.Delay((order - 1) * 0.04, function()
+			S.Delay((math.min(order, 8) - 1) * 0.04, function()
 				S.Anim.nudge(mark, -6, 0, 0.16)
 				S.Anim.nudge(label, -6, 0, 0.16)
 			end)
@@ -538,8 +538,14 @@ function Window.Create(opts)
 			local show = v and true or false
 			tab.Button.Visible = show
 			if not show and tab.Page.Visible then
+				local fell = false
 				for _, t in ipairs(tabs) do
-					if t ~= tab and t.Button.Visible then t.Select() break end
+					if t ~= tab and t.Button.Visible then t.Select() fell = true break end
+				end
+				if not fell then
+					tab.Page.Visible = false
+					if currentTab == tab then currentTab = nil end
+					if tabPill then tabPill.Visible = false end
 				end
 			end
 		end
@@ -558,9 +564,13 @@ function Window.Create(opts)
 		designTab = dtab
 		local designHomeTheme = winTheme
 		local designBuilt = false
+		local designBuildBody
 		buildDesignFn = function()
 			if designBuilt then return end
-			designBuilt = true
+			local okB = pcall(function() designBuildBody() end)
+			if okB then designBuilt = true elseif S.Err then S.Err.note("element") end
+		end
+		designBuildBody = function()
 			local dapi = S.Elements.New(dtab.Page)
 			local building = true
 		dapi.Button({ Text = "← 戻る", Callback = function()
@@ -606,7 +616,7 @@ function Window.Create(opts)
 		dapi.Dropdown({ Text = "背景の見せ方", Options = { "通常", "薄く", "オフ" }, Default = "通常", Callback = function(v)
 			if not building then lib.SetBackground(v) end
 		end })
-		dapi.Slider({ Text = "大きさ", Min = 0.7, Max = 1.4, Step = 0.05, Decimals = 2, Default = lib.Scale or 1, Callback = function(v)
+		dapi.Slider({ Text = "大きさ", Min = 0.7, Max = 1.4, Step = 0.05, Decimals = 2, Default = baseScale, Callback = function(v)
 			if not building then lib.SetScale(v) end
 		end })
 		dapi.Button({ Text = "デザインをリセット", Callback = function()
@@ -647,8 +657,11 @@ function Window.Create(opts)
 			end
 			return false
 		end
+		local lowerCache = setmetatable({}, { __mode = "k" })
 		local function nameHit(e)
-			return string.find(string.lower(e:GetAttribute("SearchName") or ""), q, 1, true) ~= nil
+			local low = lowerCache[e]
+			if not low then low = string.lower(e:GetAttribute("SearchName") or "") lowerCache[e] = low end
+			return string.find(low, q, 1, true) ~= nil
 		end
 		local function matches(e)
 			if nameHit(e) then return true end
@@ -681,7 +694,16 @@ function Window.Create(opts)
 	end
 
 	S._searchHooks = S._searchHooks or {}
-	local searchHook = function() if search.Text ~= "" then applySearch() end end
+	local searchHook = function(newEl)
+		if search.Text == "" then return end
+		if newEl then
+			local node = newEl
+			local inside = false
+			while node do if node == gui then inside = true break end node = node.Parent end
+			if not inside then return end
+		end
+		applySearch()
+	end
 	table.insert(S._searchHooks, searchHook)
 
 	function lib.Prompt(a, b)
@@ -998,7 +1020,7 @@ function Window.Create(opts)
 	relayout()
 
 
-	lib._bg = Window.Bg
+	lib._bg = bgRef
 	S.Windows = S.Windows or {}
 	table.insert(S.Windows, lib)
 	lastGen = S.Store.Gen or 0
