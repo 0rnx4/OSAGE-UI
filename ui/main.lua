@@ -22,7 +22,7 @@ function Lib.Notify() end
 function Lib.SetTheme(a, b)
 	local name = (a == Lib) and b or a
 	local ok = false
-	for _, w in ipairs(S.Windows or {}) do
+	for _, w in pairs(S.Windows or {}) do
 		if w.SetTheme and w.SetTheme(name) then ok = true end
 	end
 	if ok then
@@ -38,6 +38,7 @@ function Lib.RegisterElement(a, b, c)
 	if type(name) == "string" and type(fn) == "function" then
 		S.CustomElements = S.CustomElements or {}
 		S.CustomElements[name] = fn
+		if S.Windows and next(S.Windows) and S.Err then S.Err.note("element") end
 	end
 end
 
@@ -56,7 +57,7 @@ end
 function Lib.FormatNumber(a, b)
 	local n
 	if a == Lib then n = b else n = a end
-	if type(n) ~= "number" or n ~= n then return "0" end
+	if type(n) ~= "number" or n ~= n or n == math.huge or n == -math.huge then return "0" end
 	local neg = n < 0
 	local int = math.floor(math.abs(n))
 	local str = string.format("%.0f", int)
@@ -71,7 +72,7 @@ end
 function Lib.FormatCompact(a, b)
 	local n
 	if a == Lib then n = b else n = a end
-	if type(n) ~= "number" or n ~= n then return "0" end
+	if type(n) ~= "number" or n ~= n or n == math.huge or n == -math.huge then return "0" end
 	local abs = math.abs(n)
 	if abs >= 1e6 then return string.format("%.1fM", n / 1e6) end
 	if abs >= 1e3 then return string.format("%.1fK", n / 1e3) end
@@ -127,13 +128,15 @@ function Lib.Debounce(a, b, c)
 	if type(fn) ~= "function" then return function() end end
 	if type(wait) ~= "number" or wait ~= wait or wait < 0 then wait = 0.3 end
 	local gen = 0
+	local alive = true
+	if S.Reg then S.Reg.add("timer", function() alive = false end) end
 	return function(...)
 		gen += 1
 		local g = gen
 		local args = { ... }
 		local argc = select("#", ...)
 		S.Delay(wait, function()
-			if gen == g then S.Safe(fn, table.unpack(args, 1, argc)) end
+			if alive and gen == g then S.Safe(fn, table.unpack(args, 1, argc)) end
 		end)
 	end
 end
@@ -157,9 +160,16 @@ function Lib.Watch(a, b, c)
 	local flag, fn
 	if a == Lib then flag, fn = b, c else flag, fn = a, b end
 	if type(flag) ~= "string" or type(fn) ~= "function" then return function() end end
-	return S.Store.OnChange(function(fl, v)
+	local rawOff = S.Store.OnChange(function(fl, v)
 		if fl == flag then S.Safe(fn, v) end
 	end)
+	local regItem
+	local function off()
+		rawOff()
+		if regItem then S.Reg.drop(regItem) regItem = nil end
+	end
+	if S.Reg then regItem = S.Reg.add("conn", off) end
+	return off
 end
 
 function Lib.BindKey(a, b, c)
@@ -171,6 +181,7 @@ function Lib.BindKey(a, b, c)
 	local UIS = game:GetService("UserInputService")
 	local conn = UIS.InputBegan:Connect(function(input, gpe)
 		if gpe then return end
+		if S.__kbCapCancel or S.__kbCapInput == input then return end
 		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == kc then
 			S.Safe(fn)
 		end
@@ -223,7 +234,8 @@ Lib.Math = {
 		return math.floor(mnum(v, 0) * m + 0.5) / m
 	end,
 	Map = function(v, a2, b2, c2, d2)
-		if b2 == a2 or v ~= v then return c2 end
+		v, a2, b2, c2, d2 = mnum(v, 0), mnum(a2, 0), mnum(b2, 0), mnum(c2, 0), mnum(d2, 0)
+		if b2 == a2 then return c2 end
 		return c2 + (math.clamp((v - a2) / (b2 - a2), 0, 1)) * (d2 - c2)
 	end,
 }
@@ -285,11 +297,17 @@ function Lib.ImportConfig(a, b)
 		return game:GetService("HttpService"):JSONDecode(str)
 	end)
 	if not ok or type(data) ~= "table" then return false end
+	local imported, changed = 0, false
 	for k, v in pairs(data) do
-		if type(k) == "string" then S.Store.Set(k, v) end
+		if type(k) == "string" then
+			imported += 1
+			if S.Store.Peek(k) ~= v then changed = true end
+			S.Store.Set(k, v)
+		end
 	end
+	if imported == 0 then return false end
 	S.Store.Flush()
-	refreshAll()
+	if changed then refreshAll() end
 	return true
 end
 
@@ -303,7 +321,7 @@ function Lib.Unload()
 	end
 	S.Store.Flush()
 	local wins = {}
-	for _, w in ipairs(S.Windows or {}) do table.insert(wins, w) end
+	for _, w in pairs(S.Windows or {}) do table.insert(wins, w) end
 	for _, w in ipairs(wins) do
 		pcall(function() w.Gui:Destroy() end)
 	end
@@ -321,7 +339,7 @@ function Lib.Health()
 	if S.Err then for k, v in pairs(S.Err.counts) do errs[k] = v end end
 	return {
 		Version = Lib.Version,
-		Windows = S.Windows and #S.Windows or 0,
+		Windows = (function() local n = 0 if S.Windows then for _ in pairs(S.Windows) do n += 1 end end return n end)(),
 		Registry = S.Reg and S.Reg.count() or 0,
 		Errors = errs,
 		Profile = S.Store and S.Store.Profile or nil,
