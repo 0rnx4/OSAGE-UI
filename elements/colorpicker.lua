@@ -79,7 +79,12 @@ S.ElementsParts.ColorPicker = function(ctx)
 			S.Store.Set(opt.Flag, q)
 			if not silent then fire(opt.Callback, col, alpha) end
 		end
+		local lastPaintKey = nil
 		local function paint()
+			local pkey = ((math.floor(col.R * 255 + 0.5) * 256 + math.floor(col.G * 255 + 0.5)) * 256 + math.floor(col.B * 255 + 0.5)) * 256 + math.floor(alpha * 255 + 0.5)
+			pkey = pkey * 256 + math.floor(hueState * 255 + 0.5)
+			if pkey == lastPaintKey then return end
+			lastPaintKey = pkey
 			swatch.BackgroundColor3 = col
 			swatch.BackgroundTransparency = 1 - alpha
 			local hNow, sNow = col:ToHSV()
