@@ -32,25 +32,46 @@ function Store.Load()
 				if okL and isfL then file = legacy ok, isf = true, true end
 			end
 		end
+		local decoded = false
 		if ok and isf then
 			local okR, raw = pcall(readfile, file)
 			if okR and type(raw) == "string" then
 				local okJ, data = pcall(function() return Http:JSONDecode(raw) end)
 				if okJ and type(data) == "table" then
+					decoded = true
 					if data[1] ~= nil then local clean = {} for k, v in pairs(data) do if type(k) == "string" then clean[k] = v end end data = clean end
 					Store.Data = data
+				end
+			end
+		end
+		if not decoded and Store.Profile then
+			if S.Err then S.Err.note("store") end
+			local legacy = "osage_" .. tostring(Store.Profile) .. ".json"
+			if legacy ~= file then
+				local okL, isfL = pcall(isfile, legacy)
+				if okL and isfL then
+					local okR2, raw2 = pcall(readfile, legacy)
+					if okR2 and type(raw2) == "string" then
+						local okJ2, data2 = pcall(function() return Http:JSONDecode(raw2) end)
+						if okJ2 and type(data2) == "table" then
+							if data2[1] ~= nil then local clean = {} for k, v in pairs(data2) do if type(k) == "string" then clean[k] = v end end data2 = clean end
+							Store.Data = data2
+						end
+					end
 				end
 			end
 		end
 	end
 end
 
+local SAN_DROP = {}
 local function sanitize(v, depth, seen)
 	if type(v) == "number" then
 		if v ~= v or v == math.huge or v == -math.huge then return 0 end
 		return v
 	end
-	if type(v) ~= "table" then return v end
+	if type(v) == "string" or type(v) == "boolean" or v == nil then return v end
+	if type(v) ~= "table" then return SAN_DROP end
 	if depth <= 0 or seen[v] then return {} end
 	seen[v] = true
 	local hasArr, hasHash = false, false
@@ -98,7 +119,18 @@ function Store.Save()
 	local ok = S.Delay(0.4, function()
 		Store.Pending = false
 		if Store.Dirty then
-			if writeNow() then Store.Dirty = false end
+			if writeNow() then
+				Store.Dirty = false
+				Store._saveRetries = 0
+			else
+				if S.Err then S.Err.note("store") end
+				Store._saveRetries = (Store._saveRetries or 0) + 1
+				if Store._saveRetries <= 2 then
+					S.Delay(2, function()
+						if Store.Dirty and writeNow() then Store.Dirty = false Store._saveRetries = 0 end
+					end)
+				end
+			end
 		end
 	end)
 	if not ok then
@@ -109,7 +141,8 @@ end
 
 function Store.Flush()
 	if Store.Dirty then
-		if writeNow() then Store.Dirty = false end
+		if writeNow() then Store.Dirty = false
+		elseif S.Err then S.Err.note("store") end
 	end
 end
 
@@ -218,6 +251,7 @@ end
 
 function Store.SetProfile(name, noRemember)
 	Store.Flush()
+	if type(name) == "string" then name = string.match(name, "^%s*(.-)%s*$") end
 	if name == "" or name == "default" then name = nil end
 	Store.Profile = name
 	if not noRemember then Store.RememberProfile() end
