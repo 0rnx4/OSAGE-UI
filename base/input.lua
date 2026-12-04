@@ -82,11 +82,12 @@ local RunService = game:GetService("RunService")
 function Input.Poll(input, move, done)
 	ensure()
 	local conn
-	local function stop(cancelled)
+	local stop
+	local function baseStop(cancelled)
 		if not conn then return end
 		conn:Disconnect()
 		conn = nil
-		polls[stop] = nil
+		if stop then polls[stop] = nil end
 		if done then pcall(done, cancelled) end
 	end
 	conn = RunService.Heartbeat:Connect(function()
@@ -96,16 +97,16 @@ function Input.Poll(input, move, done)
 		end
 		if not pcall(move, input) then stop(true) end
 	end)
-	polls[stop] = true
+	stop = baseStop
 	if S.Reg then
 		local item
-		item = S.Reg.add("poll", function() stop(true) end)
-		local baseStop = stop
+		item = S.Reg.add("poll", function() baseStop(true) end)
 		stop = function(cancelled)
 			if item then S.Reg.drop(item) item = nil end
 			baseStop(cancelled)
 		end
 	end
+	polls[stop] = true
 	pcall(move, input)
 	return stop
 end
