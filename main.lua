@@ -1,24 +1,24 @@
-local PIN = "816e2aff768f0b00ecf7ac5f946d9d4b6149bc71"
+local PIN = "2b0744b2688a7ef506c98f962e7ffec61b8c1e43"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
-	{ name = "theme", path = "base/theme.lua", size = 7207, hash = 49747218 },
-	{ name = "core", path = "base/core.lua", size = 13528, hash = 2514022678 },
+	{ name = "theme", path = "base/theme.lua", size = 7728, hash = 967603357 },
+	{ name = "core", path = "base/core.lua", size = 13540, hash = 4233267125 },
 	{ name = "anim", path = "base/anim.lua", size = 578, hash = 3556530450 },
 	{ name = "assetdata", path = "base/assetdata.lua", size = 83083, hash = 3861307946 },
-	{ name = "input", path = "base/input.lua", size = 4081, hash = 4129322161 },
-	{ name = "storage", path = "base/storage.lua", size = 5545, hash = 338720926 },
-	{ name = "kit", path = "elements/kit.lua", size = 11877, hash = 2522931345 },
+	{ name = "input", path = "base/input.lua", size = 4111, hash = 3821202848 },
+	{ name = "storage", path = "base/storage.lua", size = 6338, hash = 3024293452 },
+	{ name = "kit", path = "elements/kit.lua", size = 12884, hash = 677052374 },
 	{ name = "basics", path = "elements/basics.lua", size = 11913, hash = 3207655581 },
-	{ name = "extras", path = "elements/extras.lua", size = 32346, hash = 410948032 },
-	{ name = "widgets", path = "elements/widgets.lua", size = 30896, hash = 1870827288 },
+	{ name = "extras", path = "elements/extras.lua", size = 32788, hash = 1291377253 },
+	{ name = "widgets", path = "elements/widgets.lua", size = 31226, hash = 2718365622 },
 	{ name = "toggle", path = "elements/toggle.lua", size = 2965, hash = 1489582366 },
 	{ name = "slider", path = "elements/slider.lua", size = 7845, hash = 2541535636 },
 	{ name = "textbox", path = "elements/textbox.lua", size = 4117, hash = 1782286863 },
-	{ name = "dropdown", path = "elements/dropdown.lua", size = 10798, hash = 1963328336 },
+	{ name = "dropdown", path = "elements/dropdown.lua", size = 10891, hash = 504398381 },
 	{ name = "keybind", path = "elements/keybind.lua", size = 5695, hash = 3817640998 },
-	{ name = "colorpicker", path = "elements/colorpicker.lua", size = 10110, hash = 3072611999 },
-	{ name = "window", path = "ui/window.lua", size = 38488, hash = 3171631125 },
-	{ name = "main", path = "ui/main.lua", size = 8671, hash = 2856870452 },
+	{ name = "colorpicker", path = "elements/colorpicker.lua", size = 10423, hash = 30021042 },
+	{ name = "window", path = "ui/window.lua", size = 39201, hash = 3734452733 },
+	{ name = "main", path = "ui/main.lua", size = 8885, hash = 2158074836 },
 }
 
 local function fnv(s)
