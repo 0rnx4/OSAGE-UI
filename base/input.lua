@@ -11,6 +11,7 @@ local function track(c)
 end
 
 local alive = false
+local dead = false
 local polls = {}
 local camConn = nil
 
@@ -27,6 +28,7 @@ local function evaluate()
 		local cbs = {}
 		for i, cb in ipairs(Input.Callbacks) do cbs[i] = cb end
 		for _, cb in ipairs(cbs) do
+			if not alive then break end
 			local ok = pcall(cb, compact, touch)
 			if not ok and S.Err then S.Err.note("input") end
 		end
@@ -42,6 +44,7 @@ local function bindCamera()
 			camConn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(evaluate)
 		end)
 	end
+	evaluate()
 end
 
 local function registerAll()
@@ -67,6 +70,12 @@ local function registerAll()
 		track(UIS:GetPropertyChangedSignal("PreferredInput"):Connect(evaluate))
 	end)
 	pcall(function()
+		track(UIS:GetPropertyChangedSignal("TouchEnabled"):Connect(evaluate))
+	end)
+	pcall(function()
+		track(UIS:GetPropertyChangedSignal("KeyboardEnabled"):Connect(evaluate))
+	end)
+	pcall(function()
 		track(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera))
 	end)
 	bindCamera()
@@ -74,6 +83,7 @@ local function registerAll()
 end
 
 local function ensure()
+	if dead then return end
 	if not alive then registerAll() end
 end
 
@@ -90,24 +100,33 @@ function Input.Poll(input, move, done)
 		if stop then polls[stop] = nil end
 		if done then pcall(done, cancelled) end
 	end
+	local function inputState()
+		return pcall(function() return input.UserInputState end)
+	end
 	conn = RunService.Heartbeat:Connect(function()
-		if input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel then
-			stop(input.UserInputState == Enum.UserInputState.Cancel)
+		local okS, st = inputState()
+		if not okS then stop(true) return end
+		if st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel then
+			stop(st == Enum.UserInputState.Cancel)
 			return
 		end
 		if not pcall(move, input) then stop(true) end
 	end)
 	stop = baseStop
 	if S.Reg then
-		local item
-		item = S.Reg.add("poll", function() baseStop(true) end)
-		stop = function(cancelled)
-			if item then S.Reg.drop(item) item = nil end
-			baseStop(cancelled)
+		local okR, item = pcall(S.Reg.add, "poll", function() baseStop(true) end)
+		if okR and item then
+			stop = function(cancelled)
+				if item then S.Reg.drop(item) item = nil end
+				baseStop(cancelled)
+			end
 		end
 	end
 	polls[stop] = true
-	pcall(move, input)
+	local ok0, st0 = inputState()
+	if not (ok0 and (st0 == Enum.UserInputState.End or st0 == Enum.UserInputState.Cancel)) then
+		pcall(move, input)
+	end
 	return stop
 end
 
@@ -142,6 +161,7 @@ function Input.OnKey(cb)
 end
 
 function Input.Destroy()
+	dead = true
 	local stops = {}
 	for stop in pairs(polls) do table.insert(stops, stop) end
 	for _, stop in ipairs(stops) do pcall(stop, false) end
@@ -149,6 +169,8 @@ function Input.Destroy()
 	conns = {}
 	if camConn then pcall(function() camConn:Disconnect() end) camConn = nil end
 	alive = false
+	Input.Compact = false
+	Input.Touch = false
 	Input.KeyHandlers = {}
 	Input.Callbacks = {}
 end
