@@ -138,6 +138,7 @@ function Window.Create(opts)
 	local minBtn = headBtn("-", -42, T.Text)
 	local closeBtn = headBtn("X", -8, Color3.fromRGB(170, 30, 30))
 	local tabsRef, designTab, designPrev, designBtn, buildDesignFn, closeDesignFn
+	local designCtl = {}
 	if opts.DesignButton ~= false then
 		designBtn = headBtn("●", -76, T.PanelDark)
 		designBtn.TextSize = 12
@@ -609,6 +610,7 @@ function Window.Create(opts)
 		local ddTheme = dapi.Dropdown({ Text = "テーマ", Options = themeNames, Default = winTheme, Callback = function(v)
 			if not building then lib.SetTheme(v) end
 		end })
+		designCtl.theme = ddTheme
 		dapi.Label({ Text = "自分の色（変えると「カスタム」になる）" })
 		local pal0 = T.Palettes[winTheme] or T.Palettes["ガラス"]
 		local cpPanel, cpAccent, cpText, cpBg
@@ -632,19 +634,19 @@ function Window.Create(opts)
 		cpAccent = dapi.ColorPicker({ Text = "アクセント", Default = pal0.PanelDark, Callback = applyCustom })
 		cpText = dapi.ColorPicker({ Text = "文字の色", Default = pal0.Text, Callback = applyCustom })
 		cpBg = dapi.ColorPicker({ Text = "背景の色", Default = pal0.Bg, Callback = applyCustom })
+		designCtl.pickers = { Panel = cpPanel, PanelDark = cpAccent, Text = cpText, Bg = cpBg }
 		dapi.Label({ Text = "背景と大きさ" })
-		dapi.Slider({ Text = "ベールの濃さ", Min = 0, Max = 1, Step = 0.02, Decimals = 2, Default = (lib._bg and lib._bg.Veil and lib._bg.Veil.BackgroundTransparency) or 0.85, Callback = function(v)
+		designCtl.veil = dapi.Slider({ Text = "ベールの濃さ", Min = 0, Max = 1, Step = 0.02, Decimals = 2, Default = (lib._bg and lib._bg.Veil and lib._bg.Veil.BackgroundTransparency) or 0.85, Callback = function(v)
 			if not building then lib.SetVeil(v) end
 		end })
-		dapi.Dropdown({ Text = "背景の見せ方", Options = { "通常", "薄く", "オフ" }, Default = "通常", Callback = function(v)
+		designCtl.bg = dapi.Dropdown({ Text = "背景の見せ方", Options = { "通常", "薄く", "オフ" }, Default = "通常", Callback = function(v)
 			if not building then lib.SetBackground(v) end
 		end })
-		dapi.Slider({ Text = "大きさ", Min = 0.7, Max = 1.4, Step = 0.05, Decimals = 2, Default = baseScale, Callback = function(v)
+		designCtl.scale = dapi.Slider({ Text = "大きさ", Min = 0.7, Max = 1.4, Step = 0.05, Decimals = 2, Default = baseScale, Callback = function(v)
 			if not building then lib.SetScale(v) end
 		end })
 		dapi.Button({ Text = "デザインをリセット", Callback = function()
-			lib.SetTheme(designHomeTheme)
-			if ddTheme then ddTheme:Set(designHomeTheme, true) end
+			lib.ResetDesign()
 		end })
 			building = false
 		end
@@ -792,13 +794,17 @@ function Window.Create(opts)
 		local btnW = math.min(96, math.floor((boxW - 28 - (#pbuttons - 1) * 8) / #pbuttons))
 		if btnW < 48 then btnW = 48 end
 		for i, b in ipairs(pbuttons) do
+			local primary = i == #pbuttons
 			local btn = Core.mk("TextButton", {
-				Size = UDim2.new(0, btnW, 0, 36), BackgroundColor3 = T.PanelDark, Text = b.Text,
-				TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 13,
+				Size = UDim2.new(0, btnW, 0, 36), BackgroundColor3 = primary and T.PanelDark or T.Panel,
+				BackgroundTransparency = primary and 0 or 0.3,
+				Text = b.Text,
+				TextColor3 = primary and T.TextOnDark or T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 13,
 				LayoutOrder = i, ZIndex = 83,
 			}, holder)
 			Core.corner(btn, 8)
-			Core.dip(btn, 0.25, 0)
+			if primary then Core.grad(btn, 230) else Core.stroke(btn, 0.6) end
+			Core.dip(btn, 0.25, primary and 0 or 0.3)
 			btn.Activated:Connect(function()
 				close()
 				if inputBox then S.Safe(b.Callback, inputBox.Text) else S.Safe(b.Callback) end
@@ -1012,6 +1018,26 @@ function Window.Create(opts)
 	if svO then winScale.Scale = svO end
 	if not savedScale and not opts.Scale then winScale.Scale = 0.9 end
 	baseScale = winScale.Scale
+	local homeScale = baseScale
+	local homeTheme = winTheme
+	function lib.ResetDesign(a)
+		lib.SetBackground("通常")
+		lib.SetTheme(homeTheme)
+		lib.SetScale(homeScale)
+		local pal = T.Palettes[homeTheme] or T.Palettes["ガラス"]
+		local ctl = designCtl
+		if ctl.theme then ctl.theme:Set(homeTheme, true) end
+		if ctl.bg then ctl.bg:Set("通常", true) end
+		if ctl.scale then ctl.scale:Set(homeScale, true) end
+		if ctl.veil and lib._bg and lib._bg.Veil then ctl.veil:Set(lib._bg.Veil.BackgroundTransparency, true) end
+		if ctl.pickers and pal then
+			if ctl.pickers.Panel then ctl.pickers.Panel:Set(pal.Panel, true) end
+			if ctl.pickers.PanelDark then ctl.pickers.PanelDark:Set(pal.PanelDark, true) end
+			if ctl.pickers.Text then ctl.pickers.Text:Set(pal.Text, true) end
+			if ctl.pickers.Bg then ctl.pickers.Bg:Set(pal.Bg, true) end
+		end
+		return true
+	end
 
 	local offRelayout = S.Input.OnChange(function() relayout() end)
 	local function fitToViewport()
