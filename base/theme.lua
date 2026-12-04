@@ -65,13 +65,33 @@ end
 applyPalette("ガラス")
 function Theme.Apply(name) return applyPalette(name) end
 
+local function validColor(v)
+	if type(v) == "Color3" then return v end
+	if type(v) == "table" and type(v.R) == "number" and type(v.G) == "number" and type(v.B) == "number" then
+		local r, g, b = v.R, v.G, v.B
+		if r == r and g == g and b == b and r >= 0 and r <= 1 and g >= 0 and g <= 1 and b >= 0 and b <= 1 then
+			return Color3.new(r, g, b)
+		end
+	end
+	return nil
+end
+
 function Theme.Register(name, pal)
 	if type(name) ~= "string" or name == "" or type(pal) ~= "table" then return false end
 	local base = Palettes["ガラス"]
 	local filled = {}
 	for k, v in pairs(base) do filled[k] = v end
 	for k, v in pairs(pal) do
-		if base[k] ~= nil and ((type(v) == "Color3") or (type(v) == "table" and type(v.R) == "number")) then filled[k] = v end
+		if base[k] ~= nil then
+			local c = validColor(v)
+			if c then filled[k] = c end
+		end
+	end
+	local seenCols = {}
+	for _, v in pairs(filled) do
+		local key = string.format("%.4f,%.4f,%.4f", v.R, v.G, v.B)
+		if seenCols[key] then return false end
+		seenCols[key] = true
 	end
 	Palettes[name] = filled
 	return true
