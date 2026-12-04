@@ -12,6 +12,7 @@ end
 
 local alive = false
 local dead = false
+local deadLib = nil
 local polls = {}
 local camConn = nil
 
@@ -83,7 +84,14 @@ local function registerAll()
 end
 
 local function ensure()
-	if dead then return end
+	if dead then
+		if S.Lib and S.Lib ~= deadLib then
+			dead = false
+			deadLib = nil
+		else
+			return
+		end
+	end
 	if not alive then registerAll() end
 end
 
@@ -162,6 +170,7 @@ end
 
 function Input.Destroy()
 	dead = true
+	deadLib = S.Lib
 	local stops = {}
 	for stop in pairs(polls) do table.insert(stops, stop) end
 	for _, stop in ipairs(stops) do pcall(stop, false) end
