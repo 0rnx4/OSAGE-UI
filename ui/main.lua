@@ -8,7 +8,7 @@ if S.Windows and next(S.Windows) then
 end
 
 local Lib = {}
-Lib.Version = "2.0"
+Lib.Version = "2.1"
 
 function Lib.CreateWindow(a, b)
 	local opts
@@ -26,7 +26,7 @@ function Lib.SetTheme(a, b)
 		if w.SetTheme and w.SetTheme(name) then ok = true end
 	end
 	if ok then
-		S.Theme.Current = name
+		if S.Theme.Apply then S.Theme.Apply(name) else S.Theme.Current = name end
 	elseif S.Theme.Apply and S.Theme.Apply(name) then
 		ok = true
 	end
