@@ -59,10 +59,16 @@ local function sanitize(v, depth, seen)
 	end
 	local out = {}
 	if hasArr and not hasHash then
-		for i = 1, #v do out[i] = sanitize(v[i], depth - 1, seen) end
+		for i = 1, #v do
+			local sv = sanitize(v[i], depth - 1, seen)
+			if sv ~= SAN_DROP then out[i] = sv end
+		end
 	else
 		for k, val in pairs(v) do
-			if type(k) == "string" then out[k] = sanitize(val, depth - 1, seen) end
+			if type(k) == "string" then
+				local sv = sanitize(val, depth - 1, seen)
+				if sv ~= SAN_DROP then out[k] = sv end
+			end
 		end
 	end
 	seen[v] = nil
@@ -141,14 +147,39 @@ function Store.Recheck()
 	local seen = {}
 	for k in pairs(Store.Data) do seen[k] = true end
 	for k in pairs(Store.Defaults) do seen[k] = true end
-	for k in pairs(seen) do notify(k, Store.Peek(k)) end
+	local copy = {}
+	for i, cb in ipairs(Store.Listeners) do copy[i] = cb end
+	for k in pairs(seen) do
+		local v = Store.Peek(k)
+		for _, cb in ipairs(copy) do
+			local ok = pcall(cb, k, v)
+			if not ok and S.Err then S.Err.note("store") end
+		end
+	end
+end
+
+local function deepEq(a, b, depth)
+	if a == b then return true end
+	if type(a) ~= "table" or type(b) ~= "table" then return false end
+	if (depth or 0) <= 0 then return false end
+	for k, v in pairs(a) do
+		if not deepEq(v, b[k], (depth or 8) - 1) then return false end
+	end
+	for k in pairs(b) do
+		if a[k] == nil then return false end
+	end
+	return true
 end
 
 function Store.Set(flag, value)
 	if flag == nil then return end
-	if type(value) == "number" and (value ~= value or value == math.huge or value == -math.huge) then return end
-	if type(value) == "table" then value = sanitize(value, 8, {}) end
-	if Store.Data[flag] == value then return end
+	local tv = type(value)
+	if tv == "function" or tv == "userdata" or tv == "thread" then return end
+	if tv == "number" and (value ~= value or value == math.huge or value == -math.huge) then return end
+	if tv == "table" then
+		value = sanitize(value, 8, {})
+		if deepEq(Store.Data[flag], value, 8) then return end
+	elseif Store.Data[flag] == value then return end
 	Store.Data[flag] = value
 	Store.Gen = (Store.Gen or 0) + 1
 	Store.Save()
