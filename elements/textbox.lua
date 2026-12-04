@@ -116,8 +116,11 @@ S.ElementsParts.Textbox = function(ctx)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
 			if v == nil then v = "" elseif type(v) == "number" then v = tostring(v) elseif type(v) ~= "string" then return end
-			box.Text = v
-			commit(silent)
+			local function apply()
+				box.Text = v
+				commit(silent)
+			end
+			if focused then deferredApply = apply else apply() end
 		end
 		function obj.Get()
 			if opt.Number then
