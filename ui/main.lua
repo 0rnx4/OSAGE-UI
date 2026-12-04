@@ -171,8 +171,12 @@ function Lib.BindKey(a, b, c)
 			S.Safe(fn)
 		end
 	end)
-	local function off() conn:Disconnect() end
-	if S.Reg then S.Reg.add("conn", off) end
+	local regItem
+	local function off()
+		conn:Disconnect()
+		if regItem then S.Reg.drop(regItem) regItem = nil end
+	end
+	if S.Reg then regItem = S.Reg.add("conn", off) end
 	return off
 end
 
@@ -188,8 +192,12 @@ function Lib.Every(a, b, c)
 		if alive then S.Delay(sec, step) end
 	end
 	S.Delay(sec, step)
-	local function stop() alive = false end
-	if S.Reg then S.Reg.add("timer", stop) end
+	local regItem
+	local function stop()
+		alive = false
+		if regItem then S.Reg.drop(regItem) regItem = nil end
+	end
+	if S.Reg then regItem = S.Reg.add("timer", stop) end
 	return stop
 end
 
@@ -200,7 +208,10 @@ Lib.Math = {
 		local m = 10 ^ (dec or 0)
 		return math.floor(v * m + 0.5) / m
 	end,
-	Map = function(v, a2, b2, c2, d2) return c2 + (math.clamp((v - a2) / (b2 - a2), 0, 1)) * (d2 - c2) end,
+	Map = function(v, a2, b2, c2, d2)
+		if b2 == a2 or v ~= v then return c2 end
+		return c2 + (math.clamp((v - a2) / (b2 - a2), 0, 1)) * (d2 - c2)
+	end,
 }
 
 local function refreshAll()
