@@ -126,12 +126,21 @@ S.ElementsParts.Basics = function(ctx)
 		}, f)
 		local restT = f.BackgroundTransparency
 		local pressT = (restT >= 1) and 0.88 or 0.18
+		local btnHovered = false
+		f.MouseEnter:Connect(function() btnHovered = true end)
+		f.MouseLeave:Connect(function() btnHovered = false end)
 		b.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				f.BackgroundTransparency = pressT
 			end
 		end)
-		b.InputEnded:Connect(function() f.BackgroundTransparency = restT end)
+		b.InputEnded:Connect(function()
+			if btnHovered and not (S.Input and S.Input.Touch) then
+				f.BackgroundTransparency = f:GetAttribute("OsageGroup") and 0.88 or 0.22
+			else
+				f.BackgroundTransparency = restT
+			end
+		end)
 		if opt then
 			local dl = descIn(f, opt.Desc, 37)
 			if dl then dl.Position = UDim2.new(0, 10, 1, -36) dl.Size = UDim2.new(1, -20, 0, 30) end
@@ -224,8 +233,9 @@ S.ElementsParts.Basics = function(ctx)
 					if v > hi then hi = v end
 				end
 				if lo == math.huge then lo, hi = 0, 1 end
-				if hi <= lo then hi = lo + 1 end
 			end
+			if lo ~= lo or hi ~= hi then lo, hi = 0, 1 end
+			if hi <= lo then hi = lo + 1 end
 			for i = 1, N do
 				local v = vals[#vals - N + i]
 				local frac = 0
@@ -237,7 +247,11 @@ S.ElementsParts.Basics = function(ctx)
 		function obj.Add(v)
 			if type(v) ~= "number" or v ~= v then return end
 			table.insert(vals, v)
-			if #vals > N * 4 then table.remove(vals, 1) end
+			if #vals > N * 4 then
+				local kept = {}
+				for i = #vals - N * 4 + 1, #vals do kept[#kept + 1] = vals[i] end
+				vals = kept
+			end
 			repaint()
 		end
 		function obj.Set(arr)
@@ -245,6 +259,11 @@ S.ElementsParts.Basics = function(ctx)
 			if type(arr) == "table" then
 				for _, v in ipairs(arr) do
 					if type(v) == "number" and v == v then table.insert(vals, v) end
+				end
+				if #vals > N * 4 then
+					local kept = {}
+					for i = #vals - N * 4 + 1, #vals do kept[#kept + 1] = vals[i] end
+					vals = kept
 				end
 			end
 			repaint()
@@ -283,7 +302,7 @@ S.ElementsParts.Basics = function(ctx)
 			else
 				s = (cur == nil) and "" or tostring(cur)
 			end
-			val.Text = s .. (opt.Suffix or "")
+			val.Text = s .. ((type(opt.Suffix) == "string" or type(opt.Suffix) == "number") and tostring(opt.Suffix) or "")
 		end
 		local obj = { Frame = f }
 		function obj.Set(v)
