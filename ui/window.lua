@@ -104,7 +104,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.0")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.1")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
@@ -739,6 +739,7 @@ function Window.Create(opts)
 			Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(0, 0, 0),
 			BackgroundTransparency = 1, Active = true, ZIndex = 80,
 		}, gui)
+		overlay:SetAttribute("NoTheme", true)
 		promptOverlay = overlay
 		promptClose = function()
 			if promptOverlay == overlay then promptOverlay = nil end
