@@ -12,7 +12,11 @@ local function rowH(base)
 	return base
 end
 
+local lastResizeCompact = nil
 function Elements.ResizeAll()
+	local cNow = (S.Input and S.Input.Compact) and true or false
+	if lastResizeCompact == cNow then return end
+	lastResizeCompact = cNow
 	for _, f in ipairs(Elements.All) do
 		local base = f:GetAttribute("BaseH")
 		if base then f.Size = UDim2.new(1, 0, 0, rowH(base) + (f:GetAttribute("Extra") or 0)) end
@@ -26,11 +30,23 @@ end
 local function makeApi(container, scrollPage)
 	local api = {}
 
+	local refIndex = setmetatable({}, { __mode = "k" })
 	local function regRef(f, fn)
 		table.insert(S.Refreshers, fn)
+		refIndex[fn] = #S.Refreshers
 		local function dropRef()
-			for i, v in ipairs(S.Refreshers) do
-				if v == fn then table.remove(S.Refreshers, i) break end
+			local i = refIndex[fn]
+			if i and S.Refreshers[i] == fn then
+				local last = S.Refreshers[#S.Refreshers]
+				S.Refreshers[i] = last
+				if last ~= fn then refIndex[last] = i end
+				S.Refreshers[#S.Refreshers] = nil
+				refIndex[fn] = nil
+			else
+				for j, v in ipairs(S.Refreshers) do
+					if v == fn then table.remove(S.Refreshers, j) break end
+				end
+				refIndex[fn] = nil
 			end
 		end
 		local regItem = S.Reg and S.Reg.add("ref", dropRef)
@@ -48,11 +64,23 @@ local function makeApi(container, scrollPage)
 		f.Destroying:Connect(off)
 	end
 
+	local allIndex = setmetatable({}, { __mode = "k" })
 	local function trackAll(f)
 		table.insert(Elements.All, f)
+		allIndex[f] = #Elements.All
 		f.Destroying:Connect(function()
-			for i, v in ipairs(Elements.All) do
-				if v == f then table.remove(Elements.All, i) break end
+			local i = allIndex[f]
+			if i and Elements.All[i] == f then
+				local last = Elements.All[#Elements.All]
+				Elements.All[i] = last
+				if last ~= f then allIndex[last] = i end
+				Elements.All[#Elements.All] = nil
+				allIndex[f] = nil
+			else
+				for j, v in ipairs(Elements.All) do
+					if v == f then table.remove(Elements.All, j) break end
+				end
+				allIndex[f] = nil
 			end
 		end)
 	end
@@ -65,10 +93,11 @@ local function makeApi(container, scrollPage)
 		}, container)
 		Core.corner(f, 14)
 		if grouped then
-			local sib = 0
-			for _, c in ipairs(container:GetChildren()) do
-				if c ~= f and c:IsA("Frame") and c.LayoutOrder < f.LayoutOrder then sib += 1 end
-			end
+			local gc = Elements._groupCounts
+			if not gc then gc = setmetatable({}, { __mode = "k" }) Elements._groupCounts = gc end
+			local sib = gc[container] or 0
+			gc[container] = sib + 1
+			f.Destroying:Connect(function() gc[container] = (gc[container] or 1) - 1 end)
 			if sib > 0 then
 				Core.mk("Frame", {
 					Position = UDim2.new(0, 10, 0, 0), Size = UDim2.new(1, -20, 0, 1),
@@ -87,7 +116,7 @@ local function makeApi(container, scrollPage)
 		f.MouseLeave:Connect(function() S.Tween(f, { BackgroundTransparency = grouped and 1 or 0.3 }, 0.1) end)
 		trackAll(f)
 		if S._searchHooks then
-			for _, h in ipairs(S._searchHooks) do pcall(h) end
+			for _, h in ipairs(S._searchHooks) do pcall(h, f) end
 		end
 		return f
 	end
