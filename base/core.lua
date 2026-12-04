@@ -317,8 +317,9 @@ end
 function Core.destroyStale(name)
 	local lp = game:GetService("Players").LocalPlayer
 	if not lp then return end
-	local main = Core.clampGuiParent(lp)
-	for _, parent in ipairs(Core.guiParents(lp)) do
+	local parents = Core.guiParents(lp)
+	local main = parents[1]
+	for _, parent in ipairs(parents) do
 		if parent ~= main then
 			local stale = parent:FindFirstChild(name)
 			if stale then
