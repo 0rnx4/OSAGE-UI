@@ -137,14 +137,14 @@ function Window.Create(opts)
 	end
 	local minBtn = headBtn("-", -42, T.Text)
 	local closeBtn = headBtn("X", -8, Color3.fromRGB(170, 30, 30))
-	local tabsRef, designTab, designPrev, designBtn, buildDesignFn
+	local tabsRef, designTab, designPrev, designBtn, buildDesignFn, closeDesignFn
 	if opts.DesignButton ~= false then
 		designBtn = headBtn("●", -76, T.PanelDark)
 		designBtn.TextSize = 12
 		designBtn.Activated:Connect(function()
 			if not designTab then return end
 			if designTab.Page.Visible then
-				if designPrev then designPrev.Select() end
+				if closeDesignFn then closeDesignFn() end
 			else
 				if buildDesignFn then buildDesignFn() end
 				if tabsRef then for _, t in ipairs(tabsRef) do if t.Page.Visible then designPrev = t end end end
@@ -225,11 +225,12 @@ function Window.Create(opts)
 		end)
 		dragStops[stop] = true
 	end
-	gui.Destroying:Connect(function()
+	local function stopAllDrags()
 		local stops = {}
 		for stop in pairs(dragStops) do table.insert(stops, stop) end
 		for _, stop in ipairs(stops) do pcall(stop, true) end
-	end)
+	end
+	gui.Destroying:Connect(stopAllDrags)
 
 	local lib
 	local promptClose = nil
@@ -242,6 +243,7 @@ function Window.Create(opts)
 		isOpen = open
 		win.Visible = open
 		floatBtn.Visible = not open
+		if not open then stopAllDrags() end
 		if promptOverlay then promptOverlay.Visible = open end
 		if not open and S.Anim then S.Anim.popScale(floatScale, 0.5, 1, 0.15) end
 		if open then
@@ -537,6 +539,8 @@ function Window.Create(opts)
 			if a == api then v = b else v = a end
 			local show = v and true or false
 			tab.Button.Visible = show
+			if show and currentTab == nil then tab.Select() end
+			if not show and designPrev == tab then designPrev = nil end
 			if not show and tab.Page.Visible then
 				local fell = false
 				for _, t in ipairs(tabs) do
@@ -562,19 +566,38 @@ function Window.Create(opts)
 		table.insert(tabs, dtab)
 		dtab.Button.Visible = false
 		designTab = dtab
+		closeDesignFn = function()
+			local target = nil
+			if designPrev and designPrev ~= designTab and designPrev.Button.Visible then target = designPrev end
+			if not target then
+				for _, t in ipairs(tabs) do
+					if t ~= designTab and t.Button.Visible then target = t break end
+				end
+			end
+			if target then target.Select() else designTab.Page.Visible = false end
+		end
 		local designHomeTheme = winTheme
 		local designBuilt = false
 		local designBuildBody
 		buildDesignFn = function()
 			if designBuilt then return end
+			local before = {}
+			for _, d in ipairs(dtab.Page:GetDescendants()) do before[d] = true end
 			local okB = pcall(function() designBuildBody() end)
-			if okB then designBuilt = true elseif S.Err then S.Err.note("element") end
+			if okB then
+				designBuilt = true
+			else
+				if S.Err then S.Err.note("element") end
+				for _, d in ipairs(dtab.Page:GetDescendants()) do
+					if not before[d] and d.Parent and before[d.Parent] then d:Destroy() end
+				end
+			end
 		end
 		designBuildBody = function()
 			local dapi = S.Elements.New(dtab.Page)
 			local building = true
 		dapi.Button({ Text = "← 戻る", Callback = function()
-			if designPrev then designPrev.Select() end
+			if closeDesignFn then closeDesignFn() end
 		end })
 		dapi.Label({ Text = "テーマ" })
 		local themeNames = { "ガラス", "モノクロ", "ダーク", "ライト", "ミッドナイト" }
@@ -715,6 +738,10 @@ function Window.Create(opts)
 			BackgroundTransparency = 1, Active = true, ZIndex = 80,
 		}, gui)
 		promptOverlay = overlay
+		promptClose = function()
+			if promptOverlay == overlay then promptOverlay = nil end
+			overlay:Destroy()
+		end
 		S.Tween(overlay, { BackgroundTransparency = 0.5 }, 0.25)
 		local boxW = math.min(360, win.Size.X.Offset - 32)
 		local card = Core.mk("Frame", {
@@ -884,13 +911,16 @@ function Window.Create(opts)
 	function lib.SetSize(a, b, c)
 		local w, h
 		if a == lib then w, h = b, c else w, h = a, b end
+		stopAllDrags()
 		if type(w) == "number" and w == w then win.Size = UDim2.new(0, math.clamp(math.floor(w), 340, 900), 0, win.Size.Y.Offset) end
 		if type(h) == "number" and h == h then win.Size = UDim2.new(0, win.Size.X.Offset, 0, math.clamp(math.floor(h), 240, 700)) end
+		relayout()
 	end
 
 	function lib.SetPosition(a, b, c)
 		local x, y
 		if a == lib then x, y = b, c else x, y = a, b end
+		stopAllDrags()
 		local px = (type(x) == "number" and x == x) and x or win.Position.X.Offset
 		local py = (type(y) == "number" and y == y) and y or win.Position.Y.Offset
 		local np = UDim2.new(win.Position.X.Scale, px, win.Position.Y.Scale, py)
@@ -930,8 +960,18 @@ function Window.Create(opts)
 
 	function lib.Select(a, b)
 		local nameOrIndex = (a == lib) and b or a
+		if type(nameOrIndex) == "number" then
+			local n = 0
+			for _, t in ipairs(tabs) do
+				if t ~= designTab then
+					n += 1
+					if n == nameOrIndex then t.Select() return end
+				end
+			end
+			return
+		end
 		for _, t in ipairs(tabs) do
-			if t.Name == nameOrIndex or tabs[nameOrIndex] == t then
+			if t.Name == nameOrIndex then
 				if t.Select then t.Select() end
 				return
 			end
