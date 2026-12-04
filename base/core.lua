@@ -259,7 +259,7 @@ function Core.bgSourceFor(assetId, file)
 		end
 	end
 	local r, rName = bgResolve(assetId, file)
-	if not assetId and not file and S.Asset then
+	if not assetId and not file and S.Asset and r ~= "" then
 		bgCacheB64, bgCacheSrc, bgCacheFile = S.Asset.B64, r, rName
 	end
 	return r
@@ -376,11 +376,22 @@ function Core.dip(obj, down, up)
 			S.Tween(sc, { Scale = 0.95 }, 0.1)
 		end
 	end)
-	obj.InputEnded:Connect(function(input)
-		if input ~= dipSrc then return end
+	local function dipRestore()
+		if not dipSrc then return end
 		dipSrc = nil
 		S.Tween(obj, { BackgroundTransparency = up }, 0.16)
 		if sc then S.Tween(sc, { Scale = 1 }, 0.16, Enum.EasingStyle.Quint) end
+	end
+	obj.InputEnded:Connect(function(input)
+		if input ~= dipSrc then return end
+		dipRestore()
+	end)
+	obj.InputCanceled:Connect(function(input)
+		if input ~= dipSrc then return end
+		dipRestore()
+	end)
+	obj.Destroying:Connect(function()
+		dipSrc = nil
 	end)
 end
 
@@ -440,7 +451,9 @@ function S.Tween(obj, props, dur, style, dir)
 							end
 						end
 					end
-					reg[k] = { tw = tw, goals = props, info = { dur, style, dir } }
+					local goalsCopy = {}
+					for pk, pv in pairs(props) do goalsCopy[pk] = pv end
+					reg[k] = { tw = tw, goals = goalsCopy, info = { dur, style, dir } }
 				end
 				tw:Play()
 				done = true
