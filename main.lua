@@ -1,24 +1,24 @@
-local PIN = "2b0744b2688a7ef506c98f962e7ffec61b8c1e43"
+local PIN = "818c6450cecadfcbee9adeaa6ad59a926c05edc4"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
 	{ name = "theme", path = "base/theme.lua", size = 7728, hash = 967603357 },
-	{ name = "core", path = "base/core.lua", size = 13540, hash = 4233267125 },
-	{ name = "anim", path = "base/anim.lua", size = 578, hash = 3556530450 },
+	{ name = "core", path = "base/core.lua", size = 13878, hash = 3540506395 },
+	{ name = "anim", path = "base/anim.lua", size = 778, hash = 2205802916 },
 	{ name = "assetdata", path = "base/assetdata.lua", size = 83083, hash = 3861307946 },
 	{ name = "input", path = "base/input.lua", size = 4111, hash = 3821202848 },
-	{ name = "storage", path = "base/storage.lua", size = 6338, hash = 3024293452 },
+	{ name = "storage", path = "base/storage.lua", size = 7579, hash = 1152501166 },
 	{ name = "kit", path = "elements/kit.lua", size = 12884, hash = 677052374 },
-	{ name = "basics", path = "elements/basics.lua", size = 11913, hash = 3207655581 },
-	{ name = "extras", path = "elements/extras.lua", size = 32788, hash = 1291377253 },
-	{ name = "widgets", path = "elements/widgets.lua", size = 31226, hash = 2718365622 },
+	{ name = "basics", path = "elements/basics.lua", size = 12567, hash = 3025866988 },
+	{ name = "extras", path = "elements/extras.lua", size = 33001, hash = 356012179 },
+	{ name = "widgets", path = "elements/widgets.lua", size = 31743, hash = 621804806 },
 	{ name = "toggle", path = "elements/toggle.lua", size = 2965, hash = 1489582366 },
-	{ name = "slider", path = "elements/slider.lua", size = 7845, hash = 2541535636 },
-	{ name = "textbox", path = "elements/textbox.lua", size = 4117, hash = 1782286863 },
+	{ name = "slider", path = "elements/slider.lua", size = 8145, hash = 256174637 },
+	{ name = "textbox", path = "elements/textbox.lua", size = 4210, hash = 1186035501 },
 	{ name = "dropdown", path = "elements/dropdown.lua", size = 10891, hash = 504398381 },
-	{ name = "keybind", path = "elements/keybind.lua", size = 5695, hash = 3817640998 },
-	{ name = "colorpicker", path = "elements/colorpicker.lua", size = 10423, hash = 30021042 },
-	{ name = "window", path = "ui/window.lua", size = 39201, hash = 3734452733 },
-	{ name = "main", path = "ui/main.lua", size = 8885, hash = 2158074836 },
+	{ name = "keybind", path = "elements/keybind.lua", size = 5896, hash = 957994076 },
+	{ name = "colorpicker", path = "elements/colorpicker.lua", size = 10591, hash = 1631821756 },
+	{ name = "window", path = "ui/window.lua", size = 40373, hash = 1140421785 },
+	{ name = "main", path = "ui/main.lua", size = 9477, hash = 2861309841 },
 }
 
 local function fnv(s)
@@ -114,10 +114,9 @@ if #missing > 0 and task and task.spawn and task.wait then
 			pending -= 1
 		end)
 	end
-	local waited = 0
-	while pending > 0 and waited < 20 do
+	local deadline = os.clock() + 20
+	while pending > 0 and os.clock() < deadline do
 		task.wait(0.05)
-		waited += 0.05
 	end
 end
 pcall(function()
@@ -137,7 +136,8 @@ for i, m in ipairs(MODULES) do
 	if not src then error("OSAGE UI: 読み込み失敗 " .. m.name) end
 	local fn, err = loadstr(src, m.name)
 	if not fn then error("OSAGE UI: 起動失敗 " .. m.name .. " " .. tostring(err)) end
-	fn(shared.__OSAGE)
+	local okM, errM = pcall(fn, shared.__OSAGE)
+	if not okM then error("OSAGE UI: 実行失敗 " .. m.name .. " " .. tostring(errM)) end
 end
 
 return shared.__OSAGE.Lib
