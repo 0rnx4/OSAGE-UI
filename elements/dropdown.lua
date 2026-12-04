@@ -97,6 +97,7 @@ S.ElementsParts.Dropdown = function(ctx)
 		descIn(f, opt.Desc, 38, 20)
 
 		local btns = {}
+		local btnLowers = {}
 		local built = false
 		local sb = nil
 
@@ -141,7 +142,7 @@ S.ElementsParts.Dropdown = function(ctx)
 			for _, name in ipairs(options) do
 				local ob = btns[name]
 				if ob then
-					ob.Visible = (q == "") or (string.find(string.lower(tostring(name)), q, 1, true) ~= nil)
+					ob.Visible = (q == "") or (string.find(btnLowers[name] or string.lower(tostring(name)), q, 1, true) ~= nil)
 				end
 			end
 			relayout()
@@ -160,6 +161,7 @@ S.ElementsParts.Dropdown = function(ctx)
 				ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.08 end)
 				ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 0.22 end)
 				btns[name] = ob
+				btnLowers[name] = string.lower(tostring(name))
 				paint(name)
 				ob.Activated:Connect(function()
 					if multi then
