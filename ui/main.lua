@@ -3,6 +3,9 @@ local S = select(1, ...) or _G.__OSAGE
 S.Store.LoadRemembered()
 
 if S.Lib and S.Lib.Unload then pcall(S.Lib.Unload) end
+if S.Windows and next(S.Windows) then
+	for _, w in pairs(S.Windows) do pcall(function() w:Destroy() end) end
+end
 
 local Lib = {}
 Lib.Version = "2.0"
@@ -56,7 +59,7 @@ function Lib.FormatNumber(a, b)
 	if type(n) ~= "number" or n ~= n then return "0" end
 	local neg = n < 0
 	local int = math.floor(math.abs(n))
-	local str = tostring(int)
+	local str = string.format("%.0f", int)
 	local out = ""
 	while #str > 3 do
 		out = "," .. string.sub(str, -3) .. out
@@ -128,8 +131,9 @@ function Lib.Debounce(a, b, c)
 		gen += 1
 		local g = gen
 		local args = { ... }
+		local argc = select("#", ...)
 		S.Delay(wait, function()
-			if gen == g then S.Safe(fn, table.unpack(args)) end
+			if gen == g then S.Safe(fn, table.unpack(args, 1, argc)) end
 		end)
 	end
 end
@@ -162,8 +166,8 @@ function Lib.BindKey(a, b, c)
 	local keyName, fn
 	if a == Lib then keyName, fn = b, c else keyName, fn = a, b end
 	if type(keyName) ~= "string" or type(fn) ~= "function" then return function() end end
-	local kc = Enum.KeyCode[keyName]
-	if not kc then return function() end end
+	local okK, kc = pcall(function() return Enum.KeyCode[keyName] end)
+	if not okK or not kc then return function() end end
 	local UIS = game:GetService("UserInputService")
 	local conn = UIS.InputBegan:Connect(function(input, gpe)
 		if gpe then return end
@@ -201,12 +205,22 @@ function Lib.Every(a, b, c)
 	return stop
 end
 
+local function mnum(x, d)
+	local n = tonumber(x)
+	if n == nil or n ~= n or n == math.huge or n == -math.huge then return d end
+	return n
+end
+
 Lib.Math = {
-	Clamp = function(v, lo, hi) return math.clamp(v, lo, hi) end,
-	Lerp = function(a2, b2, t) return a2 + (b2 - a2) * t end,
+	Clamp = function(v, lo, hi)
+		v, lo, hi = mnum(v, 0), mnum(lo, 0), mnum(hi, 0)
+		if lo > hi then lo, hi = hi, lo end
+		return math.clamp(v, lo, hi)
+	end,
+	Lerp = function(a2, b2, t) return mnum(a2, 0) + (mnum(b2, 0) - mnum(a2, 0)) * mnum(t, 0) end,
 	Round = function(v, dec)
-		local m = 10 ^ (dec or 0)
-		return math.floor(v * m + 0.5) / m
+		local m = 10 ^ math.clamp(mnum(dec, 0), 0, 10)
+		return math.floor(mnum(v, 0) * m + 0.5) / m
 	end,
 	Map = function(v, a2, b2, c2, d2)
 		if b2 == a2 or v ~= v then return c2 end
@@ -233,9 +247,9 @@ function Lib.SetConfig(a, b, c)
 	local name, value
 	if a == Lib then name, value = b, c else name, value = a, b end
 	if type(name) ~= "string" then return end
+	local before = S.Store.Peek(name)
 	S.Store.Set(name, value)
-	S.Store.Flush()
-	refreshAll()
+	if S.Store.Peek(name) ~= before then refreshAll() end
 end
 
 function Lib.GetTheme()
@@ -296,6 +310,7 @@ function Lib.Unload()
 	S.Windows = {}
 	if S.Input and S.Input.Destroy then pcall(S.Input.Destroy) end
 	if S.CancelAll then pcall(S.CancelAll) end
+	S._tweenInfos = nil
 	if S.Reg and S.Reg.drain then pcall(function() S.Reg.drain() end) end
 	if getgenv then pcall(function() getgenv()["OSAGE UI"] = nil end) end
 	pcall(function() _G["OSAGE UI"] = nil end)
