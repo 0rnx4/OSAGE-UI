@@ -364,16 +364,16 @@ local function makeApi(container, scrollPage)
 		end
 	end
 
-	api.AddToggle = api.Toggle
-	api.AddSlider = api.Slider
-	api.AddButton = api.Button
-	api.AddDropdown = api.Dropdown
-	api.AddInput = api.Textbox
-	api.AddParagraph = api.Paragraph
-	api.AddSection = api.Section
-	api.AddKeybind = api.Keybind
-	api.AddColorPicker = api.ColorPicker
-	api.AddLabel = api.Label
+	if api.AddToggle == nil then api.AddToggle = api.Toggle end
+	if api.AddSlider == nil then api.AddSlider = api.Slider end
+	if api.AddButton == nil then api.AddButton = api.Button end
+	if api.AddDropdown == nil then api.AddDropdown = api.Dropdown end
+	if api.AddInput == nil then api.AddInput = api.Textbox end
+	if api.AddParagraph == nil then api.AddParagraph = api.Paragraph end
+	if api.AddSection == nil then api.AddSection = api.Section end
+	if api.AddKeybind == nil then api.AddKeybind = api.Keybind end
+	if api.AddColorPicker == nil then api.AddColorPicker = api.ColorPicker end
+	if api.AddLabel == nil then api.AddLabel = api.Label end
 	return api
 end
 
