@@ -89,6 +89,7 @@ S.ElementsParts.Keybind = function(ctx)
 				if S.__kbCapCancel then pcall(S.__kbCapCancel) end
 				capturing = true
 				capCancel = function()
+					S.__kbCapInput = nil
 					if capturing then capturing = false render() end
 					if S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
 				end
@@ -96,8 +97,11 @@ S.ElementsParts.Keybind = function(ctx)
 				render()
 				capGen += 1
 				local gen = capGen
+				local pulseN = 0
 				local function pulse()
 					if not capturing or dead or gen ~= capGen then return end
+					pulseN += 1
+					if pulseN > 22 then if capCancel then capCancel() end return end
 					S.Tween(btn, { BackgroundTransparency = 0.55 }, 0.45)
 					S.Delay(0.45, function()
 						if not capturing or dead or gen ~= capGen then return end
@@ -133,6 +137,7 @@ S.ElementsParts.Keybind = function(ctx)
 				render()
 				return true
 			end
+			if S.__kbCapInput == input then S.__kbCapInput = nil return end
 			if keyName == "None" or input.KeyCode.Name ~= keyName then return end
 			if ended then
 				release()
