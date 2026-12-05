@@ -86,7 +86,10 @@ S.ElementsParts.Extras = function(ctx)
 				BackgroundTransparency = 1, Text = "×", TextColor3 = T.Sub,
 				Font = Enum.Font.BuilderSansBold, TextSize = 14, ZIndex = 17,
 			}, f)
-			x.Activated:Connect(function() f.Visible = false end)
+			x.Activated:Connect(function()
+				f:SetAttribute("OsageDismissed", true)
+				if S.Elements and S.Elements.UpdateVisible then S.Elements.UpdateVisible(f) else f.Visible = false end
+			end)
 		end
 		depend(f, opt)
 		tooltip(f, opt)
@@ -353,7 +356,7 @@ S.ElementsParts.Extras = function(ctx)
 		titleIn(f, text, 158)
 		descIn(f, opt.Desc, 37, 20)
 		local val = Core.mk("TextLabel", {
-			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -76, 0.5, 0), Size = UDim2.new(0, 62, 0, 24),
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -144, 0.5, 0), Size = UDim2.new(0, 58, 0, 24),
 			BackgroundTransparency = 1, Text = "", TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold,
 			TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 16,
 		}, f)
@@ -410,6 +413,10 @@ S.ElementsParts.Extras = function(ctx)
 
 	function P.Password(text, opt)
 		opt = norm(opt or {})
+		if opt.Flag then
+			S.PasswordFlags = S.PasswordFlags or {}
+			S.PasswordFlags[opt.Flag] = true
+		end
 		local fire = Core.firer()
 		local real = S.Store.Get(opt.Flag, opt.Default or "")
 		if type(real) ~= "string" then real = tostring(opt.Default or "") end
@@ -703,7 +710,7 @@ S.ElementsParts.Extras = function(ctx)
 		local colors = {}
 		if type(opt.Colors) == "table" then
 			for _, c in ipairs(opt.Colors) do
-				if (type(c) == "Color3") or (type(c) == "table" and type(c.R) == "number") then table.insert(colors, c) end
+				if (typeof(c) == "Color3") or (type(c) == "table" and type(c.R) == "number") then table.insert(colors, c) end
 			end
 		end
 		if #colors == 0 then
@@ -767,7 +774,7 @@ S.ElementsParts.Extras = function(ctx)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
-			if not ((type(v) == "Color3") or (type(v) == "table" and type(v.R) == "number")) or v == value then return end
+			if not ((typeof(v) == "Color3") or (type(v) == "table" and type(v.R) == "number")) or v == value then return end
 			value = v
 			render()
 			S.Store.Set(opt.Flag, { v.R, v.G, v.B })
