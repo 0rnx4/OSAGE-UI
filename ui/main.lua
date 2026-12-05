@@ -8,7 +8,7 @@ if S.Windows and next(S.Windows) then
 end
 
 local Lib = {}
-Lib.Version = "2.2"
+Lib.Version = "2.3"
 
 function Lib.CreateWindow(a, b)
 	local opts
@@ -60,6 +60,7 @@ function Lib.FormatNumber(a, b)
 	if type(n) ~= "number" or n ~= n or n == math.huge or n == -math.huge then return "0" end
 	local neg = n < 0
 	local int = math.floor(math.abs(n))
+	if int == 0 then neg = false end
 	local str = string.format("%.0f", int)
 	local out = ""
 	while #str > 3 do
@@ -75,7 +76,11 @@ function Lib.FormatCompact(a, b)
 	if type(n) ~= "number" or n ~= n or n == math.huge or n == -math.huge then return "0" end
 	local abs = math.abs(n)
 	if abs >= 1e6 then return string.format("%.1fM", n / 1e6) end
-	if abs >= 1e3 then return string.format("%.1fK", n / 1e3) end
+	if abs >= 1e3 then
+		local kv = n / 1e3
+		if math.abs(kv) < 999.95 then return string.format("%.1fK", kv) end
+		return string.format("%.1fM", n / 1e6)
+	end
 	return tostring(math.floor(n))
 end
 
@@ -92,7 +97,7 @@ function Lib.FormatTime(a, b)
 end
 
 local function isColor(v)
-	return (type(v) == "Color3") or (type(v) == "table" and type(v.R) == "number")
+	return (typeof(v) == "Color3") or (type(v) == "table" and type(v.R) == "number")
 end
 
 function Lib.LerpColor(a, b, c, d)
@@ -128,15 +133,16 @@ function Lib.Debounce(a, b, c)
 	if type(fn) ~= "function" then return function() end end
 	if type(wait) ~= "number" or wait ~= wait or wait < 0 then wait = 0.3 end
 	local gen = 0
-	local alive = true
-	if S.Reg then S.Reg.add("timer", function() alive = false end) end
+	local flag = { alive = true }
+	Lib.__debFlags = Lib.__debFlags or setmetatable({}, { __mode = "k" })
+	Lib.__debFlags[flag] = true
 	return function(...)
 		gen += 1
 		local g = gen
 		local args = { ... }
 		local argc = select("#", ...)
 		S.Delay(wait, function()
-			if alive and gen == g then S.Safe(fn, table.unpack(args, 1, argc)) end
+			if flag.alive and gen == g then S.Safe(fn, table.unpack(args, 1, argc)) end
 		end)
 	end
 end
@@ -285,7 +291,13 @@ end
 
 function Lib.ExportConfig()
 	local ok, str = pcall(function()
-		return game:GetService("HttpService"):JSONEncode(S.Store.Data)
+		local data = S.Store.Data
+		if S.PasswordFlags then
+			local copy = {}
+			for k, v in pairs(data) do if not S.PasswordFlags[k] then copy[k] = v end end
+			data = copy
+		end
+		return game:GetService("HttpService"):JSONEncode(data)
 	end)
 	return ok and str or nil
 end
@@ -312,6 +324,9 @@ function Lib.ImportConfig(a, b)
 end
 
 function Lib.Unload()
+	if Lib.__debFlags then
+		for flag in pairs(Lib.__debFlags) do flag.alive = false end
+	end
 	if S._unloadHooks then
 		for _, fn in ipairs(S._unloadHooks) do
 			local okH = pcall(fn)
