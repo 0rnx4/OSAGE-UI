@@ -107,7 +107,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.17")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.18")
 	local function subFull(v) return (v ~= "" and (v .. "   ") or "") .. verText end
 	local subText = subFull(cfg.Subtitle)
 	local subLbl = Core.mk("TextLabel", {
@@ -158,6 +158,7 @@ function Window.Create(opts)
 				if closeDesignFn then closeDesignFn() end
 			else
 				if buildDesignFn then buildDesignFn() end
+				if designCtl.refreshCfg then pcall(designCtl.refreshCfg) end
 				if tabsRef then for _, t in ipairs(tabsRef) do if t.Page.Visible then designPrev = t end end end
 				designTab.Select()
 			end
@@ -527,6 +528,7 @@ function Window.Create(opts)
 	local firstUserTab = true
 	local userTabCount = 0
 	function lib.Tab(a, b, c, d)
+		if not gui.Parent then return end
 		local name, icon, group
 		if type(a) == "table" then
 			name, icon, group = b, c, d
@@ -696,6 +698,155 @@ function Window.Create(opts)
 			mk(function() dapi.Button({ Text = "デザインをリセット", Callback = function()
 				lib.ResetDesign()
 			end }) end)
+			mk(function() dapi.Label({ Text = "保存データ" }) end)
+			local function unescapeName(esc)
+				local out = {}
+				local i = 1
+				while i <= #esc do
+					local c = string.sub(esc, i, i)
+					if c == "_" then
+						local n1, n2 = string.sub(esc, i + 1, i + 1), string.sub(esc, i + 2, i + 2)
+						if n1 == "_" then
+							out[#out + 1] = "_"
+							i += 2
+						elseif string.match(n1, "%x") and string.match(n2, "%x") then
+							out[#out + 1] = string.char(tonumber(n1 .. n2, 16))
+							i += 3
+						else
+							out[#out + 1] = "_"
+							i += 1
+						end
+					else
+						out[#out + 1] = c
+						i += 1
+					end
+				end
+				return table.concat(out)
+			end
+			local function listProfiles()
+				local map, displays = {}, {}
+				local function addDisp(disp, prof)
+					if map[disp] ~= nil then return end
+					map[disp] = prof or false
+					displays[#displays + 1] = disp
+				end
+				local found, raws = {}, {}
+				if listfiles then
+					local okF, files = pcall(listfiles, "")
+					if okF and type(files) == "table" then
+						for _, f in ipairs(files) do
+							if type(f) == "string" then
+								local base = string.match(f, "([^/\\]+)$") or f
+								if base ~= S.Settings.ConfigFile and string.sub(base, 1, 6) == "osage_" and string.sub(base, -5) == ".json" then
+									local esc = string.sub(base, 7, -6)
+									local name, viaP = nil, false
+									if string.sub(esc, -2) == "_p" and unescapeName(string.sub(esc, 1, -3)) == "config" then
+										name = "config"
+										viaP = true
+									else
+										name = unescapeName(esc)
+									end
+									if name ~= "" then found[name] = true end
+									-- Pre-escape-era files carry the RAW profile name as
+									-- the filename middle; list it too (SetProfile finds
+									-- it through storage's legacy probe).
+									if not viaP and esc ~= "" and esc ~= name then raws[#raws + 1] = esc end
+								end
+							end
+						end
+					end
+				end
+				-- A real profile named 標準 must stay reachable: the reserved
+				-- default entry takes a qualified label when the name is taken.
+				addDisp(found["標準"] and "標準（初期）" or "標準", nil)
+				local names = {}
+				for n in pairs(found) do names[#names + 1] = n end
+				table.sort(names)
+				for _, n in ipairs(names) do addDisp(n, n) end
+				table.sort(raws)
+				for _, n in ipairs(raws) do addDisp(n, n) end
+				local cur = S.Store.Profile
+				if cur and not found[cur] then addDisp(cur, cur) end
+				return displays, map
+			end
+			local function fmtCfgVal(v)
+				if typeof(v) == "Color3" then
+					return string.format("RGB(%d,%d,%d)", math.floor(v.R * 255 + 0.5), math.floor(v.G * 255 + 0.5), math.floor(v.B * 255 + 0.5))
+				end
+				local tv = type(v)
+				if tv == "boolean" then return v and "ON" or "OFF" end
+				if tv == "number" then
+					if v == v and v ~= math.huge and v ~= -math.huge and v == math.floor(v) then return string.format("%.0f", v) end
+					return tostring(v)
+				end
+				if tv == "string" then return v end
+				if tv == "table" then
+					if type(v.R) == "number" and type(v.G) == "number" and type(v.B) == "number" then
+						return string.format("RGB(%d,%d,%d)", math.floor(v.R * 255 + 0.5), math.floor(v.G * 255 + 0.5), math.floor(v.B * 255 + 0.5))
+					end
+					local n = 0
+					for _ in pairs(v) do n += 1 end
+					return "{…} " .. n .. "件"
+				end
+				return tostring(v)
+			end
+			local function renderCfg()
+				local st = S.Store
+				local displays, map = listProfiles()
+				designCtl.cfgMap = map
+				if designCtl.cfgDrop then
+					designCtl.cfgDrop:SetOptions(displays)
+					local curDisp = "標準"
+					for disp, prof in pairs(map) do
+						if prof == (st.Profile or false) then curDisp = disp break end
+					end
+					designCtl.cfgDrop:Set(curDisp, true)
+				end
+				local log = designCtl.cfgLog
+				if not log then return end
+				log.Clear()
+				local keys = {}
+				for k in pairs(st.Data) do
+					if type(k) == "string" and string.sub(k, 1, 2) ~= "__" then keys[#keys + 1] = k end
+				end
+				table.sort(keys)
+				log.Add("プロファイル: " .. (st.Profile or "標準"))
+				log.Add("保存キー: " .. #keys .. "件")
+				if #keys == 0 then log.Add("（保存された設定はありません）") end
+				local shown = 0
+				for _, k in ipairs(keys) do
+					if shown >= 200 then
+						log.Add("…他 " .. (#keys - shown) .. "件")
+						break
+					end
+					shown += 1
+					if S.PasswordFlags and S.PasswordFlags[k] then
+						log.Add(k .. " = ••••")
+					else
+						log.Add(k .. " = " .. fmtCfgVal(st.Data[k]))
+					end
+				end
+			end
+			designCtl.refreshCfg = renderCfg
+			designCtl.cfgLog = mk(function() return dapi.Log({ Text = "保存内容", Height = 110, MaxLines = 300 }) end)
+			designCtl.cfgDrop = mk(function()
+				local displays = listProfiles()
+				return dapi.Dropdown({ Text = "読込む設定", Options = displays, Default = "標準" })
+			end)
+			mk(function() return dapi.Button({ Text = "この設定を読込", Callback = function()
+				local drop = designCtl.cfgDrop
+				if not drop then return end
+				if not designCtl.cfgMap then return end
+				local prof = designCtl.cfgMap[drop:Get()]
+				if prof == false then prof = nil end
+				S.Store.SetProfile(prof)
+				renderCfg()
+			end }) end)
+			mk(function() return dapi.Button({ Text = "ファイルから再読込", Callback = function()
+				if S.Store.Reload then S.Store.Reload() end
+				renderCfg()
+			end }) end)
+			renderCfg()
 			building = false
 		end
 	end
@@ -1167,6 +1318,7 @@ function Window.Create(opts)
 		if ctl.bg and lib._bg then ctl.bg:Set(lib._bg.Mode or "通常", true) end
 		if ctl.veil and lib._bg and lib._bg.Veil then ctl.veil:Set(lib._bg.Veil.BackgroundTransparency, true) end
 		if ctl.scale then ctl.scale:Set(baseScale, true) end
+		if ctl.refreshCfg then pcall(ctl.refreshCfg) end
 	end
 	lib._syncDesign = function() if syncDesignFn then syncDesignFn() end end
 	function lib.ResetDesign(a)
