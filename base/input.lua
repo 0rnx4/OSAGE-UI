@@ -22,7 +22,7 @@ local function evaluate()
 	local compact = vp.X < 600 or vp.Y < 400
 	local touch = false
 	pcall(function() touch = UIS.PreferredInput == Enum.PreferredInput.Touch end)
-	if not touch and UIS.TouchEnabled and not UIS.KeyboardEnabled then touch = true end
+	if not touch then pcall(function() if UIS.TouchEnabled and not UIS.KeyboardEnabled then touch = true end end) end
 	if compact ~= Input.Compact or touch ~= Input.Touch then
 		Input.Compact = compact
 		Input.Touch = touch
@@ -55,6 +55,7 @@ local function registerAll()
 		local handlers = {}
 		for i, cb in ipairs(Input.KeyHandlers) do handlers[i] = cb end
 		for _, cb in ipairs(handlers) do
+			if not alive then break end
 			local ok, stop = pcall(cb, input, gpe, false)
 			if ok and stop then break end
 		end
@@ -63,6 +64,7 @@ local function registerAll()
 		local handlers = {}
 		for i, cb in ipairs(Input.KeyHandlers) do handlers[i] = cb end
 		for _, cb in ipairs(handlers) do
+			if not alive then break end
 			local ok, stop = pcall(cb, input, gpe, true)
 			if ok and stop then break end
 		end
@@ -116,16 +118,16 @@ function Input.Poll(input, move, done)
 	end
 	conn = RunService.Heartbeat:Connect(function()
 		local okS, st = inputState()
-		if not okS then stop(true) return end
+		if not okS then stop(false) return end
 		if st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel then
 			stop(st == Enum.UserInputState.Cancel)
 			return
 		end
-		if not pcall(move, input) then stop(true) end
+		if not pcall(move, input) then stop(false) end
 	end)
 	stop = baseStop
 	if S.Reg then
-		local okR, item = pcall(S.Reg.add, "poll", function() baseStop(true) end)
+		local okR, item = pcall(S.Reg.add, "poll", function() baseStop(false) end)
 		if okR and item then
 			stop = function(cancelled)
 				if item then S.Reg.drop(item) item = nil end
@@ -164,6 +166,7 @@ function Input.Start(input, move, done)
 end
 
 function Input.Get()
+	ensure()
 	return Input.Compact, Input.Touch
 end
 
