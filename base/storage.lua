@@ -200,14 +200,47 @@ local function notify(flag, value)
 	end
 end
 
+-- Per-flag listener buckets: most listeners only care about ONE flag (every
+-- element's sync closure self-filters on fl == flag), so dispatching a Set
+-- to every listener ever registered is O(total listeners) per write. Bucket
+-- listeners hear only their flag; OnChange listeners remain wildcard.
+-- Dispatch order: the flag's bucket (registration order), then wildcards
+-- (registration order) — the same relative order the common cases had.
+local flagListeners = {}
+local function dispatch(flag, value)
+	local bucket = flagListeners[flag]
+	if bucket then
+		local copy = {}
+		for i, cb in ipairs(bucket) do copy[i] = cb end
+		for _, cb in ipairs(copy) do
+			local ok = pcall(cb, flag, value)
+			if not ok and S.Err then S.Err.note("store") end
+		end
+	end
+	notify(flag, value)
+end
+
+function Store.OnFlag(flag, cb)
+	if flag == nil or flag ~= flag or type(cb) ~= "function" then return function() end end
+	local bucket = flagListeners[flag]
+	if not bucket then bucket = {} flagListeners[flag] = bucket end
+	table.insert(bucket, cb)
+	return function()
+		for i, v in ipairs(bucket) do
+			if v == cb then table.remove(bucket, i) break end
+		end
+	end
+end
+
 function Store.Get(flag, default)
+	if flag ~= flag then return default end
 	Store.Load()
 	local v = Store.Data[flag]
 	if v == nil then
 		if flag ~= nil and Store.Defaults[flag] ~= nil then return Store.Defaults[flag] end
 		if flag ~= nil and default ~= nil then
 			Store.Defaults[flag] = default
-			notify(flag, default)
+			dispatch(flag, default)
 		end
 		return default
 	end
@@ -225,14 +258,8 @@ function Store.Recheck()
 	local seen = {}
 	for k in pairs(Store.Data) do seen[k] = true end
 	for k in pairs(Store.Defaults) do seen[k] = true end
-	local copy = {}
-	for i, cb in ipairs(Store.Listeners) do copy[i] = cb end
 	for k in pairs(seen) do
-		local v = Store.Peek(k)
-		for _, cb in ipairs(copy) do
-			local ok = pcall(cb, k, v)
-			if not ok and S.Err then S.Err.note("store") end
-		end
+		dispatch(k, Store.Peek(k))
 	end
 end
 
@@ -254,7 +281,7 @@ function Store.DeepEq(a, b)
 end
 
 function Store.Set(flag, value)
-	if flag == nil then return end
+	if flag == nil or flag ~= flag then return end
 	Store.Load()
 	local tv = type(value)
 	if tv == "function" or tv == "userdata" or tv == "thread" then return end
@@ -266,7 +293,7 @@ function Store.Set(flag, value)
 	Store.Data[flag] = value
 	Store.Gen = (Store.Gen or 0) + 1
 	Store.Save()
-	notify(flag, value)
+	dispatch(flag, value)
 end
 
 function Store.OnChange(cb)
@@ -322,12 +349,7 @@ local function finishSwap(oldKeys)
 	Store.Recheck()
 	for k in pairs(oldKeys) do
 		if Store.Data[k] == nil and Store.Defaults[k] == nil then
-			local copy = {}
-			for i, cb in ipairs(Store.Listeners) do copy[i] = cb end
-			for _, cb in ipairs(copy) do
-				local okN = pcall(cb, k, nil)
-				if not okN and S.Err then S.Err.note("store") end
-			end
+			dispatch(k, nil)
 		end
 	end
 	return true
@@ -363,6 +385,41 @@ function Store.SetProfile(name, noRemember)
 	Store.Loaded = false
 	Store.Load()
 	return finishSwap(oldKeys)
+end
+
+-- Save the CURRENT settings under a name WITHOUT switching to it
+-- (the named snapshot appears in the profile list and can be loaded later).
+function Store.SaveAs(name)
+	if type(name) ~= "string" then return false end
+	name = string.match(name, "^%s*(.-)%s*$")
+	if name == "" or name == "default" then return false end
+	if name == Store.Profile then return Store.Flush() end
+	if not hasFS() then
+		memProfiles[name] = sanitize(Store.Data, 8, {})
+		return true
+	end
+	local prev = Store.Profile
+	Store.Profile = name
+	local ok = writeNow()
+	Store.Profile = prev
+	return ok
+end
+
+-- Delete a saved profile's file (name nil = the default profile). The
+-- in-memory data of the CURRENT profile is untouched; its file is simply
+-- gone until the next save recreates it.
+function Store.DeleteProfile(name)
+	if name ~= nil and type(name) ~= "string" then return false end
+	if type(name) == "string" then
+		name = string.match(name, "^%s*(.-)%s*$")
+		if name == "" or name == "default" then name = nil end
+	end
+	if not hasFS() then
+		memProfiles[name or ""] = nil
+		return true
+	end
+	if not delfile then return false end
+	return pcall(delfile, fileFor(name))
 end
 
 -- Re-read the current profile's file (e.g. after it changed on disk):
