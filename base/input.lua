@@ -101,10 +101,13 @@ function Input.Poll(input, move, done)
 	ensure()
 	local conn
 	local stop
+	local uisA, uisB
 	local function baseStop(cancelled)
 		if not conn then return end
 		conn:Disconnect()
 		conn = nil
+		if uisA then pcall(function() uisA:Disconnect() end) uisA = nil end
+		if uisB then pcall(function() uisB:Disconnect() end) uisB = nil end
 		if stop then polls[stop] = nil end
 		if done then pcall(done, cancelled) end
 	end
@@ -130,6 +133,21 @@ function Input.Poll(input, move, done)
 			end
 		end
 	end
+	-- Device belt-and-braces: a ScrollingFrame ancestor can stop feeding the
+	-- captured InputObject, but UserInputService keeps reporting the gesture.
+	pcall(function()
+		local uis = game:GetService("UserInputService")
+		if uis and uis.InputChanged then
+			uisA = uis.InputChanged:Connect(function(i2)
+				if i2 == input then pcall(move, i2) end
+			end)
+		end
+		if uis and uis.InputEnded then
+			uisB = uis.InputEnded:Connect(function(i2)
+				if i2 == input then stop(false) end
+			end)
+		end
+	end)
 	polls[stop] = true
 	local ok0, st0 = inputState()
 	if not (ok0 and (st0 == Enum.UserInputState.End or st0 == Enum.UserInputState.Cancel)) then
