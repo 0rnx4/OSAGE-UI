@@ -149,7 +149,7 @@ S.ElementsParts.Basics = function(ctx)
 			end
 		end
 		b.InputEnded:Connect(restoreBtnBg)
-		b.InputCanceled:Connect(restoreBtnBg)
+		-- (no InputCanceled: absent on Delta; InputEnded covers the restore)
 		if opt then
 			local dl = descIn(f, opt.Desc, 37)
 			if dl then dl.Position = UDim2.new(0, 10, 1, -36) dl.Size = UDim2.new(1, -20, 0, 30) end
