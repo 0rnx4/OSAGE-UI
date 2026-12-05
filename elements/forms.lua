@@ -30,11 +30,11 @@ S.ElementsParts.Forms = function(ctx)
 		if max ~= max or max == math.huge or max == -math.huge then max = 100 end
 		if min > max then min, max = max, min end
 		local step = opt.Step or 1
-		if type(step) ~= "number" or step ~= step or step <= 0 then step = 1 end
+		if type(step) ~= "number" or step ~= step or step <= 0 or step == math.huge then step = 1 end
 		local stepDec = 0
-		while stepDec < 6 and math.abs(step * 10 ^ stepDec - math.floor(step * 10 ^ stepDec + 0.5)) > 1e-9 do stepDec += 1 end
+		while stepDec < 9 and math.abs(step * 10 ^ stepDec - math.floor(step * 10 ^ stepDec + 0.5)) > 1e-9 do stepDec += 1 end
 		local function roundStep(v)
-			if stepDec > 0 then
+			if stepDec > 0 and v < 1e300 and v > -1e300 then
 				local m = 10 ^ stepDec
 				v = math.floor(v * m + 0.5) / m
 			else
@@ -61,7 +61,18 @@ S.ElementsParts.Forms = function(ctx)
 			TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 16,
 		}, f)
 		local suffix = (type(opt.Suffix) == "string" or type(opt.Suffix) == "number") and tostring(opt.Suffix) or ""
-		local function render() val.Text = tostring(value) .. suffix end
+		local function fmtNum(v)
+			if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then return tostring(v) end
+			if v == math.floor(v) then return string.format("%.0f", v) end
+			if v ~= 0 and v < 1 and v > -1 then
+				local t = string.format("%.10f", v)
+				t = string.gsub(t, "0+$", "")
+				t = string.gsub(t, "%.$", "")
+				if t ~= "" and t ~= "-0" and t ~= "0" then return t end
+			end
+			return tostring(v)
+		end
+		local function render() val.Text = fmtNum(value) .. suffix end
 		local function mkBtn(x, glyph, delta)
 			local b = Core.mk("TextButton", {
 				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, x, 0, 7), Size = UDim2.new(0, 30, 0, 30),
@@ -116,11 +127,21 @@ S.ElementsParts.Forms = function(ctx)
 		if opt.Flag then
 			S.PasswordFlags = S.PasswordFlags or {}
 			S.PasswordFlags[opt.Flag] = true
+			S._pwRefs = S._pwRefs or {}
+			S._pwRefs[opt.Flag] = (S._pwRefs[opt.Flag] or 0) + 1
 		end
 		local fire = Core.firer()
 		local real = S.Store.Get(opt.Flag, opt.Default or "")
-		if type(real) ~= "string" then real = tostring(opt.Default or "") end
+		if type(real) ~= "string" then real = (type(opt.Default) == "string" and opt.Default) or (type(opt.Default) == "number" and tostring(opt.Default)) or "" end
 		local f = card(text, 44 + extraH(opt))
+		if opt.Flag then
+			f.Destroying:Connect(function()
+				if S._pwRefs and S._pwRefs[opt.Flag] then
+					S._pwRefs[opt.Flag] -= 1
+					if S._pwRefs[opt.Flag] <= 0 then S._pwRefs[opt.Flag] = nil if S.PasswordFlags then S.PasswordFlags[opt.Flag] = nil end end
+				end
+			end)
+		end
 		titleIn(f, text, 170)
 		descIn(f, opt.Desc, 37, 20)
 		local box = Core.mk("TextBox", {
@@ -133,6 +154,7 @@ S.ElementsParts.Forms = function(ctx)
 		Core.mk("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, box)
 		local focused = false
 		local deferredVal = nil
+		local deferredSilent = false
 		local function mask()
 			local n = utf8.len(real) or #real
 			return string.rep("•", n)
@@ -153,7 +175,8 @@ S.ElementsParts.Forms = function(ctx)
 					box.Text = mask()
 					S.Store.Set(opt.Flag, real)
 					S.Store.Flush()
-					fire(opt.Callback, real)
+					if not deferredSilent then fire(opt.Callback, real) end
+					deferredSilent = false
 				end
 				return
 			end
@@ -166,16 +189,16 @@ S.ElementsParts.Forms = function(ctx)
 		end)
 		if opt.Flag then
 			regRef(f, function()
-				local sv = S.Store.Get(opt.Flag, "")
+				local sv = S.Store.Get(opt.Flag, opt.Default or "")
 				if type(sv) == "string" and sv ~= real then
-					if focused then deferredVal = sv
+					if focused then deferredVal = sv deferredSilent = false
 					else real = sv box.Text = mask() fire(opt.Callback, real) end
 				end
 			end)
 		end
 		syncFlag(f, opt.Flag, function(v)
 			if type(v) == "string" and v ~= real then
-				if focused then deferredVal = v
+				if focused then deferredVal = v deferredSilent = true
 				else real = v box.Text = mask() end
 			end
 		end)
@@ -185,9 +208,13 @@ S.ElementsParts.Forms = function(ctx)
 		function obj.Set(v, silent)
 			if type(v) ~= "string" then return end
 			if focused then
+				if v == deferredVal then return end
+				if v == real then deferredVal = nil deferredSilent = false return end
 				deferredVal = v
+				deferredSilent = silent and true or false
 				return
 			end
+			if v == real then return end
 			real = v box.Text = mask()
 			S.Store.Set(opt.Flag, real)
 			S.Store.Flush()
@@ -201,7 +228,7 @@ S.ElementsParts.Forms = function(ctx)
 		opt = norm(opt or {})
 		local fire = Core.firer()
 		local value = S.Store.Get(opt.Flag, opt.Default or "")
-		if type(value) ~= "string" then value = tostring(opt.Default or "") end
+		if type(value) ~= "string" then value = (type(opt.Default) == "string" and opt.Default) or (type(opt.Default) == "number" and tostring(opt.Default)) or "" end
 		local f = card(text, 116 + extraH(opt))
 		titleIn(f, text)
 		descIn(f, opt.Desc, 104)
@@ -216,6 +243,7 @@ S.ElementsParts.Forms = function(ctx)
 		Core.mk("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 6) }, box)
 		local taFocused = false
 		local taDeferred = nil
+		local taDeferredSilent = false
 		box.Focused:Connect(function() taFocused = true end)
 		box.FocusLost:Connect(function()
 			taFocused = false
@@ -224,7 +252,8 @@ S.ElementsParts.Forms = function(ctx)
 					value = taDeferred box.Text = value taDeferred = nil
 					S.Store.Set(opt.Flag, value)
 					S.Store.Flush()
-					fire(opt.Callback, value)
+					if not taDeferredSilent then fire(opt.Callback, value) end
+					taDeferredSilent = false
 				end
 				return
 			end
@@ -236,16 +265,16 @@ S.ElementsParts.Forms = function(ctx)
 		end)
 		if opt.Flag then
 			regRef(f, function()
-				local sv = S.Store.Get(opt.Flag, "")
+				local sv = S.Store.Get(opt.Flag, opt.Default or "")
 				if type(sv) == "string" and sv ~= value then
-					if taFocused then taDeferred = sv
+					if taFocused then taDeferred = sv taDeferredSilent = false
 					else value = sv box.Text = sv fire(opt.Callback, value) end
 				end
 			end)
 		end
 		syncFlag(f, opt.Flag, function(v)
 			if type(v) == "string" and v ~= value then
-				if taFocused then taDeferred = v
+				if taFocused then taDeferred = v taDeferredSilent = true
 				else value = v box.Text = v end
 			end
 		end)
@@ -255,9 +284,13 @@ S.ElementsParts.Forms = function(ctx)
 		function obj.Set(v, silent)
 			if type(v) ~= "string" then return end
 			if taFocused then
+				if v == taDeferred then return end
+				if v == value then taDeferred = nil taDeferredSilent = false return end
 				taDeferred = v
+				taDeferredSilent = silent and true or false
 				return
 			end
+			if v == value then return end
 			value = v box.Text = v
 			S.Store.Set(opt.Flag, v)
 			S.Store.Flush()
