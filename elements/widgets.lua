@@ -14,6 +14,35 @@ S.ElementsParts.Widgets = function(ctx)
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
 	local syncFlag = ctx.syncFlag
+	local function asColorW(c, fallback)
+		local function cn(x) if type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge then return math.clamp(x, 0, 1) end return 0 end
+		if typeof(c) == "Color3" then
+			if c.R == c.R and c.G == c.G and c.B == c.B and math.abs(c.R) ~= math.huge and math.abs(c.G) ~= math.huge and math.abs(c.B) ~= math.huge then return c end
+			return Color3.new(cn(c.R), cn(c.G), cn(c.B))
+		end
+		if type(c) == "table" and type(c.R) == "number" then
+			return Color3.new(cn(c.R), cn(c.G), cn(c.B))
+		end
+		return fallback
+	end
+
+	local function fmtPlainW(v)
+		if v == math.floor(v) then return string.format("%.0f", v) end
+		if v ~= 0 and v < 1 and v > -1 then
+			local t = string.format("%.10f", v)
+			t = string.gsub(t, "0+$", "")
+			t = string.gsub(t, "%.$", "")
+			if t ~= "" and t ~= "-0" and t ~= "0" then return t end
+		end
+		return tostring(v)
+	end
+
+	local function cellTextW(v)
+		if type(v) == "string" then return v end
+		if type(v) == "number" then return fmtPlainW(v) end
+		if type(v) == "boolean" then return tostring(v) end
+		return ""
+	end
 	local P = {}
 
 	function P.Table(text, opt)
@@ -60,7 +89,7 @@ S.ElementsParts.Widgets = function(ctx)
 			for ci = 1, #cols do
 				Core.mk("TextLabel", {
 					Position = UDim2.new((ci - 1) / #cols, 8, 0, 0), Size = UDim2.new(1 / #cols, -10, 1, 0),
-					BackgroundTransparency = 1, Text = tostring(row[ci] or ""), TextColor3 = ci == 1 and T.Text or T.Sub,
+					BackgroundTransparency = 1, Text = cellTextW(row[ci]), TextColor3 = ci == 1 and T.Text or T.Sub,
 					Font = Enum.Font.BuilderSans, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
 					TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 17,
 				}, rf)
@@ -78,6 +107,7 @@ S.ElementsParts.Widgets = function(ctx)
 			data = {}
 			if type(rows) == "table" then
 				for _, r in ipairs(rows) do
+					if #data >= 1000 then break end
 					if type(r) == "table" then
 						local row = {}
 						for ci = 1, #cols do row[ci] = r[ci] end
@@ -90,6 +120,7 @@ S.ElementsParts.Widgets = function(ctx)
 		end
 		function obj.AddRow(row)
 			if type(row) ~= "table" then return end
+			if #data >= 1000 then return end
 			local r = {}
 			for ci = 1, #cols do r[ci] = row[ci] end
 			table.insert(data, r)
@@ -99,6 +130,7 @@ S.ElementsParts.Widgets = function(ctx)
 		function obj.Clear()
 			data = {}
 			rebuild()
+			fire(opt.Callback, obj.Get())
 		end
 		function obj.Get()
 			local out = {}
@@ -118,7 +150,13 @@ S.ElementsParts.Widgets = function(ctx)
 	function P.Tree(text, opt)
 		opt = norm(opt or {})
 		local fire = Core.firer()
-		local items = (type(opt.Items) == "table") and opt.Items or {}
+		local function deepCopy(v, depth)
+			if type(v) ~= "table" or depth <= 0 then return v end
+			local out = {}
+			for k, x in pairs(v) do out[k] = deepCopy(x, depth - 1) end
+			return out
+		end
+		local items = (type(opt.Items) == "table") and deepCopy(opt.Items, 8) or {}
 		local treeH = opt.Height or 130
 		if type(treeH) ~= "number" or treeH ~= treeH or treeH < 40 then treeH = 130 end
 		if treeH > 400 then treeH = 400 end
@@ -170,12 +208,6 @@ S.ElementsParts.Widgets = function(ctx)
 		end
 		rebuild()
 		local obj = { Frame = f }
-		local function deepCopy(v, depth)
-			if type(v) ~= "table" or depth <= 0 then return v end
-			local out = {}
-			for k, x in pairs(v) do out[k] = deepCopy(x, depth - 1) end
-			return out
-		end
 		function obj.SetItems(v)
 			if type(v) == "table" then items = deepCopy(v, 8) open = {} rebuild() end
 		end
@@ -222,9 +254,11 @@ S.ElementsParts.Widgets = function(ctx)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
 			if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then return end
-			value = math.clamp(v, 0, 1)
+			local nv = math.clamp(v, 0, 1)
+			local changed = nv ~= value
+			value = nv
 			render()
-			if not silent then fire(opt.Callback, value) end
+			if changed and not silent then fire(opt.Callback, value) end
 		end
 		function obj.Get() return value end
 		if type(opt.Value) == "number" and opt.Value == opt.Value then value = math.clamp(opt.Value, 0, 1) end
@@ -245,13 +279,15 @@ S.ElementsParts.Widgets = function(ctx)
 			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.55, ZIndex = 16, ClipsDescendants = true,
 		}, f)
 		Core.corner(plot, 8)
+		local dotColor = asColorW(opt.Color, T.PanelDark)
 		local dots = {}
 		local NDOTS = 40
 		for i = 1, NDOTS do
 			local d = Core.mk("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 5, 0, 5),
-				BackgroundColor3 = opt.Color or T.PanelDark, Visible = false, ZIndex = 17,
+				BackgroundColor3 = dotColor, Visible = false, ZIndex = 17,
 			}, plot)
+			if opt.Color ~= nil then d:SetAttribute("NoTheme", true) end
 			Core.corner(d, 3)
 			dots[i] = d
 		end
@@ -262,8 +298,8 @@ S.ElementsParts.Widgets = function(ctx)
 			for _, v in ipairs(values) do if v < lo then lo = v end if v > hi then hi = v end end
 			if n == 0 then lo, hi = 0, 1 end
 			if hi <= lo then hi = lo + 1 end
-			if type(opt.Min) == "number" and opt.Min == opt.Min then lo = opt.Min end
-			if type(opt.Max) == "number" and opt.Max == opt.Max then hi = opt.Max end
+			if type(opt.Min) == "number" and opt.Min == opt.Min and opt.Min ~= math.huge and opt.Min ~= -math.huge then lo = opt.Min end
+			if type(opt.Max) == "number" and opt.Max == opt.Max and opt.Max ~= math.huge and opt.Max ~= -math.huge then hi = opt.Max end
 			if hi <= lo then hi = lo + 1 end
 			local shown = math.min(n, NDOTS)
 			local start = n - shown
@@ -272,6 +308,7 @@ S.ElementsParts.Widgets = function(ctx)
 				if i <= shown then
 					local v = values[start + i]
 					local frac = math.clamp((v - lo) / (hi - lo), 0, 1)
+					if frac ~= frac then frac = 0 end
 					d.Position = UDim2.new(shown == 1 and 0.5 or (i - 1) / (shown - 1), 0, 1 - frac, 0)
 					d.Visible = true
 				else
@@ -283,7 +320,7 @@ S.ElementsParts.Widgets = function(ctx)
 		function obj.Add(v)
 			if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then return end
 			table.insert(values, v)
-			local cap = (type(opt.Points) == "number" and opt.Points >= 1) and math.floor(opt.Points) or NDOTS
+			local cap = (type(opt.Points) == "number" and opt.Points >= 1 and opt.Points ~= math.huge) and math.min(math.floor(opt.Points), 1000) or NDOTS
 			while #values > cap do table.remove(values, 1) end
 			render()
 			fire(opt.Callback, v)
@@ -293,7 +330,7 @@ S.ElementsParts.Widgets = function(ctx)
 			if type(arr) == "table" then
 				for _, v in ipairs(arr) do if type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge then table.insert(values, v) end end
 			end
-			local cap = (type(opt.Points) == "number" and opt.Points >= 1) and math.floor(opt.Points) or NDOTS
+			local cap = (type(opt.Points) == "number" and opt.Points >= 1 and opt.Points ~= math.huge) and math.min(math.floor(opt.Points), 1000) or NDOTS
 			while #values > cap do table.remove(values, 1) end
 			render()
 		end
@@ -331,21 +368,30 @@ S.ElementsParts.Widgets = function(ctx)
 		}, f)
 		Core.corner(track, 7)
 		local fill = Core.mk("Frame", {
-			Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = opt.Color or T.PanelDark, ZIndex = 17,
+			Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = asColorW(opt.Color, T.PanelDark), ZIndex = 17,
 		}, track)
+		if opt.Color ~= nil then fill:SetAttribute("NoTheme", true) end
 		Core.corner(fill, 7)
 		Core.grad(fill, 230)
+		local suffixG = (type(opt.Suffix) == "string" or type(opt.Suffix) == "number") and tostring(opt.Suffix) or ""
 		local function render()
 			local frac = math.clamp((value - min) / (max - min), 0, 1)
 			fill.Size = UDim2.new(frac, 0, 1, 0)
-			val.Text = tostring(math.floor(value * 100 + 0.5) / 100) .. ((type(opt.Suffix) == "string" or type(opt.Suffix) == "number") and tostring(opt.Suffix) or "")
+			local scaled = value * 100
+			if scaled == math.huge or scaled == -math.huge then
+				val.Text = fmtPlainW(value) .. suffixG
+			else
+				val.Text = fmtPlainW(math.floor(scaled + 0.5) / 100) .. suffixG
+			end
 		end
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
 			if type(v) ~= "number" or v ~= v then return end
-			value = math.clamp(v, min, max)
+			local nv = math.clamp(v, min, max)
+			local changed = nv ~= value
+			value = nv
 			render()
-			if not silent then fire(opt.Callback, value) end
+			if changed and not silent then fire(opt.Callback, value) end
 		end
 		function obj.Get() return value end
 		if type(opt.Value) == "number" and opt.Value == opt.Value then value = math.clamp(opt.Value, min, max) end
@@ -373,6 +419,7 @@ S.ElementsParts.Widgets = function(ctx)
 			Position = UDim2.new(0, 10, 0, 30), Size = UDim2.new(1, -20, 0, H),
 			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, ScaleType = Enum.ScaleType.Crop, ZIndex = 16,
 		}, f)
+		img:SetAttribute("NoThemeImg", true)
 		Core.corner(img, 10)
 		local function render()
 			img.Image = images[idx] or ""
@@ -387,7 +434,9 @@ S.ElementsParts.Widgets = function(ctx)
 			Core.dip(b, 0.25, 0)
 			b.Activated:Connect(function()
 				if #images == 0 then return end
-				idx = ((idx - 1 + delta) % #images) + 1
+				local nidx = ((idx - 1 + delta) % #images) + 1
+				if nidx == idx then return end
+				idx = nidx
 				render()
 				fire(opt.Callback, idx)
 			end)
@@ -398,9 +447,11 @@ S.ElementsParts.Widgets = function(ctx)
 		local obj = { Frame = f }
 		function obj.Set(i, silent)
 			if type(i) ~= "number" or i ~= i or #images == 0 then return end
-			idx = math.clamp(math.floor(i), 1, #images)
+			local nidx = math.clamp(math.floor(i), 1, #images)
+			local changed = nidx ~= idx
+			idx = nidx
 			render()
-			if not silent then fire(opt.Callback, idx) end
+			if changed and not silent then fire(opt.Callback, idx) end
 		end
 		function obj.Get() return idx end
 		depend(f, opt)
@@ -412,7 +463,7 @@ S.ElementsParts.Widgets = function(ctx)
 		opt = norm(opt or {})
 		local fire = Core.firer()
 		local duration = opt.Duration or 100
-		if type(duration) ~= "number" or duration ~= duration or duration <= 0 then duration = 100 end
+		if type(duration) ~= "number" or duration ~= duration or duration <= 0 or duration == math.huge or duration > 1e15 then duration = 100 end
 		local value = 0
 		local f = card(text, 62 + extraH(opt))
 		titleIn(f, text, 130)
@@ -444,6 +495,7 @@ S.ElementsParts.Widgets = function(ctx)
 			timeLbl.Text = fmt(value) .. " / " .. fmt(duration)
 		end
 		local dragging = false
+		local stopSeek = nil
 		local function setFromX(x)
 			local frac = math.clamp((x - hitbox.AbsolutePosition.X) / math.max(1, hitbox.AbsoluteSize.X), 0, 1)
 			value = frac * duration
@@ -461,8 +513,9 @@ S.ElementsParts.Widgets = function(ctx)
 			end
 			dragging = true
 			setFromX(input.Position.X)
-			S.Input.Poll(input, function(i) setFromX(i.Position.X) end, function()
+			local okP, sp = pcall(S.Input.Poll, input, function(i) setFromX(i.Position.X) end, function(preempted)
 				dragging = false
+				stopSeek = nil
 				if ctx.scrollPage then
 					local sp = ctx.scrollPage
 					local n = (sp:GetAttribute("OsageSLock") or 0) - 1
@@ -470,19 +523,34 @@ S.ElementsParts.Widgets = function(ctx)
 					sp:SetAttribute("OsageSLock", n)
 					sp.ScrollingEnabled = n <= 0
 				end
-				fire(opt.Callback, value)
+				if not preempted then fire(opt.Callback, value) end
 			end)
+			if okP and sp then
+				stopSeek = sp
+			else
+				dragging = false
+				if ctx.scrollPage then
+					local sp2 = ctx.scrollPage
+					local n = (sp2:GetAttribute("OsageSLock") or 0) - 1
+					if n < 0 then n = 0 end
+					sp2:SetAttribute("OsageSLock", n)
+					sp2.ScrollingEnabled = n <= 0
+				end
+			end
 		end)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
 			if type(v) ~= "number" or v ~= v then return end
-			value = math.clamp(v, 0, duration)
+			local nv = math.clamp(v, 0, duration)
+			local changed = nv ~= value
+			value = nv
 			render()
-			if not silent then fire(opt.Callback, value) end
+			if changed and not silent then fire(opt.Callback, value) end
 		end
 		function obj.Get() return value end
 		if type(opt.Value) == "number" and opt.Value == opt.Value then value = math.clamp(opt.Value, 0, duration) end
 		render()
+		f.Destroying:Connect(function() if stopSeek then stopSeek(false) stopSeek = nil end end)
 		depend(f, opt)
 		tooltip(f, opt)
 		return Core.dualize(obj)
