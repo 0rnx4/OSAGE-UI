@@ -51,6 +51,10 @@ S.ElementsParts.Keybind = function(ctx)
 		local held = false
 		local function render()
 			local _, touch = S.Input.Get()
+			if not capturing then
+				if S.Cancel then S.Cancel(btn, "BackgroundTransparency") end
+				btn.BackgroundTransparency = 0
+			end
 			btn.BackgroundColor3 = capturing and T.Off or T.PanelDark
 			if capturing then btn.Text = "入力待ち"
 			elseif touch then
