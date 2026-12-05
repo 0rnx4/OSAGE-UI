@@ -67,9 +67,10 @@ S.ElementsParts.Slider = function(ctx)
 			Size = UDim2.new(0, 48, 0, 22), BackgroundTransparency = 1, TextColor3 = T.Text,
 			Font = Enum.Font.BuilderSansBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 16,
 		}, f)
-		local hitbox = Core.mk("Frame", {
+		local hitbox = Core.mk("TextButton", {
 			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -6),
 			Size = UDim2.new(1, -20, 0, 26), BackgroundTransparency = 1, Active = true, ZIndex = 16,
+			Text = "", AutoButtonColor = false,
 		}, f)
 		local track = Core.mk("Frame", {
 			AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0),
