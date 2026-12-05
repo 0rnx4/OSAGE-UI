@@ -103,8 +103,10 @@ S.ElementsParts.Pickers = function(ctx)
 			if type(v) ~= "string" then return end
 			local a, b, c = string.match(v, "^(%d+)-(%d+)-(%d+)$")
 			if not a then return end
-			yy, mm, dd = math.clamp(tonumber(a), 1970, 2100), math.clamp(tonumber(b), 1, 12), tonumber(c)
-			dd = math.clamp(dd, 1, dim(yy, mm))
+			local ny, nm, nd = math.clamp(tonumber(a), 1970, 2100), math.clamp(tonumber(b), 1, 12), tonumber(c)
+			nd = math.clamp(nd, 1, dim(ny, nm))
+			if string.format("%04d-%02d-%02d", ny, nm, nd) == current() then return end
+			yy, mm, dd = ny, nm, nd
 			setY(yy)
 			setM(mm)
 			if setD then setD(dd) end
@@ -114,10 +116,12 @@ S.ElementsParts.Pickers = function(ctx)
 			if not silent then fire(opt.Callback, current()) end
 		end
 		function obj.Get() return current() end
+		local homeVal = current()
 		if opt.Flag then
 			regRef(f, function()
 				local sv = S.Store.Get(opt.Flag, nil)
-				if type(sv) == "string" and sv ~= current() then obj.Set(sv, true) fire(opt.Callback, current()) end
+				local target = (type(sv) == "string") and sv or homeVal
+				if target ~= current() then obj.Set(target, true) fire(opt.Callback, current()) end
 			end)
 		end
 		syncFlag(f, opt.Flag, function(v)
@@ -162,17 +166,21 @@ S.ElementsParts.Pickers = function(ctx)
 			if type(v) ~= "string" then return end
 			local a, b = string.match(v, "^(%d+):(%d+)$")
 			if not a then return end
-			hh, mi = math.clamp(tonumber(a), 0, 23), math.clamp(tonumber(b), 0, 59)
+			local nh, nmi = math.clamp(tonumber(a), 0, 23), math.clamp(tonumber(b), 0, 59)
+			if string.format("%02d:%02d", nh, nmi) == current() then return end
+			hh, mi = nh, nmi
 			setH(hh) setM(mi)
 			S.Store.Set(opt.Flag, current())
 			S.Store.Flush()
 			if not silent then fire(opt.Callback, current()) end
 		end
 		function obj.Get() return current() end
+		local homeVal = current()
 		if opt.Flag then
 			regRef(f, function()
 				local sv = S.Store.Get(opt.Flag, nil)
-				if type(sv) == "string" and sv ~= current() then obj.Set(sv, true) fire(opt.Callback, current()) end
+				local target = (type(sv) == "string") and sv or homeVal
+				if target ~= current() then obj.Set(target, true) fire(opt.Callback, current()) end
 			end)
 		end
 		syncFlag(f, opt.Flag, function(v)
@@ -192,7 +200,7 @@ S.ElementsParts.Pickers = function(ctx)
 		if listH > 400 then listH = 400 end
 		local items = {}
 		if type(opt.Items) == "table" then
-			for _, v in ipairs(opt.Items) do if type(v) == "string" then table.insert(items, v) end end
+			for _, v in ipairs(opt.Items) do if type(v) == "string" and #items < 1000 then table.insert(items, v) end end
 		end
 		local query = ""
 		local f = card(text, 76 + listH + extraH(opt))
@@ -251,7 +259,7 @@ S.ElementsParts.Pickers = function(ctx)
 		function obj.SetItems(v)
 			items = {}
 			if type(v) == "table" then
-				for _, x in ipairs(v) do if type(x) == "string" then table.insert(items, x) end end
+				for _, x in ipairs(v) do if type(x) == "string" and #items < 1000 then table.insert(items, x) end end
 			end
 			buildRows()
 			rebuild()
@@ -273,7 +281,9 @@ S.ElementsParts.Pickers = function(ctx)
 		opt = norm(opt or {})
 		local fire = Core.firer()
 		local cap = opt.Max or 12
-		if type(cap) ~= "number" or cap ~= cap or cap < 1 then cap = 12 end
+		if type(cap) ~= "number" or cap ~= cap or cap == math.huge or cap < 1 then cap = 12 end
+		cap = math.floor(cap)
+		if cap > 600 then cap = 600 end
 		local hist = {}
 		local function restoreHist()
 			hist = {}
@@ -324,9 +334,14 @@ S.ElementsParts.Pickers = function(ctx)
 				rebuild()
 			end)
 		end
+		syncFlag(f, opt.Flag, function(v)
+			if type(v) == "table" then restoreHist() rebuild() end
+		end)
 		local obj = { Frame = f }
 		function obj.Push(c)
 			if not isColor(c) then return end
+			local function comp(x) if type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge then return math.clamp(x, 0, 1) end return 0 end
+			c = Color3.new(comp(c.R), comp(c.G), comp(c.B))
 			for i, x in ipairs(hist) do if x == c then table.remove(hist, i) break end end
 			table.insert(hist, 1, c)
 			while #hist > cap do table.remove(hist) end
@@ -415,20 +430,21 @@ S.ElementsParts.Pickers = function(ctx)
 				fire(opt.Callback, name)
 			end)
 		end
-		do
+		local function dedupePersist()
 			local seen = false
 			for _, name in ipairs(names) do
-				if states[name] then if seen then states[name] = false else seen = true end end
+				if states[name] then
+					if seen then states[name] = false tgSet(name, false)
+					else seen = true end
+				end
 			end
 		end
+		dedupePersist()
 		render()
 		if base then
 			regRef(f, function()
 				for _, name in ipairs(names) do states[name] = tgGet(name) end
-				local seen = false
-				for _, name in ipairs(names) do
-					if states[name] then if seen then states[name] = false else seen = true end end
-				end
+				dedupePersist()
 				render()
 				fire(opt.Callback, snapshot())
 			end)
@@ -437,7 +453,7 @@ S.ElementsParts.Pickers = function(ctx)
 					local on = (v == true)
 					if states[name] == on then return end
 					states[name] = on
-					if on then for _, n in ipairs(names) do if n ~= name then states[n] = false end end end
+					if on then for _, n in ipairs(names) do if n ~= name and states[n] then states[n] = false tgSet(n, false) end end end
 					render()
 				end)
 			end
@@ -463,7 +479,9 @@ S.ElementsParts.Pickers = function(ctx)
 		opt = norm(opt or {})
 		local fire = Core.firer()
 		local maxLen = opt.Length or 12
-		if type(maxLen) ~= "number" or maxLen ~= maxLen or maxLen < 1 then maxLen = 12 end
+		if type(maxLen) ~= "number" or maxLen ~= maxLen or maxLen == math.huge or maxLen < 1 then maxLen = 12 end
+		maxLen = math.floor(maxLen)
+		if maxLen < 1 then maxLen = 12 end
 		local buf = ""
 		local f = card(text, 228 + extraH(opt))
 		titleIn(f, text, 130)
