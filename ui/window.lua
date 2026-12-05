@@ -105,7 +105,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.11")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.12")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
@@ -379,6 +379,7 @@ function Window.Create(opts)
 		}, btn)
 		Core.corner(tabPill, 12)
 		Core.grad(tabPill, 212)
+		Core.stroke(tabPill, 0.55)
 	end
 	local function showPill(tab, dir)
 		ensurePill(tab.Button)
@@ -402,12 +403,12 @@ function Window.Create(opts)
 
 	local function makeTab(name, icon, order)
 		local btn = Core.mk("TextButton", {
-			BackgroundColor3 = T.Panel, BackgroundTransparency = 1, AutoButtonColor = false, Text = "",
+			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.94, AutoButtonColor = false, Text = "",
 			LayoutOrder = order * 10, ZIndex = 15,
 		}, tabHolder)
 		Core.corner(btn, 12)
 		local btnStroke = Core.stroke(btn, 0.6)
-		btnStroke.Transparency = 1
+		btnStroke.Transparency = 0.92
 		local mark = nil
 		if icon then
 			mark = Core.mk("ImageLabel", {
@@ -433,6 +434,17 @@ function Window.Create(opts)
 			end)
 		end
 
+		local halo = Core.mk("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 16, 0, 16),
+			BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 15, Visible = false,
+		}, mark)
+		Core.corner(halo, 8)
+		Core.stroke(halo, 0.45)
+		local chev = Core.mk("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), Size = UDim2.new(0, 14, 0, 20),
+			BackgroundTransparency = 1, Text = "›", TextColor3 = T.Text, TextTransparency = 1,
+			Font = Enum.Font.BuilderSansBold, TextSize = 17, ZIndex = 16,
+		}, btn)
 		local badge = Core.mk("TextLabel", {
 			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 4), Size = UDim2.new(0, 20, 0, 14),
 			BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold,
@@ -457,12 +469,14 @@ function Window.Create(opts)
 		end)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, page)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2), PaddingBottom = UDim.new(0, 26) }, page)
-		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Mark = mark, Label = label, Order = order }
+		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Mark = mark, Label = label, Order = order, Chev = chev, Halo = halo }
 		local function deselect(t)
 			t.Page.Visible = false
-			t.Button.BackgroundTransparency = 1
+			t.Button.BackgroundTransparency = 0.94
 			if tabPill and tabPill.Parent == t.Button and t ~= currentTab then hidePill() end
-			if t.Stroke then t.Stroke.Transparency = 1 end
+			if t.Stroke then t.Stroke.Transparency = 0.92 end
+			if t.Chev then t.Chev.TextTransparency = 1 end
+			if t.Halo then t.Halo.Visible = false end
 			if t.Label then t.Label.TextColor3 = T.SubOnDark end
 			if t.Mark then
 				if t.Mark:IsA("ImageLabel") then
@@ -484,6 +498,8 @@ function Window.Create(opts)
 			showPill(tab, dir)
 			btnStroke.Transparency = 0.5
 			label.TextColor3 = T.Text
+			chev.TextTransparency = 0.15
+			halo.Visible = true
 			if mark:IsA("ImageLabel") then
 				mark.ImageColor3 = T.Text
 			else
