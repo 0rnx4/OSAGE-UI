@@ -17,7 +17,7 @@ S.ElementsParts.Widgets = function(ctx)
 	local P = {}
 
 	local function isColor(v)
-		return (type(v) == "Color3") or (type(v) == "table" and type(v.R) == "number")
+		return (typeof(v) == "Color3") or (type(v) == "table" and type(v.R) == "number")
 	end
 
 	function P.Table(text, opt)
@@ -252,12 +252,14 @@ S.ElementsParts.Widgets = function(ctx)
 			if hi <= lo then hi = lo + 1 end
 			if type(opt.Min) == "number" then lo = opt.Min end
 			if type(opt.Max) == "number" then hi = opt.Max end
+			local shown = math.min(n, NDOTS)
+			local start = n - shown
 			for i = 1, NDOTS do
 				local d = dots[i]
-				if i <= n then
-					local v = values[i]
+				if i <= shown then
+					local v = values[start + i]
 					local frac = math.clamp((v - lo) / (hi - lo), 0, 1)
-					d.Position = UDim2.new(n == 1 and 0.5 or (i - 1) / (n - 1), 0, 1 - frac, 0)
+					d.Position = UDim2.new(shown == 1 and 0.5 or (i - 1) / (shown - 1), 0, 1 - frac, 0)
 					d.Visible = true
 				else
 					d.Visible = false
@@ -278,6 +280,8 @@ S.ElementsParts.Widgets = function(ctx)
 			if type(arr) == "table" then
 				for _, v in ipairs(arr) do if type(v) == "number" and v == v then table.insert(values, v) end end
 			end
+			local cap = opt.Points or NDOTS
+			while #values > cap do table.remove(values, 1) end
 			render()
 		end
 		function obj.Clear() values = {} render() end
@@ -547,7 +551,7 @@ S.ElementsParts.Widgets = function(ctx)
 			if type(v) ~= "string" then return end
 			local a, b, c = string.match(v, "^(%d+)-(%d+)-(%d+)$")
 			if not a then return end
-			yy, mm, dd = tonumber(a), math.clamp(tonumber(b), 1, 12), tonumber(c)
+			yy, mm, dd = math.clamp(tonumber(a), 1970, 2100), math.clamp(tonumber(b), 1, 12), tonumber(c)
 			dd = math.clamp(dd, 1, dim(yy, mm))
 			setY(yy)
 			setM(mm)
@@ -779,7 +783,15 @@ S.ElementsParts.Widgets = function(ctx)
 		if type(opt.Options) == "table" then
 			for _, v in ipairs(opt.Options) do if type(v) == "string" then table.insert(names, v) end end
 		end
-		local base = opt.Flag or "tg"
+		local base = opt.Flag
+		local function tgGet(name)
+			if not base then return false end
+			return S.Store.Get(base .. "_" .. name, false) == true
+		end
+		local function tgSet(name, v)
+			if not base then return end
+			S.Store.Set(base .. "_" .. name, v)
+		end
 		local states = {}
 		local f = card(text, 32 + 30 * math.max(1, #names) + extraH(opt))
 		titleIn(f, text)
@@ -800,7 +812,7 @@ S.ElementsParts.Widgets = function(ctx)
 			return nil
 		end
 		for i, name in ipairs(names) do
-			states[name] = S.Store.Get(base .. "_" .. name, false) == true
+			states[name] = tgGet(name)
 			local row = Core.mk("TextButton", {
 				Position = UDim2.new(0, 8, 0, 28 + (i - 1) * 30), Size = UDim2.new(1, -16, 0, 30),
 				BackgroundTransparency = 1, Text = "", ZIndex = 16,
@@ -823,8 +835,8 @@ S.ElementsParts.Widgets = function(ctx)
 			knobs[name] = { track = track, knob = knob }
 			row.Activated:Connect(function()
 				for _, n in ipairs(names) do states[n] = (n == name) end
-				for _, n in ipairs(names) do S.Store.Set(base .. "_" .. n, states[n]) end
-				S.Store.Flush()
+				for _, n in ipairs(names) do tgSet(n, states[n]) end
+				if base then S.Store.Flush() end
 				render()
 				fire(opt.Callback, name)
 			end)
@@ -834,8 +846,8 @@ S.ElementsParts.Widgets = function(ctx)
 		function obj.Set(name, silent)
 			if type(name) ~= "string" or states[name] == nil then return end
 			for _, n in ipairs(names) do states[n] = (n == name) end
-			for _, n in ipairs(names) do S.Store.Set(base .. "_" .. n, states[n]) end
-			S.Store.Flush()
+			for _, n in ipairs(names) do tgSet(n, states[n]) end
+			if base then S.Store.Flush() end
 			render()
 			if not silent then fire(opt.Callback, name) end
 		end
