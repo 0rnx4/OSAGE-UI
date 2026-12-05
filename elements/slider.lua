@@ -45,7 +45,9 @@ S.ElementsParts.Slider = function(ctx)
 		local function snap(v)
 			v = minV + math.floor((v - minV) / step + 0.5) * step
 			v = math.floor(v * 10 ^ dec + 0.5) / 10 ^ dec
-			return math.clamp(v, minV, maxV)
+			v = math.clamp(v, minV, maxV)
+			if v == 0 then v = 0 end
+			return v
 		end
 		local function sane(v)
 			if type(v) ~= "number" or v ~= v then return minV end
@@ -100,7 +102,7 @@ S.ElementsParts.Slider = function(ctx)
 		local dragging = false
 		hitbox.MouseEnter:Connect(function()
 			if dragging then return end
-			if not knobScale then knobScale = Core.mk("UIScale", {}, knob) end
+			if not knobScale then knobScale = knob:FindFirstChildOfClass("UIScale") or Core.mk("UIScale", {}, knob) end
 			S.Tween(knobScale, { Scale = 1.12 }, 0.12)
 		end)
 		hitbox.MouseLeave:Connect(function()
@@ -142,7 +144,7 @@ S.ElementsParts.Slider = function(ctx)
 			if Core.inGrip(hitbox, input) then return end
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				dragging = true
-				if not knobScale then knobScale = Core.mk("UIScale", {}, knob) end
+				if not knobScale then knobScale = knob:FindFirstChildOfClass("UIScale") or Core.mk("UIScale", {}, knob) end
 				S.Tween(knobScale, { Scale = 1.18 }, 0.1)
 				S.Input.Poll(input, function(i) setFromX(i.Position.X) end, function(preempted)
 					dragging = false
