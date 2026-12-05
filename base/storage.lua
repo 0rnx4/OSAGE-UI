@@ -301,20 +301,18 @@ function Store.LoadRemembered()
 	end
 end
 
-function Store.SetProfile(name, noRemember)
-	if name ~= nil and type(name) ~= "string" then return end
-	local flushedOk = Store.Flush()
-	if type(name) == "string" then name = string.match(name, "^%s*(.-)%s*$") end
-	if name == "" or name == "default" then name = nil end
-	local oldKeys = {}
-	for k in pairs(Store.Data) do oldKeys[k] = true end
-	Store.Profile = name
-	if not noRemember then Store.RememberProfile() end
-	Store.Data = {}
-	Store.Dirty = false
-	Store.Pending = false
-	Store.Loaded = false
-	Store.Load()
+
+local function hasFS()
+	return writefile ~= nil and readfile ~= nil and isfile ~= nil
+end
+
+local memProfiles = {}
+
+-- Shared tail for SetProfile/Reload: refresh elements and notify vanished
+-- keys ONLY when the post-swap Load actually read the file. Returns whether
+-- the swap is fully in effect.
+local function finishSwap(oldKeys)
+	if not Store.Loaded then return false end
 	local refs = {}
 	for i, fn in ipairs(S.Refreshers) do refs[i] = fn end
 	for _, fn in ipairs(refs) do
@@ -332,5 +330,63 @@ function Store.SetProfile(name, noRemember)
 			end
 		end
 	end
-	return flushedOk
+	return true
+end
+
+function Store.SetProfile(name, noRemember)
+	if name ~= nil and type(name) ~= "string" then return end
+	if type(name) == "string" then name = string.match(name, "^%s*(.-)%s*$") end
+	if name == "" or name == "default" then name = nil end
+	-- A failed flush must not cost the in-memory data: abort the swap.
+	if Store.Dirty and not Store.Flush() then
+		if S.Err then S.Err.note("store") end
+		return false
+	end
+	local oldKeys = {}
+	for k in pairs(Store.Data) do oldKeys[k] = true end
+	local oldProfile = Store.Profile
+	Store.Profile = name
+	if not noRemember then Store.RememberProfile() end
+	if not hasFS() then
+		-- Memory-only environment: profiles live in a stash, never wiped.
+		memProfiles[oldProfile or ""] = Store.Data
+		Store.Data = memProfiles[name or ""] or {}
+		Store.Dirty = false
+		Store.Pending = false
+		Store.Loaded = true
+		finishSwap(oldKeys)
+		return true
+	end
+	Store.Data = {}
+	Store.Dirty = false
+	Store.Pending = false
+	Store.Loaded = false
+	Store.Load()
+	return finishSwap(oldKeys)
+end
+
+-- Re-read the current profile's file (e.g. after it changed on disk):
+-- flush pending writes, swap Data for the file contents, refresh every element.
+function Store.Reload()
+	-- Nothing on disk to re-read: memory IS the store in that environment.
+	if not hasFS() then return true end
+	-- A failed flush must not cost the in-memory data: abort the reload.
+	if Store.Dirty and not Store.Flush() then
+		if S.Err then S.Err.note("store") end
+		return false
+	end
+	local oldKeys = {}
+	for k in pairs(Store.Data) do oldKeys[k] = true end
+	local backup = Store.Data
+	Store.Data = {}
+	Store.Dirty = false
+	Store.Pending = false
+	Store.Loaded = false
+	Store.Load()
+	if not Store.Loaded then
+		-- Transient read failure: keep the in-memory data, report failure.
+		Store.Data = backup
+		return false
+	end
+	return finishSwap(oldKeys)
 end
