@@ -85,6 +85,12 @@ local function makeApi(container, scrollPage)
 		end)
 	end
 
+	local function announceEl(f)
+		if S._searchHooks then
+			for _, h in ipairs(S._searchHooks) do pcall(h, f) end
+		end
+	end
+
 	local function card(name, baseH)
 		local grouped = container and container:GetAttribute("OsageGroup")
 		local f = Core.mk("Frame", {
@@ -115,9 +121,7 @@ local function makeApi(container, scrollPage)
 		end)
 		f.MouseLeave:Connect(function() S.Tween(f, { BackgroundTransparency = grouped and 1 or 0.3 }, 0.1) end)
 		trackAll(f)
-		if S._searchHooks then
-			for _, h in ipairs(S._searchHooks) do pcall(h, f) end
-		end
+		announceEl(f)
 		return f
 	end
 
@@ -232,8 +236,16 @@ local function makeApi(container, scrollPage)
 								Core.corner(tip, 6)
 							end
 							tip.Text = opt.Tooltip
-							tip.Size = UDim2.new(0, math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 22), 0, 26)
-							tip.Position = UDim2.new(0, f.AbsolutePosition.X, 0, math.max(0, f.AbsolutePosition.Y - 28))
+							local tw2 = math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 22)
+							local rs2 = root.AbsoluteSize
+							if rs2.X > 0 then tw2 = math.min(tw2, math.max(90, rs2.X - 8)) end
+							tip.Size = UDim2.new(0, tw2, 0, 26)
+							local tx2 = f.AbsolutePosition.X
+							if rs2.X > 0 then tx2 = math.clamp(tx2, 4, math.max(4, rs2.X - tw2 - 4)) end
+							local ty2 = f.AbsolutePosition.Y - 28
+							if ty2 < 4 then ty2 = f.AbsolutePosition.Y + f.AbsoluteSize.Y + 4 end
+							if rs2.Y > 0 then ty2 = math.clamp(ty2, 4, math.max(4, rs2.Y - 30)) end
+							tip.Position = UDim2.new(0, tx2, 0, ty2)
 							tip.Visible = true
 							local gen = (tipGen or 0) + 1
 						tipGen = gen
@@ -327,6 +339,7 @@ local function makeApi(container, scrollPage)
 			regRef(f, function()
 				local sv = S.Store.Get(flag, nil)
 				keyName = (type(sv) == "string") and sv or "None"
+				if keyName == "None" and type(opt.Bind) == "string" then keyName = opt.Bind end
 				render()
 			end)
 		end
@@ -339,7 +352,7 @@ local function makeApi(container, scrollPage)
 		return chip
 	end
 
-	local ctx = { makeApi = makeApi, container = container, card = card, titleIn = titleIn, descIn = descIn, depend = depend, tooltip = tooltip, norm = norm, extraH = extraH, regRef = regRef, syncFlag = syncFlag, trackAll = trackAll, rowH = rowH, scrollPage = scrollPage, Store = S.Store, Theme = T, Core = Core, attachVis = attachVis, bindChip = bindChip }
+	local ctx = { makeApi = makeApi, container = container, card = card, titleIn = titleIn, descIn = descIn, depend = depend, tooltip = tooltip, norm = norm, extraH = extraH, regRef = regRef, syncFlag = syncFlag, trackAll = trackAll, rowH = rowH, scrollPage = scrollPage, Store = S.Store, Theme = T, Core = Core, attachVis = attachVis, bindChip = bindChip, announce = announceEl }
 	for _, part in pairs(S.ElementsParts or {}) do
 		local t = part(ctx)
 		for k, v in pairs(t) do api[k] = v end
