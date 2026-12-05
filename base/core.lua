@@ -383,20 +383,29 @@ end
 function Core.dip(obj, down, up)
 	local sc = nil
 	local dipSrc = nil
-	obj.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dipSrc = input
-			S.Tween(obj, { BackgroundTransparency = down }, 0.1)
-			if not sc then sc = obj:FindFirstChildOfClass("UIScale") or Core.mk("UIScale", {}, obj) end
-			S.Tween(sc, { Scale = 0.95 }, 0.1)
-		end
-	end)
+	local uisConn = nil
+	local uis = nil
+	pcall(function() uis = game:GetService("UserInputService") end)
 	local function dipRestore()
+		if uisConn then pcall(function() uisConn:Disconnect() end) uisConn = nil end
 		if not dipSrc then return end
 		dipSrc = nil
 		S.Tween(obj, { BackgroundTransparency = up }, 0.16)
 		if sc then S.Tween(sc, { Scale = 1 }, 0.16, Enum.EasingStyle.Quint) end
 	end
+	obj.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dipSrc = input
+			if uis and uis.InputEnded and not uisConn then
+				uisConn = uis.InputEnded:Connect(function(inp)
+					if inp == dipSrc then dipRestore() end
+				end)
+			end
+			S.Tween(obj, { BackgroundTransparency = down }, 0.1)
+			if not sc then sc = obj:FindFirstChildOfClass("UIScale") or Core.mk("UIScale", {}, obj) end
+			S.Tween(sc, { Scale = 0.95 }, 0.1)
+		end
+	end)
 	obj.InputEnded:Connect(function(input)
 		if input ~= dipSrc then return end
 		dipRestore()
@@ -406,6 +415,7 @@ function Core.dip(obj, down, up)
 		dipRestore()
 	end)
 	obj.Destroying:Connect(function()
+		if uisConn then pcall(function() uisConn:Disconnect() end) uisConn = nil end
 		dipSrc = nil
 	end)
 end
@@ -453,9 +463,13 @@ function S.Tween(obj, props, dur, style, dir)
 						cancelled = cancelled or {}
 						cancelled[old.tw] = true
 						pcall(function() old.tw:Cancel() end)
+						local playing = false
+						pcall(function() playing = old.tw.PlaybackState == Enum.PlaybackState.Playing end)
 						local left = {}
-						for pk, pv in pairs(old.goals) do
-							if props[pk] == nil then left[pk] = pv end
+						if playing then
+							for pk, pv in pairs(old.goals) do
+								if props[pk] == nil then left[pk] = pv end
+							end
 						end
 						if next(left) then
 							local oi = old.info
