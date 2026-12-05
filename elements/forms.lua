@@ -151,6 +151,9 @@ S.ElementsParts.Forms = function(ctx)
 					real = deferredVal
 					deferredVal = nil
 					box.Text = mask()
+					S.Store.Set(opt.Flag, real)
+					S.Store.Flush()
+					fire(opt.Callback, real)
 				end
 				return
 			end
@@ -181,8 +184,11 @@ S.ElementsParts.Forms = function(ctx)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
 			if type(v) ~= "string" then return end
-			if focused then deferredVal = v
-			else real = v box.Text = mask() end
+			if focused then
+				deferredVal = v
+				return
+			end
+			real = v box.Text = mask()
 			S.Store.Set(opt.Flag, real)
 			S.Store.Flush()
 			if not silent then fire(opt.Callback, real) end
@@ -214,7 +220,12 @@ S.ElementsParts.Forms = function(ctx)
 		box.FocusLost:Connect(function()
 			taFocused = false
 			if box.Text == value then
-				if taDeferred ~= nil then value = taDeferred box.Text = value taDeferred = nil end
+				if taDeferred ~= nil then
+					value = taDeferred box.Text = value taDeferred = nil
+					S.Store.Set(opt.Flag, value)
+					S.Store.Flush()
+					fire(opt.Callback, value)
+				end
 				return
 			end
 			taDeferred = nil
@@ -243,8 +254,11 @@ S.ElementsParts.Forms = function(ctx)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
 			if type(v) ~= "string" then return end
-			if taFocused then taDeferred = v
-			else value = v box.Text = v end
+			if taFocused then
+				taDeferred = v
+				return
+			end
+			value = v box.Text = v
 			S.Store.Set(opt.Flag, v)
 			S.Store.Flush()
 			if not silent then fire(opt.Callback, value) end
