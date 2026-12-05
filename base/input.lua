@@ -144,7 +144,10 @@ function Input.Poll(input, move, done)
 		end
 		if uis and uis.InputEnded then
 			uisB = uis.InputEnded:Connect(function(i2)
-				if i2 == input then stop(false) end
+				if i2 == input then
+				local okE, stE = pcall(function() return i2.UserInputState end)
+				stop(okE and stE == Enum.UserInputState.Cancel)
+			end
 			end)
 		end
 	end)
