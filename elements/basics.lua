@@ -73,7 +73,7 @@ S.ElementsParts.Basics = function(ctx)
 			LayoutOrder = Core.nextOrder(),
 		}, container)
 		Core.corner(f, 12)
-		f:SetAttribute("SearchName", text)
+		f:SetAttribute("SearchName", (type(text) == "string" or type(text) == "number") and tostring(text) or "")
 		trackAll(f)
 		announce(f)
 		local head = Core.mk("TextLabel", {
