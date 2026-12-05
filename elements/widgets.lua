@@ -86,7 +86,7 @@ S.ElementsParts.Widgets = function(ctx)
 				end
 			end
 			rebuild()
-			fire(opt.Callback, data)
+			fire(opt.Callback, obj.Get())
 		end
 		function obj.AddRow(row)
 			if type(row) ~= "table" then return end
@@ -94,13 +94,21 @@ S.ElementsParts.Widgets = function(ctx)
 			for ci = 1, #cols do r[ci] = row[ci] end
 			table.insert(data, r)
 			addRowFrame(r, #data)
-			fire(opt.Callback, data)
+			fire(opt.Callback, obj.Get())
 		end
 		function obj.Clear()
 			data = {}
 			rebuild()
 		end
-		function obj.Get() return data end
+		function obj.Get()
+			local out = {}
+			for i, r in ipairs(data) do
+				local row = {}
+				for ci = 1, #cols do row[ci] = r[ci] end
+				out[i] = row
+			end
+			return out
+		end
 		if type(opt.Rows) == "table" then obj.SetRows(opt.Rows) end
 		depend(f, opt)
 		tooltip(f, opt)
@@ -162,10 +170,16 @@ S.ElementsParts.Widgets = function(ctx)
 		end
 		rebuild()
 		local obj = { Frame = f }
-		function obj.SetItems(v)
-			if type(v) == "table" then items = v open = {} rebuild() end
+		local function deepCopy(v, depth)
+			if type(v) ~= "table" or depth <= 0 then return v end
+			local out = {}
+			for k, x in pairs(v) do out[k] = deepCopy(x, depth - 1) end
+			return out
 		end
-		function obj.Get() return items end
+		function obj.SetItems(v)
+			if type(v) == "table" then items = deepCopy(v, 8) open = {} rebuild() end
+		end
+		function obj.Get() return deepCopy(items, 8) end
 		depend(f, opt)
 		tooltip(f, opt)
 		return Core.dualize(obj)
@@ -176,8 +190,10 @@ S.ElementsParts.Widgets = function(ctx)
 		local fire = Core.firer()
 		local value = 0
 		local f = card(text, 64 + extraH(opt))
-		titleIn(f, text, 70)
-		descIn(f, opt.Desc, 54, 20)
+		local ttl = titleIn(f, text, 170)
+		ttl.Position = UDim2.new(0, 68, 0, 3)
+		local dl = descIn(f, opt.Desc, 54, 20)
+		if dl then dl.Position = UDim2.new(0, 68, 0, 54) dl.Size = UDim2.new(1, -88, 0, 30) end
 		local holder = Core.mk("Frame", {
 			Position = UDim2.new(0, 8, 0, 6), Size = UDim2.new(0, 52, 0, 52),
 			BackgroundTransparency = 1, ZIndex = 16,
@@ -211,7 +227,7 @@ S.ElementsParts.Widgets = function(ctx)
 			if not silent then fire(opt.Callback, value) end
 		end
 		function obj.Get() return value end
-		if type(opt.Value) == "number" then value = math.clamp(opt.Value, 0, 1) end
+		if type(opt.Value) == "number" and opt.Value == opt.Value then value = math.clamp(opt.Value, 0, 1) end
 		render()
 		depend(f, opt)
 		tooltip(f, opt)
@@ -248,6 +264,7 @@ S.ElementsParts.Widgets = function(ctx)
 			if hi <= lo then hi = lo + 1 end
 			if type(opt.Min) == "number" and opt.Min == opt.Min then lo = opt.Min end
 			if type(opt.Max) == "number" and opt.Max == opt.Max then hi = opt.Max end
+			if hi <= lo then hi = lo + 1 end
 			local shown = math.min(n, NDOTS)
 			local start = n - shown
 			for i = 1, NDOTS do
@@ -264,7 +281,7 @@ S.ElementsParts.Widgets = function(ctx)
 		end
 		local obj = { Frame = f }
 		function obj.Add(v)
-			if type(v) ~= "number" or v ~= v then return end
+			if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then return end
 			table.insert(values, v)
 			local cap = (type(opt.Points) == "number" and opt.Points >= 1) and math.floor(opt.Points) or NDOTS
 			while #values > cap do table.remove(values, 1) end
@@ -331,7 +348,7 @@ S.ElementsParts.Widgets = function(ctx)
 			if not silent then fire(opt.Callback, value) end
 		end
 		function obj.Get() return value end
-		if type(opt.Value) == "number" then value = math.clamp(opt.Value, min, max) end
+		if type(opt.Value) == "number" and opt.Value == opt.Value then value = math.clamp(opt.Value, min, max) end
 		render()
 		depend(f, opt)
 		tooltip(f, opt)
@@ -380,7 +397,7 @@ S.ElementsParts.Widgets = function(ctx)
 		render()
 		local obj = { Frame = f }
 		function obj.Set(i, silent)
-			if type(i) ~= "number" or #images == 0 then return end
+			if type(i) ~= "number" or i ~= i or #images == 0 then return end
 			idx = math.clamp(math.floor(i), 1, #images)
 			render()
 			if not silent then fire(opt.Callback, idx) end
@@ -462,7 +479,7 @@ S.ElementsParts.Widgets = function(ctx)
 			if not silent then fire(opt.Callback, value) end
 		end
 		function obj.Get() return value end
-		if type(opt.Value) == "number" then value = math.clamp(opt.Value, 0, duration) end
+		if type(opt.Value) == "number" and opt.Value == opt.Value then value = math.clamp(opt.Value, 0, duration) end
 		render()
 		depend(f, opt)
 		tooltip(f, opt)
