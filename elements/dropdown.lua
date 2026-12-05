@@ -112,6 +112,7 @@ S.ElementsParts.Dropdown = function(ctx)
 		local btns = {}
 		local btnLowers = {}
 		local built = false
+		local optsDirty = false
 		local sb = nil
 
 		local function isSel(name)
@@ -149,32 +150,41 @@ S.ElementsParts.Dropdown = function(ctx)
 		end
 		local buildOpts
 		buildOpts = function()
-			if built then return end
+			if built and not optsDirty then return end
 			built = true
+			optsDirty = false
 			for i, name in ipairs(options) do
-				local ob = Core.mk("TextButton", {
-					Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.22,
-					TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17, LayoutOrder = i,
-					TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
-				}, list)
-				Core.corner(ob, 8)
-				ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.08 end)
-				ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 0.22 end)
-				btns[name] = ob
-				btnLowers[name] = string.lower(tostring(name))
-				paint(name)
-				ob.Activated:Connect(function()
-					local changed = name ~= value
-					value = name
-					paintAll()
-					ctl.open = false
-					ctl.Layout(0)
-					renderBtn()
-					if changed then
-						S.Store.Set(opt.Flag, value)
-						fire(opt.Callback, value)
-					end
-				end)
+				local ob = btns[name]
+				if ob then
+					-- SetOptions kept this option: reuse its button (its
+					-- Activated closure already captures this name).
+					ob.LayoutOrder = i
+					paint(name)
+				else
+					ob = Core.mk("TextButton", {
+						Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.22,
+						TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13, ZIndex = 17, LayoutOrder = i,
+						TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+					}, list)
+					Core.corner(ob, 8)
+					ob.MouseEnter:Connect(function() ob.BackgroundTransparency = 0.08 end)
+					ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 0.22 end)
+					btns[name] = ob
+					btnLowers[name] = string.lower(tostring(name))
+					paint(name)
+					ob.Activated:Connect(function()
+						local changed = name ~= value
+						value = name
+						paintAll()
+						ctl.open = false
+						ctl.Layout(0)
+						renderBtn()
+						if changed then
+							S.Store.Set(opt.Flag, value)
+							fire(opt.Callback, value)
+						end
+					end)
+				end
 			end
 		end
 		local function syncSearch()
@@ -241,18 +251,28 @@ S.ElementsParts.Dropdown = function(ctx)
 		end
 		function obj.SetOptions(newOpts)
 			if type(newOpts) ~= "table" then return end
-			options = {}
+			local newOptions = {}
 			do
 				local seen = {}
 				for _, o in ipairs(newOpts) do
-					if (type(o) == "string" or type(o) == "number") and o == o and o ~= math.huge and o ~= -math.huge and not seen[o] then seen[o] = true table.insert(options, o) end
+					if (type(o) == "string" or type(o) == "number") and o == o and o ~= math.huge and o ~= -math.huge and not seen[o] then seen[o] = true table.insert(newOptions, o) end
 				end
 			end
 			local before = value
-			for _, ob in pairs(btns) do ob:Destroy() end
-			btns = {}
-		btnLowers = {}
-			built = false
+			-- Destroy only the buttons whose option vanished; survivors are
+			-- reused by buildOpts (rebuilding all 50 buttons per call was
+			-- the dropdown's hottest path).
+			local keep = {}
+			for _, o in ipairs(newOptions) do keep[o] = true end
+			for name, ob in pairs(btns) do
+				if not keep[name] then
+					ob:Destroy()
+					btns[name] = nil
+					btnLowers[name] = nil
+				end
+			end
+			options = newOptions
+			optsDirty = true
 			syncSearch()
 			local found = false
 			for _, n in ipairs(options) do
