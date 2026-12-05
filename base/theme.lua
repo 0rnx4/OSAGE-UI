@@ -122,6 +122,17 @@ function Theme.Register(name, pal)
 	return true
 end
 
+local skipClass = {
+	UICorner = true, UIListLayout = true, UIPadding = true, UIScale = true,
+	UIGradient = true, UISizeConstraint = true, UITextSizeConstraint = true,
+	UIAspectRatioConstraint = true, UIStroke = false,
+}
+local bgClass = {
+	Frame = true, TextLabel = true, TextButton = true, TextBox = true,
+	ImageLabel = true, ImageButton = true, ScrollingFrame = true,
+}
+local colourProps = { BackgroundColor3 = true, TextColor3 = true, ImageColor3 = true, BorderColor3 = true, Color = true, PlaceholderColor3 = true, ScrollBarImageColor3 = true }
+
 function Theme.Swap(root, name, from)
 	local old = (type(from) == "table") and from or Palettes[from or Theme.Current]
 	local new = Palettes[name]
@@ -147,19 +158,18 @@ function Theme.Swap(root, name, from)
 			if map[key] == nil then map[key] = nc end
 		end
 	end
+	-- Memoised per Swap: palette-driven GUIs reuse the same few Color3
+	-- values across hundreds of instances, so the key math runs once per
+	-- distinct colour instead of once per property per instance.
+	local memo = {}
 	local function swapColor(cur)
 		if not cur then return nil end
-		return map[math.floor(cur.R * 255 + 0.5) * 65536 + math.floor(cur.G * 255 + 0.5) * 256 + math.floor(cur.B * 255 + 0.5)]
+		local m = memo[cur]
+		if m ~= nil then return m or nil end
+		local r = map[math.floor(cur.R * 255 + 0.5) * 65536 + math.floor(cur.G * 255 + 0.5) * 256 + math.floor(cur.B * 255 + 0.5)]
+		memo[cur] = r or false
+		return r
 	end
-	local skipClass = {
-		UICorner = true, UIListLayout = true, UIPadding = true, UIScale = true,
-		UIGradient = true, UISizeConstraint = true, UITextSizeConstraint = true,
-		UIAspectRatioConstraint = true, UIStroke = false,
-	}
-	local bgClass = {
-		Frame = true, TextLabel = true, TextButton = true, TextBox = true,
-		ImageLabel = true, ImageButton = true, ScrollingFrame = true,
-	}
 	local function visit(o)
 		if o:GetAttribute("NoTheme") then return end
 		local cn = o.ClassName
@@ -195,12 +205,18 @@ function Theme.Swap(root, name, from)
 		if bgRole and new[bgRole] then o.BackgroundColor3 = new[bgRole] end
 	end
 	if S.Cancel and S._tweens then
-		local colourProps = { BackgroundColor3 = true, TextColor3 = true, ImageColor3 = true, BorderColor3 = true, Color = true, PlaceholderColor3 = true, ScrollBarImageColor3 = true }
+		-- Snapshot first (Cancel mutates the registry). Cheap gate before
+		-- the ancestor walk: most tweened objects animate Size/Position
+		-- only — those never need the snap/cancel pass at all.
 		local objs = {}
-		for obj in pairs(S._tweens) do
-			local n, under = obj, false
-			while n do if n == root then under = true break end n = n.Parent end
-			if under then table.insert(objs, obj) end
+		for obj, reg in pairs(S._tweens) do
+			local hasColour = false
+			for prop in pairs(reg) do if colourProps[prop] then hasColour = true break end end
+			if hasColour then
+				local n, under = obj, false
+				while n do if n == root then under = true break end n = n.Parent end
+				if under then table.insert(objs, obj) end
+			end
 		end
 		for _, obj in ipairs(objs) do
 			local reg = S._tweens[obj]
