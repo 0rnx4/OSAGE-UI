@@ -10,7 +10,7 @@ if S.Windows and next(S.Windows) then
 end
 
 local Lib = {}
-Lib.Version = "2.17"
+Lib.Version = "2.18"
 
 function Lib.CreateWindow(a, b)
 	local opts
@@ -106,7 +106,10 @@ function Lib.FormatTime(a, b)
 end
 
 local function isColor(v)
-	if typeof(v) == "Color3" then return true end
+	if typeof(v) == "Color3" then
+		return v.R == v.R and v.G == v.G and v.B == v.B
+			and math.abs(v.R) ~= math.huge and math.abs(v.G) ~= math.huge and math.abs(v.B) ~= math.huge
+	end
 	if type(v) ~= "table" then return false end
 	for _, k in ipairs({ "R", "G", "B" }) do
 		local c = v[k]
@@ -272,7 +275,12 @@ Lib.Math = {
 		if b2 == a2 then return c2 end
 		local span = b2 - a2
 		if span == math.huge or span == -math.huge then v, a2, b2 = v / 2, a2 / 2, b2 / 2 span = b2 - a2 end
-		return c2 + (math.clamp((v - a2) / span, 0, 1)) * (d2 - c2)
+		local ospan = d2 - c2
+		local oHalved = false
+		if ospan == math.huge or ospan == -math.huge then c2, d2 = c2 / 2, d2 / 2 ospan = d2 - c2 oHalved = true end
+		local r = c2 + math.clamp((v - a2) / span, 0, 1) * ospan
+		if oHalved then r = r * 2 end
+		return r
 	end,
 }
 
@@ -314,7 +322,10 @@ function Lib.RegisterTheme(a, b, c)
 		if okR then
 			if wasActive then
 				for _, w in pairs(S.Windows or {}) do
-					if w.SetTheme then pcall(w.SetTheme, name, oldPal) end
+					if w.SetTheme then
+						local okW, resW = pcall(w.SetTheme, name, oldPal)
+						if not okW or resW == false then if S.Err then S.Err.note("theme") end end
+					end
 				end
 			end
 			for _, w in pairs(S.Windows or {}) do
