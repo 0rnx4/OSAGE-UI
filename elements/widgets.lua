@@ -43,7 +43,7 @@ S.ElementsParts.Widgets = function(ctx)
 				Core.mk("TextLabel", {
 					Position = UDim2.new((i - 1) / #cols, 10, 0, 34), Size = UDim2.new(1 / #cols, -12, 0, 20),
 					BackgroundTransparency = 1, Text = cname, TextColor3 = T.Sub, Font = Enum.Font.BuilderSansBold,
-					TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16,
+					TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 16,
 				}, f)
 			end
 		end
@@ -149,7 +149,7 @@ S.ElementsParts.Widgets = function(ctx)
 							Position = UDim2.new(0, 8 + depth * 16, 0, 0), Size = UDim2.new(1, -16 - depth * 16, 1, 0),
 							BackgroundTransparency = 1, Text = (kids and (isOpen and "▾ " or "▸ ") or "・ ") .. node.Text,
 							TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 12,
-							TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 17,
+							TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 17,
 						}, row)
 						row.Activated:Connect(function()
 							if kids then
@@ -250,8 +250,8 @@ S.ElementsParts.Widgets = function(ctx)
 			for _, v in ipairs(values) do if v < lo then lo = v end if v > hi then hi = v end end
 			if n == 0 then lo, hi = 0, 1 end
 			if hi <= lo then hi = lo + 1 end
-			if type(opt.Min) == "number" then lo = opt.Min end
-			if type(opt.Max) == "number" then hi = opt.Max end
+			if type(opt.Min) == "number" and opt.Min == opt.Min then lo = opt.Min end
+			if type(opt.Max) == "number" and opt.Max == opt.Max then hi = opt.Max end
 			local shown = math.min(n, NDOTS)
 			local start = n - shown
 			for i = 1, NDOTS do
@@ -270,7 +270,7 @@ S.ElementsParts.Widgets = function(ctx)
 		function obj.Add(v)
 			if type(v) ~= "number" or v ~= v then return end
 			table.insert(values, v)
-			local cap = opt.Points or NDOTS
+			local cap = (type(opt.Points) == "number" and opt.Points >= 1) and math.floor(opt.Points) or NDOTS
 			while #values > cap do table.remove(values, 1) end
 			render()
 			fire(opt.Callback, v)
@@ -280,7 +280,7 @@ S.ElementsParts.Widgets = function(ctx)
 			if type(arr) == "table" then
 				for _, v in ipairs(arr) do if type(v) == "number" and v == v then table.insert(values, v) end end
 			end
-			local cap = opt.Points or NDOTS
+			local cap = (type(opt.Points) == "number" and opt.Points >= 1) and math.floor(opt.Points) or NDOTS
 			while #values > cap do table.remove(values, 1) end
 			render()
 		end
@@ -524,6 +524,7 @@ S.ElementsParts.Widgets = function(ctx)
 				if a then yy, mm, dd = tonumber(a), tonumber(b), tonumber(c) end
 			end
 		end
+		yy = math.clamp(yy, 1970, 2100)
 		mm = math.clamp(mm, 1, 12)
 		dd = math.clamp(dd, 1, dim(yy, mm))
 		local f = card(text, 116 + extraH(opt))
@@ -567,6 +568,9 @@ S.ElementsParts.Widgets = function(ctx)
 				if type(sv) == "string" and sv ~= current() then obj.Set(sv, true) fire(opt.Callback, current()) end
 			end)
 		end
+		syncFlag(f, opt.Flag, function(v)
+			if type(v) == "string" and v ~= current() then obj.Set(v, true) end
+		end)
 		depend(f, opt)
 		tooltip(f, opt)
 		return Core.dualize(obj)
@@ -618,6 +622,9 @@ S.ElementsParts.Widgets = function(ctx)
 				if type(sv) == "string" and sv ~= current() then obj.Set(sv, true) fire(opt.Callback, current()) end
 			end)
 		end
+		syncFlag(f, opt.Flag, function(v)
+			if type(v) == "string" and v ~= current() then obj.Set(v, true) end
+		end)
 		depend(f, opt)
 		tooltip(f, opt)
 		return Core.dualize(obj)
@@ -714,7 +721,8 @@ S.ElementsParts.Widgets = function(ctx)
 		local cap = opt.Max or 12
 		if type(cap) ~= "number" or cap ~= cap or cap < 1 then cap = 12 end
 		local hist = {}
-		do
+		local function restoreHist()
+			hist = {}
 			local sv = S.Store.Get(opt.Flag, nil)
 			if type(sv) == "table" then
 				for _, e in ipairs(sv) do
@@ -724,6 +732,7 @@ S.ElementsParts.Widgets = function(ctx)
 				end
 			end
 		end
+		restoreHist()
 		local rows = math.max(1, math.ceil(cap / 6))
 		local f = card(text, 42 + rows * 30 + extraH(opt))
 		titleIn(f, text)
@@ -747,11 +756,18 @@ S.ElementsParts.Widgets = function(ctx)
 					BackgroundColor3 = col, Text = "", LayoutOrder = i, ZIndex = 17,
 				}, grid)
 				Core.corner(sw, 6)
+				sw:SetAttribute("NoTheme", true)
 				Core.stroke(sw, 0.8)
 				sw.Activated:Connect(function() fire(opt.Callback, col) end)
 			end
 		end
 		rebuild()
+		if opt.Flag then
+			regRef(f, function()
+				restoreHist()
+				rebuild()
+			end)
+		end
 		local obj = { Frame = f }
 		function obj.Push(c)
 			if not isColor(c) then return end
