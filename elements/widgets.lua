@@ -450,6 +450,8 @@ S.ElementsParts.Widgets = function(ctx)
 			render()
 		end
 		hitbox.InputBegan:Connect(function(input)
+			if dragging then return end
+			if Core.inGrip(hitbox, input) then return end
 			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
 			if ctx.scrollPage then
 				local sp = ctx.scrollPage
