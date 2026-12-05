@@ -133,6 +133,13 @@ S.ElementsParts.Panels = function(ctx)
 				end
 			end)
 		end
+		syncFlag(f, opt.Flag, function(v)
+			if type(v) == "table" then
+				items = {}
+				for _, x in ipairs(v) do if type(x) == "string" then table.insert(items, x) end end
+				rebuild()
+			end
+		end)
 		depend(f, opt)
 		tooltip(f, opt)
 		return Core.dualize(obj)
@@ -204,7 +211,8 @@ S.ElementsParts.Panels = function(ctx)
 		local colors = {}
 		if type(opt.Colors) == "table" then
 			for _, c in ipairs(opt.Colors) do
-				if (typeof(c) == "Color3") or (type(c) == "table" and type(c.R) == "number") then table.insert(colors, c) end
+				if typeof(c) == "Color3" then table.insert(colors, c)
+				elseif type(c) == "table" and type(c.R) == "number" then table.insert(colors, Color3.new(math.clamp(c.R, 0, 1), math.clamp(type(c.G) == "number" and c.G or 0, 0, 1), math.clamp(type(c.B) == "number" and c.B or 0, 0, 1))) end
 			end
 		end
 		if #colors == 0 then
@@ -215,7 +223,9 @@ S.ElementsParts.Panels = function(ctx)
 			if type(sv) == "table" and type(sv[1]) == "number" then
 				return Color3.new(math.clamp(sv[1], 0, 1), math.clamp(sv[2] or 0, 0, 1), math.clamp(sv[3] or 0, 0, 1))
 			end
-			return opt.Default or colors[1]
+			if typeof(opt.Default) == "Color3" then return opt.Default end
+			if type(opt.Default) == "table" and type(opt.Default.R) == "number" then return Color3.new(math.clamp(opt.Default.R, 0, 1), math.clamp(type(opt.Default.G) == "number" and opt.Default.G or 0, 0, 1), math.clamp(type(opt.Default.B) == "number" and opt.Default.B or 0, 0, 1)) end
+			return colors[1]
 		end
 		local value = read()
 		local rows = math.ceil(#colors / 6)
@@ -269,7 +279,9 @@ S.ElementsParts.Panels = function(ctx)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
-			if not ((typeof(v) == "Color3") or (type(v) == "table" and type(v.R) == "number")) or v == value then return end
+			local okC = typeof(v) == "Color3"
+			if not okC and type(v) == "table" and type(v.R) == "number" then v = Color3.new(math.clamp(v.R, 0, 1), math.clamp(type(v.G) == "number" and v.G or 0, 0, 1), math.clamp(type(v.B) == "number" and v.B or 0, 0, 1)) okC = true end
+			if not okC or v == value then return end
 			value = v
 			render()
 			S.Store.Set(opt.Flag, { v.R, v.G, v.B })
@@ -397,7 +409,7 @@ S.ElementsParts.Panels = function(ctx)
 		local function tick()
 			if not alive or not f.Parent then return end
 			local okD, ds = pcall(os.date, fmt)
-			val.Text = okD and tostring(ds) or ""
+			val.Text = (okD and type(ds) == "string") and ds or ""
 			S.Delay(1, tick)
 		end
 		tick()
@@ -425,7 +437,7 @@ S.ElementsParts.Panels = function(ctx)
 		end
 		local obj = { Frame = f }
 		function obj.Start(sec)
-			if type(sec) ~= "number" or sec ~= sec or sec <= 0 then return end
+			if type(sec) ~= "number" or sec ~= sec or sec == math.huge or sec <= 0 then return end
 			gen += 1
 			local g = gen
 			local deadline = os.clock() + sec
@@ -469,13 +481,14 @@ S.ElementsParts.Panels = function(ctx)
 		if H > 600 then H = 600 end
 		local f = card(text, 44 + H + extraH(opt))
 		titleIn(f, text)
+		descIn(f, opt.Desc, 42 + H)
 		local strip = Core.mk("Frame", {
 			Position = UDim2.new(0, 10, 0, 32), Size = UDim2.new(1, -20, 0, 28),
 			BackgroundTransparency = 1, ZIndex = 16,
 		}, f)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, FillDirection = Enum.FillDirection.Horizontal }, strip)
 		local body = Core.mk("Frame", {
-			Position = UDim2.new(0, 6, 0, 66), Size = UDim2.new(1, -12, 0, H - 8),
+			Position = UDim2.new(0, 6, 0, 66), Size = UDim2.new(1, -12, 0, H - 28),
 			BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 16,
 		}, f)
 		local btns = {}
