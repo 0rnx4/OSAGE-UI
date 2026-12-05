@@ -12,7 +12,10 @@ function Window.Create(opts)
 	if S.Windows then
 		for i = #S.Windows, 1, -1 do
 			local ow = S.Windows[i]
-			if not ow.Gui or not ow.Gui.Parent then table.remove(S.Windows, i) end
+			if not ow.Gui or not ow.Gui.Parent then
+				if ow._teardown then pcall(ow._teardown) end
+				table.remove(S.Windows, i)
+			end
 		end
 	end
 	if opts.Config and not (S.Windows and #S.Windows > 0) then S.Store.SetProfile(opts.Config, true) end
@@ -105,7 +108,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.12")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.13")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
@@ -861,6 +864,7 @@ function Window.Create(opts)
 		}, grip)
 	end
 	grip.InputBegan:Connect(function(input)
+		if not dragEnabled then return end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			local startSize = win.Size
 			local startPos = win.Position
@@ -1021,6 +1025,10 @@ function Window.Create(opts)
 		end
 		for _, t in ipairs(tabs) do
 			if t.Name == nameOrIndex then
+				if t == designTab and not t.Page.Visible then
+					if buildDesignFn then buildDesignFn() end
+					for _, t2 in ipairs(tabs) do if t2.Page.Visible then designPrev = t2 end end
+				end
 				if t.Select then t.Select() end
 				return
 			end
@@ -1136,7 +1144,10 @@ function Window.Create(opts)
 	end
 	bindCamera()
 	local camSwitch = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
-	gui.Destroying:Connect(function()
+	local tornDown = false
+	local function teardownWin()
+		if tornDown then return end
+		tornDown = true
 		S.Store.Flush()
 		if S._searchHooks then
 			for i, h in ipairs(S._searchHooks) do
@@ -1156,7 +1167,9 @@ function Window.Create(opts)
 				S.Reg.drain("timer")
 			end
 		end
-	end)
+	end
+	lib._teardown = teardownWin
+	gui.Destroying:Connect(teardownWin)
 	relayout()
 
 
