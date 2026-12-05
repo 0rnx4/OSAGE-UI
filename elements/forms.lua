@@ -1,0 +1,238 @@
+local S = select(1, ...) or _G.__OSAGE
+local Core = S.Core
+local T = S.Theme
+
+S.ElementsParts = S.ElementsParts or {}
+
+S.ElementsParts.Forms = function(ctx)
+	local card = ctx.card
+	local titleIn = ctx.titleIn
+	local descIn = ctx.descIn
+	local depend = ctx.depend
+	local tooltip = ctx.tooltip
+	local norm = ctx.norm
+	local extraH = ctx.extraH
+	local regRef = ctx.regRef
+	local syncFlag = ctx.syncFlag
+	local trackAll = ctx.trackAll
+	local makeApi = ctx.makeApi
+	local container = ctx.container
+	local scrollPage = ctx.scrollPage
+	local rowH = ctx.rowH
+	local P = {}
+
+	function P.Stepper(text, opt)
+		opt = norm(opt or {})
+		local fire = Core.firer()
+		local min = tonumber(opt.Min) or 0
+		local max = tonumber(opt.Max) or 100
+		if min ~= min or min == math.huge or min == -math.huge then min = 0 end
+		if max ~= max or max == math.huge or max == -math.huge then max = 100 end
+		if min > max then min, max = max, min end
+		local step = opt.Step or 1
+		if type(step) ~= "number" or step ~= step or step <= 0 then step = 1 end
+		local stepDec = 0
+		while stepDec < 6 and math.abs(step * 10 ^ stepDec - math.floor(step * 10 ^ stepDec + 0.5)) > 1e-9 do stepDec += 1 end
+		local function roundStep(v)
+			if stepDec > 0 then
+				local m = 10 ^ stepDec
+				v = math.floor(v * m + 0.5) / m
+			else
+				v = math.floor(v + 0.5)
+			end
+			if v == 0 then v = 0 end
+			return v
+		end
+		local function clampV(v)
+			if type(v) ~= "number" or v ~= v then v = tonumber(opt.Default) or min end
+			return math.clamp(roundStep(v), min, max)
+		end
+		local function read() return clampV(S.Store.Get(opt.Flag, opt.Default)) end
+		local value = read()
+		local f = card(text, 44 + extraH(opt))
+		titleIn(f, text, 158)
+		descIn(f, opt.Desc, 37, 20)
+		local val = Core.mk("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -144, 0.5, 0), Size = UDim2.new(0, 58, 0, 24),
+			BackgroundTransparency = 1, Text = "", TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold,
+			TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 16,
+		}, f)
+		local suffix = (type(opt.Suffix) == "string" or type(opt.Suffix) == "number") and tostring(opt.Suffix) or ""
+		local function render() val.Text = tostring(value) .. suffix end
+		local function mkBtn(x, glyph, delta)
+			local b = Core.mk("TextButton", {
+				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, x, 0, 7), Size = UDim2.new(0, 30, 0, 30),
+				BackgroundColor3 = T.PanelDark, Text = glyph, TextColor3 = T.TextOnDark,
+				Font = Enum.Font.BuilderSansBold, TextSize = 15, ZIndex = 17,
+			}, f)
+			Core.corner(b, 8)
+			Core.dip(b, 0.25, 0)
+			b.Activated:Connect(function()
+				local nv = clampV(value + delta)
+				if nv == value then return end
+				value = nv
+				render()
+				S.Store.Set(opt.Flag, value)
+				S.Store.Flush()
+				fire(opt.Callback, value)
+			end)
+			return b
+		end
+		mkBtn(-40, "+", step)
+		mkBtn(-108, "−", -step)
+		render()
+		if opt.Flag then
+			regRef(f, function()
+				value = read()
+				render()
+				fire(opt.Callback, value)
+			end)
+		end
+		syncFlag(f, opt.Flag, function(v)
+			if type(v) == "number" then local nv = clampV(v) if nv ~= value then value = nv render() end end
+		end)
+		depend(f, opt)
+		tooltip(f, opt)
+		local obj = { Frame = f }
+		function obj.Set(v, silent)
+			local nv = clampV(v)
+			if nv == value then return end
+			value = nv
+			render()
+			S.Store.Set(opt.Flag, value)
+			S.Store.Flush()
+			if not silent then fire(opt.Callback, value) end
+		end
+		function obj.Get() return value end
+		fire(opt.Callback, value)
+		return Core.dualize(obj)
+	end
+
+	function P.Password(text, opt)
+		opt = norm(opt or {})
+		if opt.Flag then
+			S.PasswordFlags = S.PasswordFlags or {}
+			S.PasswordFlags[opt.Flag] = true
+		end
+		local fire = Core.firer()
+		local real = S.Store.Get(opt.Flag, opt.Default or "")
+		if type(real) ~= "string" then real = tostring(opt.Default or "") end
+		local f = card(text, 44 + extraH(opt))
+		titleIn(f, text, 170)
+		descIn(f, opt.Desc, 37, 20)
+		local box = Core.mk("TextBox", {
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.new(0, 150, 0, 30),
+			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, Text = "", PlaceholderText = opt.Placeholder or "パスワード",
+			PlaceholderColor3 = T.Sub, TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13,
+			ClearTextOnFocus = false, ZIndex = 16, TextXAlignment = Enum.TextXAlignment.Left,
+		}, f)
+		Core.corner(box, 8)
+		Core.mk("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, box)
+		local focused = false
+		local function mask()
+			local n = utf8.len(real) or #real
+			return string.rep("•", n)
+		end
+		box.Text = mask()
+		box.Focused:Connect(function()
+			focused = true
+			box.Text = real
+		end)
+		box.FocusLost:Connect(function(enter)
+			focused = false
+			local nextVal = box.Text
+			if nextVal == real then
+				box.Text = mask()
+				return
+			end
+			real = nextVal
+			box.Text = mask()
+			S.Store.Set(opt.Flag, real)
+			S.Store.Flush()
+			fire(opt.Callback, real)
+		end)
+		if opt.Flag then
+			regRef(f, function()
+				local sv = S.Store.Get(opt.Flag, "")
+				if type(sv) == "string" and sv ~= real then
+					real = sv
+					if not focused then box.Text = mask() end
+					fire(opt.Callback, real)
+				end
+			end)
+		end
+		syncFlag(f, opt.Flag, function(v)
+			if type(v) == "string" and v ~= real then
+				real = v
+				if not focused then box.Text = mask() end
+			end
+		end)
+		depend(f, opt)
+		tooltip(f, opt)
+		local obj = { Frame = f }
+		function obj.Set(v, silent)
+			if type(v) ~= "string" then return end
+			real = v
+			if not focused then box.Text = mask() end
+			S.Store.Set(opt.Flag, real)
+			S.Store.Flush()
+			if not silent then fire(opt.Callback, real) end
+		end
+		function obj.Get() return real end
+		return Core.dualize(obj)
+	end
+
+	function P.TextArea(text, opt)
+		opt = norm(opt or {})
+		local fire = Core.firer()
+		local value = S.Store.Get(opt.Flag, opt.Default or "")
+		if type(value) ~= "string" then value = tostring(opt.Default or "") end
+		local f = card(text, 116 + extraH(opt))
+		titleIn(f, text)
+		descIn(f, opt.Desc, 104)
+		local box = Core.mk("TextBox", {
+			Position = UDim2.new(0, 10, 0, 32), Size = UDim2.new(1, -20, 0, 74),
+			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, Text = value, PlaceholderText = opt.Placeholder or "",
+			PlaceholderColor3 = T.Sub, TextColor3 = T.Text, Font = Enum.Font.BuilderSans, TextSize = 13,
+			ClearTextOnFocus = false, MultiLine = true, ZIndex = 16,
+			TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+		}, f)
+		Core.corner(box, 8)
+		Core.mk("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 6) }, box)
+		box.FocusLost:Connect(function()
+			if box.Text == value then return end
+			value = box.Text
+			S.Store.Set(opt.Flag, value)
+			S.Store.Flush()
+			fire(opt.Callback, value)
+		end)
+		if opt.Flag then
+			regRef(f, function()
+				local sv = S.Store.Get(opt.Flag, "")
+				if type(sv) == "string" and sv ~= value then
+					value = sv
+					box.Text = sv
+					fire(opt.Callback, value)
+				end
+			end)
+		end
+		syncFlag(f, opt.Flag, function(v)
+			if type(v) == "string" and v ~= value then value = v box.Text = v end
+		end)
+		depend(f, opt)
+		tooltip(f, opt)
+		local obj = { Frame = f }
+		function obj.Set(v, silent)
+			if type(v) ~= "string" then return end
+			value = v
+			box.Text = v
+			S.Store.Set(opt.Flag, value)
+			S.Store.Flush()
+			if not silent then fire(opt.Callback, value) end
+		end
+		function obj.Get() return value end
+		return Core.dualize(obj)
+	end
+
+	return P
+end
