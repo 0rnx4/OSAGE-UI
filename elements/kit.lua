@@ -24,7 +24,7 @@ function Elements.ResizeAll()
 end
 
 function Elements.UpdateVisible(f)
-	f.Visible = not (f:GetAttribute("DepHidden") or f:GetAttribute("SearchHidden") or f:GetAttribute("HostHidden"))
+	f.Visible = not (f:GetAttribute("DepHidden") or f:GetAttribute("SearchHidden") or f:GetAttribute("HostHidden") or f:GetAttribute("OsageDismissed"))
 end
 
 local function makeApi(container, scrollPage)
@@ -354,11 +354,11 @@ local function makeApi(container, scrollPage)
 		local fn = api[k]
 		api[k] = function(a, b, c)
 			if a == api then
-				if isOpts(b) then return fn(b.Text or b.Name or "", b) end
+				if isOpts(b) then return fn(b.Text or b.Name or b.Title or "", b) end
 				if type(c) ~= "table" and not (k == "Button" and type(c) == "function") then c = {} end
 				return fn(b, c)
 			end
-			if isOpts(a) then return fn(a.Text or a.Name or "", a) end
+			if isOpts(a) then return fn(a.Text or a.Name or a.Title or "", a) end
 			if type(b) ~= "table" and not (k == "Button" and type(b) == "function") then b = {} end
 			return fn(a, b)
 		end
