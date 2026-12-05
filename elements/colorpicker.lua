@@ -43,6 +43,8 @@ S.ElementsParts.ColorPicker = function(ctx)
 		local fire = Core.firer()
 		local saved = S.Store.Get(opt.Flag, nil)
 		local col = savedColor(saved) or asColor(opt.Default) or Color3.fromRGB(20, 20, 20)
+		local trackStops = {}
+		local anyTrackDrag = false
 		local baseH = 44 + extraH(opt)
 		local f = card(text, baseH)
 		descIn(f, opt.Desc, 26, 72)
@@ -157,10 +159,15 @@ S.ElementsParts.ColorPicker = function(ctx)
 					if fill then fill.Size = UDim2.new(p, 0, 1, 0) end
 					knob.Position = UDim2.new(p, 0, 0.5, 0)
 				end
+				local trackDrag = false
 				track.InputBegan:Connect(function(input)
+					if trackDrag or anyTrackDrag then return end
 					if Core.inGrip(track, input) then return end
 					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-						S.Input.Poll(input, function(inp)
+						trackDrag = true
+						anyTrackDrag = true
+						local myStop = nil
+						local okP, sp = pcall(S.Input.Poll, input, function(inp)
 							local p = math.clamp((inp.Position.X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
 							if i == 5 then
 								alpha = p
@@ -175,10 +182,20 @@ S.ElementsParts.ColorPicker = function(ctx)
 							end
 							paint()
 						end, function(preempted)
+							trackDrag = false
+							anyTrackDrag = false
+							for ti = #trackStops, 1, -1 do if trackStops[ti] == myStop then table.remove(trackStops, ti) end end
 							lockScroll(-1)
 							if not preempted then commit() end
 						end)
-						lockScroll(1)
+						if okP and sp then
+							myStop = sp
+							table.insert(trackStops, myStop)
+							lockScroll(1)
+						else
+							trackDrag = false
+							anyTrackDrag = false
+						end
 					end
 				end)
 			end
@@ -195,6 +212,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 				Core.corner(pb, 8)
 				Core.stroke(pb, 0.55)
 				pb.Activated:Connect(function()
+					if anyTrackDrag then return end
 					col = pc
 					paint()
 					commit()
@@ -210,6 +228,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 			hexBox.Focused:Connect(function() hexEditing = true end)
 			hexBox.FocusLost:Connect(function(enter)
 				hexEditing = false
+				if anyTrackDrag then return end
 				do
 					local h = string.gsub(hexBox.Text, "#", "")
 					local r, g, b = string.match(h, "^(%x%x)(%x%x)(%x%x)$")
@@ -229,6 +248,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 		local open = false
 		local hideToken = 0
 		swatch.Activated:Connect(function()
+			if anyTrackDrag then return end
 			open = not open
 			hideToken += 1
 			local target = UDim2.new(1, 0, 0, rowH(baseH) + (open and 254 or 0))
@@ -285,6 +305,9 @@ S.ElementsParts.ColorPicker = function(ctx)
 		function obj.Get() return col, alpha end
 		lastSent = { math.floor(col.R * 255 + 0.5), math.floor(col.G * 255 + 0.5), math.floor(col.B * 255 + 0.5), math.floor(alpha * 255 + 0.5) }
 		fire(opt.Callback, col, alpha)
+		f.Destroying:Connect(function()
+			for _, st in ipairs(trackStops) do pcall(st, false) end
+		end)
 		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
