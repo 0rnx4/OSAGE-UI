@@ -1,14 +1,16 @@
 local S = select(1, ...) or _G.__OSAGE
 
-S.Store.LoadRemembered()
+pcall(function() S.Store.LoadRemembered() end)
 
 if S.Lib and S.Lib.Unload then pcall(S.Lib.Unload) end
 if S.Windows and next(S.Windows) then
-	for _, w in pairs(S.Windows) do pcall(function() w:Destroy() end) end
+	local wins0 = {}
+	for _, w in pairs(S.Windows) do table.insert(wins0, w) end
+	for _, w in ipairs(wins0) do pcall(function() w:Destroy() end) end
 end
 
 local Lib = {}
-Lib.Version = "2.16"
+Lib.Version = "2.17"
 
 function Lib.CreateWindow(a, b)
 	local opts
@@ -23,7 +25,11 @@ function Lib.SetTheme(a, b)
 	local name = (a == Lib) and b or a
 	local ok = false
 	for _, w in pairs(S.Windows or {}) do
-		if w.SetTheme and w.SetTheme(name) then ok = true end
+		if w.SetTheme then
+			local okW, resW = pcall(w.SetTheme, name)
+			if okW and resW then ok = true end
+			if not okW and S.Err then S.Err.note("theme") end
+		end
 	end
 	if ok then
 		if S.Theme.Apply then S.Theme.Apply(name) else S.Theme.Current = name end
@@ -81,14 +87,17 @@ function Lib.FormatCompact(a, b)
 		if math.abs(kv) < 999.95 then return string.format("%.1fK", kv) end
 		return string.format("%.1fM", n / 1e6)
 	end
-	return tostring(math.floor(n))
+	local int = math.floor(abs)
+	if int == 0 then return "0" end
+	return (n < 0 and "-" or "") .. tostring(int)
 end
 
 function Lib.FormatTime(a, b)
 	local sec
 	if a == Lib then sec = b else sec = a end
-	if type(sec) ~= "number" or sec ~= sec or sec < 0 then sec = 0 end
+	if type(sec) ~= "number" or sec ~= sec or sec < 0 or sec == math.huge then sec = 0 end
 	sec = math.floor(sec)
+	if sec > 1e15 then sec = 1e15 end
 	local h = math.floor(sec / 3600)
 	local m = math.floor((sec % 3600) / 60)
 	local s2 = sec % 60
@@ -97,7 +106,13 @@ function Lib.FormatTime(a, b)
 end
 
 local function isColor(v)
-	return (typeof(v) == "Color3") or (type(v) == "table" and type(v.R) == "number")
+	if typeof(v) == "Color3" then return true end
+	if type(v) ~= "table" then return false end
+	for _, k in ipairs({ "R", "G", "B" }) do
+		local c = v[k]
+		if type(c) ~= "number" or c ~= c or c == math.huge or c == -math.huge then return false end
+	end
+	return true
 end
 
 function Lib.LerpColor(a, b, c, d)
@@ -131,7 +146,7 @@ function Lib.Debounce(a, b, c)
 	local fn, wait
 	if a == Lib then fn, wait = b, c else fn, wait = a, b end
 	if type(fn) ~= "function" then return function() end end
-	if type(wait) ~= "number" or wait ~= wait or wait < 0 then wait = 0.3 end
+	if type(wait) ~= "number" or wait ~= wait or wait < 0 or wait == math.huge then wait = 0.3 end
 	local gen = 0
 	local flag = { alive = true }
 	Lib.__debFlags = Lib.__debFlags or setmetatable({}, { __mode = "k" })
@@ -141,9 +156,10 @@ function Lib.Debounce(a, b, c)
 		local g = gen
 		local args = { ... }
 		local argc = select("#", ...)
-		S.Delay(wait, function()
+		local okD = S.Delay(wait, function()
 			if flag.alive and gen == g then S.Safe(fn, table.unpack(args, 1, argc)) end
 		end)
+		if not okD and flag.alive and gen == g then S.Safe(fn, table.unpack(args, 1, argc)) end
 	end
 end
 
@@ -151,7 +167,7 @@ function Lib.Throttle(a, b, c)
 	local fn, wait
 	if a == Lib then fn, wait = b, c else fn, wait = a, b end
 	if type(fn) ~= "function" then return function() end end
-	if type(wait) ~= "number" or wait ~= wait or wait < 0 then wait = 0.3 end
+	if type(wait) ~= "number" or wait ~= wait or wait < 0 or wait == math.huge then wait = 0.3 end
 	local last = -math.huge
 	return function(...)
 		local now = os.clock()
@@ -185,17 +201,20 @@ function Lib.BindKey(a, b, c)
 	local okK, kc = pcall(function() return Enum.KeyCode[keyName] end)
 	if not okK or not kc then return function() end end
 	local UIS = game:GetService("UserInputService")
-	local conn = UIS.InputBegan:Connect(function(input, gpe)
-		if gpe then return end
+	local offK = S.Input.OnKey(function(input, gpe, ended)
+		if ended or gpe then return end
 		if UIS:GetFocusedTextBox() then return end
 		if S.__kbCapCancel or S.__kbCapInput == input then return end
-		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == kc then
-			S.Safe(fn)
+		local uit = input.UserInputType
+		if (uit == Enum.UserInputType.Keyboard or (type(uit.Name) == "string" and string.sub(uit.Name, 1, 7) == "Gamepad")) and input.KeyCode == kc then
+			local okF, resF = pcall(fn)
+			if not okF and S.Err then S.Err.note("callback") end
+			if okF and resF == true then return true end
 		end
 	end)
 	local regItem
 	local function off()
-		conn:Disconnect()
+		offK()
 		if regItem then S.Reg.drop(regItem) regItem = nil end
 	end
 	if S.Reg then regItem = S.Reg.add("conn", off) end
@@ -206,14 +225,14 @@ function Lib.Every(a, b, c)
 	local sec, fn
 	if a == Lib then sec, fn = b, c else sec, fn = a, b end
 	if type(fn) ~= "function" then return function() end end
-	if type(sec) ~= "number" or sec ~= sec or sec <= 0 then sec = 1 end
+	if type(sec) ~= "number" or sec ~= sec or sec <= 0 or sec == math.huge then sec = 1 end
 	local alive = true
 	local function step()
 		if not alive then return end
 		S.Safe(fn)
-		if alive then S.Delay(sec, step) end
+		if alive and not S.Delay(sec, step) then alive = false end
 	end
-	S.Delay(sec, step)
+	if not S.Delay(sec, step) then S.Safe(fn) alive = false end
 	local regItem
 	local function stop()
 		alive = false
@@ -235,15 +254,25 @@ Lib.Math = {
 		if lo > hi then lo, hi = hi, lo end
 		return math.clamp(v, lo, hi)
 	end,
-	Lerp = function(a2, b2, t) return mnum(a2, 0) + (mnum(b2, 0) - mnum(a2, 0)) * mnum(t, 0) end,
+	Lerp = function(a2, b2, t)
+		a2, b2, t = mnum(a2, 0), mnum(b2, 0), mnum(t, 0)
+		local r = a2 + (b2 - a2) * t
+		if r ~= r or r == math.huge or r == -math.huge then r = (a2 / 2 + (b2 / 2 - a2 / 2) * t) * 2 end
+		return r
+	end,
 	Round = function(v, dec)
 		local m = 10 ^ math.clamp(mnum(dec, 0), 0, 10)
-		return math.floor(mnum(v, 0) * m + 0.5) / m
+		local x = mnum(v, 0)
+		local r = math.floor(x * m + 0.5) / m
+		if r ~= r or r == math.huge or r == -math.huge then return x end
+		return r
 	end,
 	Map = function(v, a2, b2, c2, d2)
 		v, a2, b2, c2, d2 = mnum(v, 0), mnum(a2, 0), mnum(b2, 0), mnum(c2, 0), mnum(d2, 0)
 		if b2 == a2 then return c2 end
-		return c2 + (math.clamp((v - a2) / (b2 - a2), 0, 1)) * (d2 - c2)
+		local span = b2 - a2
+		if span == math.huge or span == -math.huge then v, a2, b2 = v / 2, a2 / 2, b2 / 2 span = b2 - a2 end
+		return c2 + (math.clamp((v - a2) / span, 0, 1)) * (d2 - c2)
 	end,
 }
 
@@ -278,7 +307,22 @@ end
 function Lib.RegisterTheme(a, b, c)
 	local name, pal
 	if a == Lib then name, pal = b, c else name, pal = a, b end
-	if S.Theme and S.Theme.Register then return S.Theme.Register(name, pal) end
+	if S.Theme and S.Theme.Register then
+		local oldPal = (type(name) == "string") and S.Theme.Palettes[name] or nil
+		local wasActive = oldPal ~= nil and S.Theme.Current == name
+		local okR, whyR = S.Theme.Register(name, pal)
+		if okR then
+			if wasActive then
+				for _, w in pairs(S.Windows or {}) do
+					if w.SetTheme then pcall(w.SetTheme, name, oldPal) end
+				end
+			end
+			for _, w in pairs(S.Windows or {}) do
+				if w._syncDesign then pcall(w._syncDesign) end
+			end
+		end
+		return okR, whyR
+	end
 	return false
 end
 
@@ -319,7 +363,8 @@ function Lib.ImportConfig(a, b)
 		end
 	end
 	if imported == 0 then return false end
-	S.Store.Flush()
+	local okFl = pcall(function() S.Store.Flush() end)
+	if not okFl and S.Err then S.Err.note("store") end
 	if changed then refreshAll() end
 	return true
 end
@@ -335,7 +380,7 @@ function Lib.Unload()
 		end
 		S._unloadHooks = {}
 	end
-	S.Store.Flush()
+	pcall(function() S.Store.Flush() end)
 	local wins = {}
 	for _, w in pairs(S.Windows or {}) do table.insert(wins, w) end
 	for _, w in ipairs(wins) do
