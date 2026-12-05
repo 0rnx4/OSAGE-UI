@@ -36,6 +36,7 @@ S.ElementsParts.Slider = function(ctx)
 		if minV == math.huge or minV == -math.huge then minV = 0 end
 		if maxV == math.huge or maxV == -math.huge then maxV = 100 end
 		if minV > maxV then minV, maxV = maxV, minV end
+		if (maxV - minV) == math.huge then minV, maxV = 0, 100 end
 		local decN = tonumber(opt.Decimals)
 		if decN and decN ~= decN then decN = nil end
 		if decN then decN = math.clamp(math.floor(decN), 0, 6) end
@@ -43,8 +44,9 @@ S.ElementsParts.Slider = function(ctx)
 		if step ~= step or step <= 0 or step == math.huge then step = 1 end
 		local dec = decN or decimalsOf(step)
 		local function snap(v)
-			v = minV + math.floor((v - minV) / step + 0.5) * step
-			v = math.floor(v * 10 ^ dec + 0.5) / 10 ^ dec
+			local stepped = minV + math.floor((v - minV) / step + 0.5) * step
+			if stepped == stepped and stepped ~= math.huge and stepped ~= -math.huge then v = stepped end
+			if v < 1e300 and v > -1e300 then v = math.floor(v * 10 ^ dec + 0.5) / 10 ^ dec end
 			v = math.clamp(v, minV, maxV)
 			if v == 0 then v = 0 end
 			return v
@@ -101,6 +103,7 @@ S.ElementsParts.Slider = function(ctx)
 		Core.dip(plus, 0.25, 0)
 		local knobScale = nil
 		local dragging = false
+		local stopDrag = nil
 		hitbox.MouseEnter:Connect(function()
 			if dragging then return end
 			if not knobScale then knobScale = knob:FindFirstChildOfClass("UIScale") or Core.mk("UIScale", {}, knob) end
@@ -118,6 +121,10 @@ S.ElementsParts.Slider = function(ctx)
 			scrollPage:SetAttribute("OsageSLock", n)
 			scrollPage.ScrollingEnabled = n <= 0
 		end
+		local function fmtInt(v)
+			if v == math.floor(v) then return string.format("%.0f", v) end
+			return tostring(v)
+		end
 		local function render()
 			local p = (value - minV) / math.max(0.000001, maxV - minV)
 			fill.Size = UDim2.new(p, 0, 1, 0)
@@ -125,7 +132,7 @@ S.ElementsParts.Slider = function(ctx)
 			if dec > 0 then
 				lab.Text = string.format(fmtStr, value) .. suffix
 			else
-				lab.Text = tostring(value) .. suffix
+				lab.Text = fmtInt(value) .. suffix
 			end
 		end
 		local lastFired = nil
@@ -137,7 +144,9 @@ S.ElementsParts.Slider = function(ctx)
 				fire(opt.Callback, value)
 			end
 		end
+		local extYield = false
 		local function setFromX(x)
+			if extYield then return end
 			local p = math.clamp((x - hitbox.AbsolutePosition.X) / math.max(1, hitbox.AbsoluteSize.X), 0, 1)
 			local nv = (p >= 1) and maxV or snap(minV + (maxV - minV) * p)
 			if nv ~= value then value = nv render() end
@@ -149,23 +158,26 @@ S.ElementsParts.Slider = function(ctx)
 				dragging = true
 				if not knobScale then knobScale = knob:FindFirstChildOfClass("UIScale") or Core.mk("UIScale", {}, knob) end
 				S.Tween(knobScale, { Scale = 1.18 }, 0.1)
-				S.Input.Poll(input, function(i) setFromX(i.Position.X) end, function(preempted)
+				local okP, sp = pcall(S.Input.Poll, input, function(i) setFromX(i.Position.X) end, function(preempted)
 					dragging = false
+					extYield = false
+					stopDrag = nil
 					lockScroll(-1)
 					if knobScale then S.Tween(knobScale, { Scale = 1 }, 0.1) end
 					if not preempted then commit() end
 				end)
-				lockScroll(1)
+				if okP and sp then stopDrag = sp lockScroll(1) else dragging = false end
 			end
 		end)
-		minus.Activated:Connect(function() value = snap(value - step) render() commit() end)
-		plus.Activated:Connect(function() value = snap(value + step) render() commit() end)
+		minus.Activated:Connect(function() if dragging then return end value = snap(value - step) render() commit() end)
+		plus.Activated:Connect(function() if dragging then return end value = snap(value + step) render() commit() end)
 		render()
 		if opt.Flag then
 			regRef(f, function()
 				value = snap(storedOrDefault())
 				render()
 				lastFired = value
+				if dragging then extYield = true end
 				fire(opt.Callback, value)
 			end)
 		end
@@ -173,15 +185,18 @@ S.ElementsParts.Slider = function(ctx)
 			if type(v) == "number" and v == v then
 				local nv = snap(sane(v))
 				if nv ~= value then value = nv lastFired = nv render() end
+				if dragging then extYield = true end
 			end
 		end)
 		depend(f, opt)
 		tooltip(f, opt)
+		f.Destroying:Connect(function() if stopDrag then stopDrag(false) stopDrag = nil end end)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
 			if type(v) ~= "number" or v ~= v then return end
 			value = snap(sane(v))
 			render()
+			if dragging then extYield = true end
 			commit(silent)
 		end
 		function obj.Get() return value end
