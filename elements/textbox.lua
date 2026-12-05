@@ -64,6 +64,8 @@ S.ElementsParts.Textbox = function(ctx)
 				v = tonumber(v)
 				if v == nil or v ~= v or v == math.huge or v == -math.huge then
 					box.Text = opt.Flag and tostring(stored()) or lastText
+					lastText = box.Text
+					lastCommitted = tonumber(box.Text) or lastCommitted
 					return
 				end
 				box.Text = tostring(v)
