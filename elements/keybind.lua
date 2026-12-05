@@ -178,7 +178,7 @@ S.ElementsParts.Keybind = function(ctx)
 		local obj = { Frame = f }
 		function obj.GetState() return held end
 		function obj.SetValue(key, m)
-			release()
+			held = false
 			if key then
 				local kn = nil
 				if type(key) == "string" then kn = key
