@@ -19,12 +19,28 @@ function Elements.ResizeAll()
 	lastResizeCompact = cNow
 	for _, f in ipairs(Elements.All) do
 		local base = f:GetAttribute("BaseH")
-		if base then f.Size = UDim2.new(1, 0, 0, rowH(base) + (f:GetAttribute("Extra") or 0)) end
+		if base then
+			if S.Cancel then S.Cancel(f, "Size") end
+			f.Size = UDim2.new(1, 0, 0, rowH(base) + (f:GetAttribute("Extra") or 0))
+			local hooks = Elements._relayoutHooks
+			if hooks and hooks[f] then pcall(hooks[f]) end
+		end
 	end
 end
 
 function Elements.UpdateVisible(f)
 	f.Visible = not (f:GetAttribute("DepHidden") or f:GetAttribute("SearchHidden") or f:GetAttribute("HostHidden") or f:GetAttribute("OsageDismissed"))
+	if f:GetAttribute("OsageGroup") and f.Parent then
+		local seenVisible = false
+		for _, sib in ipairs(f.Parent:GetChildren()) do
+			if sib:GetAttribute("OsageGroup") then
+				for _, ch in ipairs(sib:GetChildren()) do
+					if ch:GetAttribute("OsageDivider") then ch.Visible = seenVisible and sib.Visible end
+				end
+				if sib.Visible then seenVisible = true end
+			end
+		end
+	end
 end
 
 local function makeApi(container, scrollPage)
@@ -98,17 +114,26 @@ local function makeApi(container, scrollPage)
 			BackgroundTransparency = grouped and 1 or 0.3, ZIndex = 15, LayoutOrder = Core.nextOrder(),
 		}, container)
 		Core.corner(f, 14)
+		if grouped then f:SetAttribute("OsageGroup", true) end
 		if grouped then
 			local gc = Elements._groupCounts
 			if not gc then gc = setmetatable({}, { __mode = "k" }) Elements._groupCounts = gc end
 			local sib = gc[container] or 0
 			gc[container] = sib + 1
-			f.Destroying:Connect(function() gc[container] = (gc[container] or 1) - 1 end)
+			f.Destroying:Connect(function()
+				gc[container] = (gc[container] or 1) - 1
+				S.Delay(0, function()
+					for _, sibF in ipairs(container:GetChildren()) do
+						if sibF:GetAttribute("OsageGroup") then Elements.UpdateVisible(sibF) break end
+					end
+				end)
+			end)
 			if sib > 0 then
-				Core.mk("Frame", {
+				local div = Core.mk("Frame", {
 					Position = UDim2.new(0, 10, 0, 0), Size = UDim2.new(1, -20, 0, 1),
 					BackgroundColor3 = T.Line, BackgroundTransparency = 0.78, BorderSizePixel = 0, ZIndex = 16,
 				}, f)
+				div:SetAttribute("OsageDivider", true)
 			end
 		else
 			Core.grad(f, 196)
@@ -192,6 +217,10 @@ local function makeApi(container, scrollPage)
 		f.MouseEnter:Connect(function()
 			local root = f:FindFirstAncestorOfClass("ScreenGui")
 			if not root then return end
+			if tip and tip.Parent and tip:FindFirstAncestorOfClass("ScreenGui") ~= root then
+				pcall(function() tip:Destroy() end)
+				tip = nil
+			end
 			if not tip or not tip.Parent then
 				tip = Core.mk("TextLabel", {
 					BackgroundColor3 = T.Pop, TextColor3 = T.Text,
@@ -199,8 +228,8 @@ local function makeApi(container, scrollPage)
 				}, root)
 				Core.corner(tip, 6)
 			end
-			tip.Text = opt.Tooltip
-			local tw = math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 22)
+			tip.Text = tostring(opt.Tooltip)
+			local tw = math.max(90, (utf8.len(tostring(opt.Tooltip)) or 6) * 13 + 22)
 			local rs = root.AbsoluteSize
 			if rs.X > 0 then tw = math.min(tw, math.max(90, rs.X - 8)) end
 			tip.Size = UDim2.new(0, tw, 0, 26)
@@ -220,12 +249,13 @@ local function makeApi(container, scrollPage)
 		f.Destroying:Connect(function()
 			if tip then tip.Visible = false end
 		end)
-		local pressing = false
+		local pressSet = {}
 		f.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.Touch then
-				pressing = true
+				pressSet[input] = true
+				local myInput = input
 				S.Delay(0.5, function()
-					if pressing and f.Parent then
+					if pressSet[myInput] and f.Parent then
 						local root = f:FindFirstAncestorOfClass("ScreenGui")
 						if root then
 							if not tip or not tip.Parent then
@@ -235,8 +265,8 @@ local function makeApi(container, scrollPage)
 								}, root)
 								Core.corner(tip, 6)
 							end
-							tip.Text = opt.Tooltip
-							local tw2 = math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 22)
+							tip.Text = tostring(opt.Tooltip)
+							local tw2 = math.max(90, (utf8.len(tostring(opt.Tooltip)) or 6) * 13 + 22)
 							local rs2 = root.AbsoluteSize
 							if rs2.X > 0 then tw2 = math.min(tw2, math.max(90, rs2.X - 8)) end
 							tip.Size = UDim2.new(0, tw2, 0, 26)
@@ -256,7 +286,7 @@ local function makeApi(container, scrollPage)
 			end
 		end)
 		f.InputEnded:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.Touch then pressing = false end
+			pressSet[input] = nil
 		end)
 		-- (no InputCanceled: absent on Delta; InputEnded above covers the reset)
 	end
@@ -280,11 +310,12 @@ local function makeApi(container, scrollPage)
 		if not opt.Bind then return nil end
 		local flag = opt.Flag and (opt.Flag .. "_bind") or nil
 		local keyName = "None"
+		local hasStored = false
 		if flag then
 			local sv = S.Store.Get(flag, nil)
-			if type(sv) == "string" then keyName = sv end
+			if type(sv) == "string" then keyName = sv hasStored = true end
 		end
-		if keyName == "None" and type(opt.Bind) == "string" then keyName = opt.Bind end
+		if not hasStored and type(opt.Bind) == "string" then keyName = opt.Bind end
 		local chip = Core.mk("TextButton", {
 			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -68, 0, 9), Size = UDim2.new(0, 54, 0, 26),
 			BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold,
@@ -295,6 +326,7 @@ local function makeApi(container, scrollPage)
 		local capturing = false
 		local dead = false
 		local capCancel = nil
+		local capInput = nil
 		local function render()
 			chip.Text = capturing and "..." or (keyName == "None" and "キー" or keyName)
 			chip.BackgroundColor3 = capturing and T.Off or T.PanelDark
@@ -318,6 +350,7 @@ local function makeApi(container, scrollPage)
 			if dead or input.UserInputType ~= Enum.UserInputType.Keyboard then return end
 			if not ended and capturing and not gpe then
 				capturing = false
+				capInput = input
 				S.__kbCapInput = input
 				if S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
 				capCancel = nil
@@ -328,7 +361,7 @@ local function makeApi(container, scrollPage)
 				render()
 				return true
 			end
-			if S.__kbCapInput == input then S.__kbCapInput = nil return end
+			if S.__kbCapInput == input then S.__kbCapInput = nil capInput = nil return end
 			if ended or gpe or S.__kbCapCancel then return end
 			if keyName ~= "None" and input.KeyCode.Name == keyName then
 				action()
@@ -338,14 +371,19 @@ local function makeApi(container, scrollPage)
 		if flag then
 			regRef(f, function()
 				local sv = S.Store.Get(flag, nil)
-				keyName = (type(sv) == "string") and sv or "None"
-				if keyName == "None" and type(opt.Bind) == "string" then keyName = opt.Bind end
+				if type(sv) == "string" then keyName = sv
+				elseif type(opt.Bind) == "string" then keyName = opt.Bind
+				else keyName = "None" end
 				render()
+			end)
+			syncFlag(f, flag, function(v)
+				if type(v) == "string" and v ~= keyName then keyName = v render() end
 			end)
 		end
 		f.Destroying:Connect(function()
 			dead = true
 			if capCancel and S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
+			if capInput and S.__kbCapInput == capInput then S.__kbCapInput = nil end
 			if offKey then offKey() end
 		end)
 		render()
