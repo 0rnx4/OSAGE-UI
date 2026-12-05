@@ -17,7 +17,8 @@ S.ElementsParts.Pickers = function(ctx)
 	local P = {}
 
 	local function isColor(v)
-		return (typeof(v) == "Color3") or (type(v) == "table" and type(v.R) == "number")
+		if typeof(v) == "Color3" then return true end
+		return type(v) == "table" and type(v.R) == "number" and type(v.G) == "number" and type(v.B) == "number"
 	end
 
 	local function stepperRow(parent, y, label, val, min, max, onChange)
@@ -76,16 +77,19 @@ S.ElementsParts.Pickers = function(ctx)
 		dd = math.clamp(dd, 1, dim(yy, mm))
 		local f = card(text, 116 + extraH(opt))
 		titleIn(f, text)
-		descIn(f, opt.Desc, 106)
+		descIn(f, opt.Desc, 114)
 		local holder = Core.mk("Frame", {
 			Position = UDim2.new(0, 10, 0, 30), Size = UDim2.new(1, -20, 0, 84),
 			BackgroundTransparency = 1, ZIndex = 16,
 		}, f)
 		local function current() return string.format("%04d-%02d-%02d", yy, mm, dd) end
 		local setD
+		local lastSent = current()
 		local function changed()
 			dd = math.clamp(dd, 1, dim(yy, mm))
 			if setD then setD(dd) end
+			if current() == lastSent then return end
+			lastSent = current()
 			S.Store.Set(opt.Flag, current())
 			S.Store.Flush()
 			fire(opt.Callback, current())
@@ -104,6 +108,7 @@ S.ElementsParts.Pickers = function(ctx)
 			setY(yy)
 			setM(mm)
 			if setD then setD(dd) end
+			lastSent = current()
 			S.Store.Set(opt.Flag, current())
 			S.Store.Flush()
 			if not silent then fire(opt.Callback, current()) end
@@ -120,6 +125,7 @@ S.ElementsParts.Pickers = function(ctx)
 		end)
 		depend(f, opt)
 		tooltip(f, opt)
+		fire(opt.Callback, current())
 		return Core.dualize(obj)
 	end
 
@@ -138,7 +144,7 @@ S.ElementsParts.Pickers = function(ctx)
 		mi = math.clamp(mi, 0, 59)
 		local f = card(text, 88 + extraH(opt))
 		titleIn(f, text)
-		descIn(f, opt.Desc, 78)
+		descIn(f, opt.Desc, 86)
 		local holder = Core.mk("Frame", {
 			Position = UDim2.new(0, 10, 0, 30), Size = UDim2.new(1, -20, 0, 56),
 			BackgroundTransparency = 1, ZIndex = 16,
@@ -174,6 +180,7 @@ S.ElementsParts.Pickers = function(ctx)
 		end)
 		depend(f, opt)
 		tooltip(f, opt)
+		fire(opt.Callback, current())
 		return Core.dualize(obj)
 	end
 
@@ -273,8 +280,10 @@ S.ElementsParts.Pickers = function(ctx)
 			local sv = S.Store.Get(opt.Flag, nil)
 			if type(sv) == "table" then
 				for _, e in ipairs(sv) do
-					if type(e) == "table" and type(e[1]) == "number" then
-						table.insert(hist, Color3.new(math.clamp(e[1], 0, 1), math.clamp(e[2] or 0, 0, 1), math.clamp(e[3] or 0, 0, 1)))
+					if #hist >= cap then break end
+					if type(e) == "table" and type(e[1]) == "number" and e[1] == e[1] then
+						local function comp(x) if type(x) == "number" and x == x then return math.clamp(x, 0, 1) end return 0 end
+						table.insert(hist, Color3.new(comp(e[1]), comp(e[2]), comp(e[3])))
 					end
 				end
 			end
@@ -344,7 +353,8 @@ S.ElementsParts.Pickers = function(ctx)
 		local fire = Core.firer()
 		local names = {}
 		if type(opt.Options) == "table" then
-			for _, v in ipairs(opt.Options) do if type(v) == "string" then table.insert(names, v) end end
+			local seenN = {}
+			for _, v in ipairs(opt.Options) do if type(v) == "string" and not seenN[v] then seenN[v] = true table.insert(names, v) end end
 		end
 		local base = opt.Flag
 		local function tgGet(name)
@@ -397,6 +407,7 @@ S.ElementsParts.Pickers = function(ctx)
 			Core.corner(knob, 13)
 			knobs[name] = { track = track, knob = knob }
 			row.Activated:Connect(function()
+				if states[name] then return end
 				for _, n in ipairs(names) do states[n] = (n == name) end
 				for _, n in ipairs(names) do tgSet(n, states[n]) end
 				if base then S.Store.Flush() end
@@ -404,10 +415,37 @@ S.ElementsParts.Pickers = function(ctx)
 				fire(opt.Callback, name)
 			end)
 		end
+		do
+			local seen = false
+			for _, name in ipairs(names) do
+				if states[name] then if seen then states[name] = false else seen = true end end
+			end
+		end
 		render()
+		if base then
+			regRef(f, function()
+				for _, name in ipairs(names) do states[name] = tgGet(name) end
+				local seen = false
+				for _, name in ipairs(names) do
+					if states[name] then if seen then states[name] = false else seen = true end end
+				end
+				render()
+				fire(opt.Callback, snapshot())
+			end)
+			for _, name in ipairs(names) do
+				syncFlag(f, base .. "_" .. name, function(v)
+					local on = (v == true)
+					if states[name] == on then return end
+					states[name] = on
+					if on then for _, n in ipairs(names) do if n ~= name then states[n] = false end end end
+					render()
+				end)
+			end
+		end
 		local obj = { Frame = f }
 		function obj.Set(name, silent)
 			if type(name) ~= "string" or states[name] == nil then return end
+			if snapshot() == name then return end
 			for _, n in ipairs(names) do states[n] = (n == name) end
 			for _, n in ipairs(names) do tgSet(n, states[n]) end
 			if base then S.Store.Flush() end
@@ -417,6 +455,7 @@ S.ElementsParts.Pickers = function(ctx)
 		function obj.Get() return snapshot() end
 		depend(f, opt)
 		tooltip(f, opt)
+		fire(opt.Callback, snapshot())
 		return Core.dualize(obj)
 	end
 
