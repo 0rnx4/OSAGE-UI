@@ -246,9 +246,7 @@ local function makeApi(container, scrollPage)
 		f.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.Touch then pressing = false end
 		end)
-		f.InputCanceled:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.Touch then pressing = false end
-		end)
+		-- (no InputCanceled: absent on Delta; InputEnded above covers the reset)
 	end
 
 	local function attachVis(f, obj)
