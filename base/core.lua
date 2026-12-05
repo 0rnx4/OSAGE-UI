@@ -376,8 +376,11 @@ function Core.inGrip(obj, input)
 	while node and node.Parent and not node.Parent:IsA("ScreenGui") do node = node.Parent end
 	if not node or not node:IsA("GuiObject") then return false end
 	local p, s = node.AbsolutePosition, node.AbsoluteSize
+	local z = 40
+	local us = node:FindFirstChildOfClass("UIScale")
+	if us and type(us.Scale) == "number" and us.Scale == us.Scale and us.Scale > 0 then z = 40 * us.Scale end
 	local x, y = input.Position.X, input.Position.Y
-	return x >= p.X + s.X - 44 and y >= p.Y + s.Y - 44 and x <= p.X + s.X and y <= p.Y + s.Y
+	return x >= p.X + s.X - z and y >= p.Y + s.Y - z and x <= p.X + s.X and y <= p.Y + s.Y
 end
 
 function Core.dip(obj, down, up)
