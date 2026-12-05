@@ -188,12 +188,20 @@ S.ElementsParts.Extras = function(ctx)
 		local value = read()
 		local f = card(text, 76 + extraH(opt))
 		titleIn(f, text)
-		descIn(f, opt.Desc, 66)
+		local dl = descIn(f, opt.Desc, 66)
 		local holder = Core.mk("Frame", {
 			Position = UDim2.new(0, 10, 0, 34), Size = UDim2.new(1, -20, 0, 30),
-			BackgroundTransparency = 1, ZIndex = 16,
+			AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 16,
 		}, f)
-		Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, FillDirection = Enum.FillDirection.Horizontal }, holder)
+		local hLayout = Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, FillDirection = Enum.FillDirection.Horizontal, Wraps = true }, holder)
+		local function fitChips()
+			local hh = math.max(30, hLayout.AbsoluteContentSize.Y)
+			local bh = 46 + hh
+			f:SetAttribute("BaseH", bh + extraH(opt))
+			if dl then dl.Position = UDim2.new(0, 10, 0, 36 + hh) end
+			f.Size = UDim2.new(1, 0, 0, bh + extraH(opt))
+		end
+		hLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitChips)
 		local pills = {}
 		local function has(v)
 			for _, x in ipairs(value) do if x == v then return true end end
@@ -346,9 +354,21 @@ S.ElementsParts.Extras = function(ctx)
 		if min > max then min, max = max, min end
 		local step = opt.Step or 1
 		if type(step) ~= "number" or step ~= step or step <= 0 then step = 1 end
+		local stepDec = 0
+		while stepDec < 6 and math.abs(step * 10 ^ stepDec - math.floor(step * 10 ^ stepDec + 0.5)) > 1e-9 do stepDec += 1 end
+		local function roundStep(v)
+			if stepDec > 0 then
+				local m = 10 ^ stepDec
+				v = math.floor(v * m + 0.5) / m
+			else
+				v = math.floor(v + 0.5)
+			end
+			if v == 0 then v = 0 end
+			return v
+		end
 		local function clampV(v)
 			if type(v) ~= "number" or v ~= v then v = tonumber(opt.Default) or min end
-			return math.clamp(v, min, max)
+			return math.clamp(roundStep(v), min, max)
 		end
 		local function read() return clampV(S.Store.Get(opt.Flag, opt.Default)) end
 		local value = read()
@@ -443,7 +463,12 @@ S.ElementsParts.Extras = function(ctx)
 		end)
 		box.FocusLost:Connect(function(enter)
 			focused = false
-			real = box.Text
+			local nextVal = box.Text
+			if nextVal == real then
+				box.Text = mask()
+				return
+			end
+			real = nextVal
 			box.Text = mask()
 			S.Store.Set(opt.Flag, real)
 			S.Store.Flush()
@@ -677,6 +702,11 @@ S.ElementsParts.Extras = function(ctx)
 		local function render()
 			label.Text = table.concat(lines, "\n")
 			scroll.CanvasPosition = Vector2.new(0, 99999)
+			if task and task.defer then
+				task.defer(function()
+					if scroll.Parent then scroll.CanvasPosition = Vector2.new(0, 99999) end
+				end)
+			end
 		end
 		local obj = { Frame = f }
 		function obj.Add(line)
@@ -744,6 +774,7 @@ S.ElementsParts.Extras = function(ctx)
 			local sw = Core.mk("TextButton", {
 				BackgroundColor3 = c, Text = "", LayoutOrder = i, ZIndex = 17,
 			}, grid)
+			sw:SetAttribute("NoTheme", true)
 			Core.corner(sw, 6)
 			strokes[i] = Core.stroke(sw, 1)
 			strokes[i].Color = T.PanelDark
@@ -901,7 +932,8 @@ S.ElementsParts.Extras = function(ctx)
 		local fmt = opt.Format or "%H:%M:%S"
 		local function tick()
 			if not alive or not f.Parent then return end
-			val.Text = os.date(fmt)
+			local okD, ds = pcall(os.date, fmt)
+			val.Text = okD and tostring(ds) or ""
 			S.Delay(1, tick)
 		end
 		tick()
