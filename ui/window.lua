@@ -104,7 +104,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.2")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.3")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
@@ -617,13 +617,15 @@ function Window.Create(opts)
 		local function applyCustom()
 			if building then return end
 			local cols = { Panel = cpPanel:Get(), PanelDark = cpAccent:Get(), Text = cpText:Get(), Bg = cpBg:Get() }
-			S.Lib.RegisterTheme("カスタム", cols)
+			local prevPal = T.Palettes["カスタム"]
+			local okR = S.Lib.RegisterTheme("カスタム", cols)
+			if not okR then return end
 			if not seenT["カスタム"] then
 				seenT["カスタム"] = true
 				table.insert(themeNames, "カスタム")
 				if ddTheme then ddTheme:SetOptions(themeNames) end
 			end
-			lib.SetTheme("カスタム")
+			if prevPal then lib.SetTheme("カスタム", prevPal) else lib.SetTheme("カスタム") end
 			cpPanel:Set(cols.Panel, true)
 			cpAccent:Set(cols.PanelDark, true)
 			cpText:Set(cols.Text, true)
@@ -816,7 +818,7 @@ function Window.Create(opts)
 
 	local grip = Core.mk("TextButton", {
 		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0),
-		Size = UDim2.new(0, 44, 0, 44), BackgroundTransparency = 1, Text = "",
+		Size = UDim2.new(0, 30, 0, 30), BackgroundTransparency = 1, Text = "",
 		AutoButtonColor = false, ZIndex = 20,
 	}, win)
 	for i = 0, 1 do
@@ -1081,6 +1083,10 @@ function Window.Create(opts)
 		if S.Windows then
 			for i, w in ipairs(S.Windows) do
 				if w == lib then table.remove(S.Windows, i) break end
+			end
+			if #S.Windows == 0 and S.Reg then
+				S.Reg.drain("conn")
+				S.Reg.drain("timer")
 			end
 		end
 	end)
