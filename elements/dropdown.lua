@@ -44,8 +44,8 @@ S.ElementsParts.Dropdown = function(ctx)
 		local ctl = { open = false }
 		function ctl.Layout(rows)
 			local h = math.min(rows * ROW, MAXLIST)
-			if rows > 0 then list.Size = UDim2.new(1, -16, 0, h) end
-			local extra = ctl.open and (h + 6) or 0
+			list.Size = UDim2.new(1, -16, 0, h)
+			local extra = (ctl.open and rows > 0) and (h + 6) or 0
 			f:SetAttribute("Extra", extra)
 			local target = UDim2.new(1, 0, 0, rowH(baseH) + extra)
 			ctl.hideToken = (ctl.hideToken or 0) + 1
@@ -222,7 +222,7 @@ S.ElementsParts.Dropdown = function(ctx)
 		local function reload()
 			if multi then
 				local sv = S.Store.Get(opt.Flag, opt.Default or {})
-				if type(sv) == "string" then sv = { sv } end
+				if type(sv) == "string" or type(sv) == "number" then sv = { sv } end
 				if type(sv) ~= "table" then sv = {} end
 				for k in pairs(chosen) do chosen[k] = nil end
 				for _, v in ipairs(sv) do if inOptions(v) then chosen[v] = true end end
