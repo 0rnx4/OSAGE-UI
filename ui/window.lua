@@ -42,6 +42,7 @@ function Window.Create(opts)
 	winH = math.max(300, winH)
 	if vp.X > 120 then winW = math.min(winW, vp.X - 8) end
 	if vp.Y > 120 then winH = math.min(winH, vp.Y - 8) end
+	local desiredW, desiredH = winW, winH
 
 	local win = Core.mk("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
@@ -104,7 +105,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.5")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.6")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
@@ -329,8 +330,10 @@ function Window.Create(opts)
 		if camNow then vp = camNow.ViewportSize end
 		local cs = win.Size
 		local sc = math.max(0.5, winScale.Scale)
-		local nw = (vp.X > 120) and math.min(cs.X.Offset, (vp.X - 8) / sc) or cs.X.Offset
-		local nh = (vp.Y > 120) and math.min(cs.Y.Offset, (vp.Y - 8) / sc) or cs.Y.Offset
+		local targetW = desiredW or cs.X.Offset
+		local targetH = desiredH or cs.Y.Offset
+		local nw = (vp.X > 120) and math.min(targetW, math.max(220, (vp.X - 8) / sc)) or targetW
+		local nh = (vp.Y > 120) and math.min(targetH, math.max(180, (vp.Y - 8) / sc)) or targetH
 		if nw ~= cs.X.Offset or nh ~= cs.Y.Offset then win.Size = UDim2.new(0, nw, 0, nh) end
 		layoutHeader(nw)
 		local isCompact = S.Input.Compact
@@ -584,10 +587,11 @@ function Window.Create(opts)
 			if designBuilt then return end
 			local before = {}
 			for _, d in ipairs(dtab.Page:GetDescendants()) do before[d] = true end
-			local okB = pcall(function() designBuildBody() end)
+			local okB, errB = pcall(function() designBuildBody() end)
 			if okB then
 				designBuilt = true
 			else
+				warn("OSAGE UI design:", tostring(errB))
 				if S.Err then S.Err.note("element") end
 				for _, d in ipairs(dtab.Page:GetDescendants()) do
 					if not before[d] and d.Parent and before[d.Parent] then d:Destroy() end
@@ -604,7 +608,7 @@ function Window.Create(opts)
 		local themeNames = { "ガラス", "モノクロ", "ダーク", "ライト", "ミッドナイト" }
 		local seenT = {}
 		for _, n in ipairs(themeNames) do seenT[n] = true end
-		for n in pairs(T.Palettes) do
+		for n in pairs(T.Palettes or {}) do
 			if not seenT[n] then table.insert(themeNames, n) seenT[n] = true end
 		end
 		local ddTheme = dapi.Dropdown({ Text = "テーマ", Options = themeNames, Default = winTheme, Callback = function(v)
@@ -843,6 +847,7 @@ function Window.Create(opts)
 				local nw = math.clamp(startSize.X.Offset + d.X, math.min(340, maxW), maxW)
 				local nh = math.clamp(startSize.Y.Offset + d.Y, math.min(300, maxH), maxH)
 				win.Size = UDim2.new(0, nw, 0, nh)
+				desiredW, desiredH = nw, nh
 				layoutHeader(nw)
 				local moved = UDim2.new(
 					startPos.X.Scale, startPos.X.Offset + (nw - startSize.X.Offset) / 2,
@@ -924,8 +929,8 @@ function Window.Create(opts)
 		local w, h
 		if a == lib then w, h = b, c else w, h = a, b end
 		stopAllDrags()
-		if type(w) == "number" and w == w then win.Size = UDim2.new(0, math.clamp(math.floor(w), 340, 900), 0, win.Size.Y.Offset) end
-		if type(h) == "number" and h == h then win.Size = UDim2.new(0, win.Size.X.Offset, 0, math.clamp(math.floor(h), 240, 700)) end
+		if type(w) == "number" and w == w then desiredW = math.clamp(math.floor(w), 340, 900) win.Size = UDim2.new(0, desiredW, 0, win.Size.Y.Offset) end
+		if type(h) == "number" and h == h then desiredH = math.clamp(math.floor(h), 240, 700) win.Size = UDim2.new(0, win.Size.X.Offset, 0, desiredH) end
 		relayout()
 	end
 
@@ -1039,7 +1044,7 @@ function Window.Create(opts)
 				local names = { "ガラス", "モノクロ", "ダーク", "ライト", "ミッドナイト" }
 				local seen = {}
 				for _, n in ipairs(names) do seen[n] = true end
-				for n in pairs(T.Palettes) do
+				for n in pairs(T.Palettes or {}) do
 					if not seen[n] then seen[n] = true table.insert(names, n) end
 				end
 				ctl.theme:SetOptions(names)
