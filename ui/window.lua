@@ -108,7 +108,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.13")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.14")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
@@ -117,7 +117,7 @@ function Window.Create(opts)
 	}, header)
 
 	local search = Core.mk("TextBox", {
-		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, (opts.DesignButton == false) and -76 or -110, 0.5, 0),
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, (opts.DesignButton == false) and -76 or -144, 0.5, 0),
 		Size = UDim2.new(0, 110, 0, 24), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.4,
 		Text = "", PlaceholderText = "検索", PlaceholderColor3 = T.Sub, TextColor3 = T.Text,
 		Font = Enum.Font.BuilderSans, TextSize = 12, ClearTextOnFocus = false, ZIndex = 14,
@@ -144,8 +144,14 @@ function Window.Create(opts)
 	local tabsRef, designTab, designPrev, designBtn, buildDesignFn, closeDesignFn, syncDesignFn
 	local designCtl = {}
 	if opts.DesignButton ~= false then
-		designBtn = headBtn("●", -76, T.PanelDark)
-		designBtn.TextSize = 12
+		designBtn = Core.mk("TextButton", {
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -76, 0.5, 0),
+			Size = UDim2.new(0, 62, 0, 26), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.4,
+			Text = "デザイン", TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 14,
+		}, header)
+		Core.corner(designBtn, 13)
+		designBtn.MouseEnter:Connect(function() S.Tween(designBtn, { BackgroundTransparency = 0.22 }, 0.1) end)
+		designBtn.MouseLeave:Connect(function() S.Tween(designBtn, { BackgroundTransparency = 0.4 }, 0.1) end)
 		designBtn.Activated:Connect(function()
 			if not designTab then return end
 			if designTab.Page.Visible then
@@ -160,7 +166,7 @@ function Window.Create(opts)
 
 	local function layoutHeader(w)
 		local sw = math.clamp(math.floor(w * 0.28), 64, 110)
-		local tw = math.max(40, w - titleX - ((opts.DesignButton == false) and 86 or 114) - sw - 8)
+		local tw = math.max(40, w - titleX - ((opts.DesignButton == false) and 86 or 148) - sw - 8)
 		search.Size = UDim2.new(0, sw, 0, 24)
 		titleLbl.Size = UDim2.new(0, tw, 0, 27)
 		subLbl.Size = UDim2.new(0, tw, 0, 15)
