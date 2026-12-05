@@ -1,27 +1,27 @@
-local PIN = "ad31b0eadd22223cd7c71a4b99f398be68e48b3c"
+local PIN = "45ac9e5969047192745fc0903aee123791f70287"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
-	{ name = "theme", path = "base/theme.lua", size = 8780, hash = 2365151959, md5 = "ec7dc9f086697637ddfd65f5e3b37e10" },
-	{ name = "core", path = "base/core.lua", size = 15095, hash = 4116060174, md5 = "f78491a063901d44c4422447eade73d0" },
-	{ name = "anim", path = "base/anim.lua", size = 813, hash = 3362726611, md5 = "f20a7075612123f857b4aff0795f6cfd" },
+	{ name = "theme", path = "base/theme.lua", size = 9439, hash = 391378355, md5 = "bb9924cf554c578b6614765d53b9f03f" },
+	{ name = "core", path = "base/core.lua", size = 16092, hash = 1617751267, md5 = "0e3c44959a85a5a60af7150898b97a4a" },
+	{ name = "anim", path = "base/anim.lua", size = 1365, hash = 2296551121, md5 = "c4f7ed74f1146e74ee73cc5fcc5e830b" },
 	{ name = "assetdata", path = "base/assetdata.lua", size = 67684, hash = 2440790164, md5 = "10e1b804d6ccedb67c00a323ca547e1f" },
-	{ name = "input", path = "base/input.lua", size = 5620, hash = 1590669597, md5 = "e116b931e092cc5a5f07404dcbb5d8b7" },
-	{ name = "storage", path = "base/storage.lua", size = 7830, hash = 946891586, md5 = "e4716cd345fbf160938e68e27f905b90" },
-	{ name = "kit", path = "elements/kit.lua", size = 14407, hash = 3631107627, md5 = "067bd922701dd968466a0c62b7f4b6c0" },
-	{ name = "basics", path = "elements/basics.lua", size = 13485, hash = 4275455940, md5 = "792ad1455b3aaeeb72de8528df59b554" },
-	{ name = "extras", path = "elements/extras.lua", size = 11272, hash = 2621442955, md5 = "af5316407bddfbe02c035168cfef0ead" },
-	{ name = "forms", path = "elements/forms.lua", size = 8440, hash = 1726706170, md5 = "303ae763e4d50d719756cea2319fe40a" },
-	{ name = "panels", path = "elements/panels.lua", size = 18300, hash = 3364430507, md5 = "dfb6b1546c5a78ec32403ed3e101ec35" },
-	{ name = "widgets", path = "elements/widgets.lua", size = 17497, hash = 2832744891, md5 = "d8bd8b75327650cdc1f27dec5af0f57a" },
-	{ name = "pickers", path = "elements/pickers.lua", size = 17927, hash = 3375307108, md5 = "c6eaa445cb95a72b7b54f2f4115dddda" },
+	{ name = "input", path = "base/input.lua", size = 5725, hash = 1829855001, md5 = "7959b2a528c3725b8d4b5076d6c10edc" },
+	{ name = "storage", path = "base/storage.lua", size = 9977, hash = 3778278463, md5 = "567667a851bea86052b1c1d5805a250f" },
+	{ name = "kit", path = "elements/kit.lua", size = 15688, hash = 352583852, md5 = "ffaf8e8d63db8aa762b5417a292e1d0f" },
+	{ name = "basics", path = "elements/basics.lua", size = 15892, hash = 3200919923, md5 = "62057ecddd653d68d897f9d448484108" },
+	{ name = "extras", path = "elements/extras.lua", size = 11993, hash = 3050264013, md5 = "bb3d57173d2142c53e0c4e2ffa8fdb39" },
+	{ name = "forms", path = "elements/forms.lua", size = 10163, hash = 4008863355, md5 = "c5f3d62c41141c4f59953109fd828811" },
+	{ name = "panels", path = "elements/panels.lua", size = 18571, hash = 150388004, md5 = "7e4ac6e13640592ca1c4de7d1a254023" },
+	{ name = "widgets", path = "elements/widgets.lua", size = 20142, hash = 1672419748, md5 = "31066abf3c95cf61705a7a300aefb30c" },
+	{ name = "pickers", path = "elements/pickers.lua", size = 18760, hash = 112899238, md5 = "18fe3ea32a59a6690fd5d5100f7996ec" },
 	{ name = "toggle", path = "elements/toggle.lua", size = 2965, hash = 1489582366, md5 = "8226614e35174457a8b2413874aba6f4" },
-	{ name = "slider", path = "elements/slider.lua", size = 8380, hash = 3550356943, md5 = "e04a0ab3b7cfec60e4b70882626cd4a3" },
-	{ name = "textbox", path = "elements/textbox.lua", size = 4292, hash = 747792410, md5 = "cb50f688b05408acf0be39d3336d2547" },
-	{ name = "dropdown", path = "elements/dropdown.lua", size = 11119, hash = 547801734, md5 = "4600bae8f595b80ba3d09fcccfbe33b4" },
-	{ name = "keybind", path = "elements/keybind.lua", size = 6155, hash = 4139935299, md5 = "089b859aafb7ac86e3940e974a2815d6" },
-	{ name = "colorpicker", path = "elements/colorpicker.lua", size = 10636, hash = 2463770536, md5 = "e46e8d13a5637226d40c6b595334a7df" },
-	{ name = "window", path = "ui/window.lua", size = 45403, hash = 744727971, md5 = "4be4d3259f0a4e65d048192441129be9" },
-	{ name = "main", path = "ui/main.lua", size = 10872, hash = 975281519, md5 = "8db1f641d7ceff4e7d7b9afae900b7f4" },
+	{ name = "slider", path = "elements/slider.lua", size = 9178, hash = 1385651049, md5 = "c6f42d5651bbdaff6cdd8f45ad8dfe96" },
+	{ name = "textbox", path = "elements/textbox.lua", size = 4879, hash = 3456934645, md5 = "25a17080e12aa968f70bda5a9d61a625" },
+	{ name = "dropdown", path = "elements/dropdown.lua", size = 12404, hash = 3962364019, md5 = "32add7767a5dcbf5b651825978e76bc7" },
+	{ name = "keybind", path = "elements/keybind.lua", size = 6849, hash = 966462150, md5 = "cdc0cbf7e6aca1d65f8112f796af4079" },
+	{ name = "colorpicker", path = "elements/colorpicker.lua", size = 11392, hash = 3338706470, md5 = "f53d4b7831ed23c30c86bf0da0f75182" },
+	{ name = "window", path = "ui/window.lua", size = 49264, hash = 1045600476, md5 = "4211d55de032a3254f3ecd208d2e1485" },
+	{ name = "main", path = "ui/main.lua", size = 12713, hash = 1399409179, md5 = "6f0bc47f0c5641fc86180dbb6a7e7281" },
 }
 
 local function fnv(s)
@@ -35,16 +35,23 @@ local function fnv(s)
 	return h
 end
 
-local function fetch(url)
-	local ok, res = pcall(function() return game:HttpGet(url) end)
-	if ok and type(res) == "string" then return res end
-	local okA, resA = pcall(function() return game:HttpGetAsync(url) end)
-	if okA and type(resA) == "string" then return resA end
-	local req = request or http_request
-	if not req and syn then req = syn.request end
-	if req then
-		local okR, resR = pcall(function() return req({ Url = url, Method = "GET" }) end)
-		if okR and type(resR) == "table" and type(resR.Body) == "string" then return resR.Body end
+local function fetchTransport(url, t)
+	if t == 1 then
+		local ok, res = pcall(function() return game:HttpGet(url) end)
+		if ok and type(res) == "string" then return res end
+	elseif t == 2 then
+		local okA, resA = pcall(function() return game:HttpGetAsync(url) end)
+		if okA and type(resA) == "string" then return resA end
+	else
+		local req = request or http_request
+		if not req and syn then req = syn.request end
+		if req then
+			local okR, resR = pcall(function() return req({ Url = url, Method = "GET" }) end)
+			if okR and type(resR) == "table" and type(resR.Body) == "string" then
+				local sc = resR.StatusCode
+				if type(sc) ~= "number" or (sc >= 200 and sc < 300) then return resR.Body end
+			end
+		end
 	end
 	return nil
 end
@@ -52,9 +59,11 @@ end
 local bases = {
 	"https://raw.githubusercontent.com/" .. REPO .. "/" .. PIN .. "/",
 	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@" .. PIN .. "/",
-	"https://raw.githubusercontent.com/" .. REPO .. "/main/",
-	"https://cdn.jsdelivr.net/gh/" .. REPO .. "@main/",
 }
+if PIN ~= "main" then
+	bases[#bases + 1] = "https://raw.githubusercontent.com/" .. REPO .. "/main/"
+	bases[#bases + 1] = "https://cdn.jsdelivr.net/gh/" .. REPO .. "@main/"
+end
 local loadstr = loadstring or load
 
 local shared = nil
@@ -62,7 +71,8 @@ pcall(function()
 	if getgenv then
 		local env = getgenv()
 		if type(env) == "table" then
-			if type(env.__OSAGE) ~= "table" then env.__OSAGE = {} end
+			local t = env.__OSAGE
+			if type(t) ~= "table" then t = {} env.__OSAGE = t end
 			shared = env
 		end
 	end
@@ -73,6 +83,27 @@ if not shared then
 	if type(g) == "table" then shared = { __OSAGE = g } else shared = { __OSAGE = {} } end
 end
 pcall(function() _G.__OSAGE = shared.__OSAGE end)
+
+if not (bit32 and bit32.bxor and bit32.bor and bit32.band and bit32.bnot and bit32.lrotate) then error("OSAGE UI: bit32 が必要です") end
+if not loadstr then error("OSAGE UI: loadstring が必要です") end
+
+local S0 = shared.__OSAGE
+if S0.__loading and task and task.wait and os and os.clock then
+	local waitStart = os.clock()
+	while S0.__loading and (os.clock() - waitStart) < 25 do
+		if not pcall(task.wait, 0.1) then break end
+	end
+end
+S0.__loadGen = (S0.__loadGen or 0) + 1
+local myGen = S0.__loadGen
+local function genOk() return S0.__loadGen == myGen end
+local myStamp = myGen
+S0.__loading = myStamp
+local prevLib = S0.Lib
+local prevUnload = nil
+if type(prevLib) == "table" or type(prevLib) == "userdata" then pcall(function() prevUnload = prevLib.Unload end) end
+if prevUnload then pcall(prevUnload) end
+S0.Lib = nil
 
 local K = { 3614090360, 3905402710, 606105819, 3250441966, 4118548399, 1200080426, 2821735955, 4249261313, 1770035416, 2336552879, 4294925233, 2304563134, 1804603682, 4254626195, 2792965006, 1236535329, 4129170786, 3225465664, 643717713, 3921069994, 3593408605, 38016083, 3634488961, 3889429448, 568446438, 3275163606, 4107603335, 1163531501, 2850285829, 4243563512, 1735328473, 2368359562, 4294588738, 2272392833, 1839030562, 4259657740, 2763975236, 1272893353, 4139469664, 3200236656, 681279174, 3936430074, 3572445317, 76029189, 3654602809, 3873151461, 530742520, 3299628645, 4096336452, 1126891415, 2878612391, 4237533241, 1700485571, 2399980690, 4293915773, 2240044497, 1873313359, 4264355552, 2734768916, 1309151649, 4149444226, 3174756917, 718787259, 3951481745 }
 local SH = { 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21 }
@@ -143,18 +174,26 @@ local function writeCache(m, src)
 	if writefile then pcall(writefile, cacheName(m), src) end
 end
 
+local fetchErrs = {}
 local function fetchModule(m, skipCache)
 	if not skipCache then
 		local cached = readCache(m)
 		if cached then return cached end
 	end
+	local sawBody = false
 	for _, base in ipairs(bases) do
-		local got = fetch(base .. m.path)
-		if got and #got == m.size and fnv(got) == m.hash and md5(got) == m.md5 then
-			writeCache(m, got)
-			return got
+		for t = 1, 3 do
+			local got = fetchTransport(base .. m.path, t)
+			if got then
+				sawBody = true
+				if #got == m.size and fnv(got) == m.hash and md5(got) == m.md5 then
+					if genOk() then writeCache(m, got) end
+					return got
+				end
+			end
 		end
 	end
+	fetchErrs[m.name] = sawBody and "size/hash mismatch" or "no response"
 	return nil
 end
 
@@ -165,46 +204,77 @@ for i, m in ipairs(MODULES) do
 	if not sources[i] then table.insert(missing, i) end
 end
 local timedOut = false
+local loadStart = 0
+pcall(function() loadStart = os.clock() end)
 if #missing > 0 and task and task.spawn and task.wait then
 	local pending = 0
+	local spawnFailed = false
 	for _, i in ipairs(missing) do
 		pending += 1
-		task.spawn(function()
+		local okSp = pcall(task.spawn, function()
 			local okS, res = pcall(fetchModule, MODULES[i], true)
 			if okS then sources[i] = res end
 			pending -= 1
 		end)
+		if not okSp then pending -= 1 spawnFailed = true end
 	end
-	local deadline = os.clock() + 20
-	while pending > 0 and os.clock() < deadline do
-		task.wait(0.05)
-	end
-	if pending > 0 then timedOut = true end
+	local deadline = loadStart + 20
+	local okWait = pcall(function()
+		while pending > 0 and os.clock() < deadline do
+			task.wait(0.05)
+		end
+	end)
+	if pending > 0 and okWait then timedOut = true end
 end
-for i, m in ipairs(MODULES) do
-	local src = sources[i]
-	if not src and not timedOut then src = fetchModule(m, true) end
-	if not src then error("OSAGE UI: 読み込み失敗 " .. m.name) end
-	local fn, err = loadstr(src, m.name)
-	if not fn then error("OSAGE UI: 起動失敗 " .. m.name .. " " .. tostring(err)) end
-	local okM, errM = pcall(fn, shared.__OSAGE)
-	if not okM then error("OSAGE UI: 実行失敗 " .. m.name .. " " .. tostring(errM)) end
-end
-
-
-pcall(function()
-	if listfiles and delfile then
-		local keepNames = {}
-		for _, m in ipairs(MODULES) do keepNames[m.name] = true end
-		for _, f in ipairs(listfiles("")) do
-			local name = string.match(f, "([^/\\]+)$") or f
-			local modName = string.match(name, "^osage_mod_([a-z]+)_")
-			if modName and not keepNames[modName] then
-				pcall(delfile, f)
+local function sweepCache()
+	pcall(function()
+		if listfiles and delfile then
+			local keepNames = {}
+			for _, m in ipairs(MODULES) do keepNames[cacheName(m)] = true end
+			for _, f in ipairs(listfiles("")) do
+				local name = string.match(f, "([^/\\]+)$") or f
+				local modName = string.match(name, "^osage_mod_([a-z]+)_")
+				if modName and not keepNames[name] then
+					pcall(delfile, f)
+				end
 			end
 		end
+	end)
+end
+local okRun, errRun = pcall(function()
+	for i, m in ipairs(MODULES) do
+		if not genOk() then error("OSAGE UI: 世代が古いため中断 " .. m.name) end
+		local src = sources[i]
+		if not src then
+			if os and os.clock and os.clock() >= loadStart + 20 then timedOut = true end
+			if not timedOut then src = fetchModule(m, true) end
+		end
+		if not genOk() then error("OSAGE UI: 世代が古いため中断 " .. m.name) end
+		if not src then error("OSAGE UI: 読み込み失敗 " .. m.name .. " (" .. tostring(fetchErrs[m.name] or (timedOut and "timeout") or "?") .. ")") end
+		local okL, fn, err = pcall(loadstr, src, m.name)
+		if not okL then error("OSAGE UI: 起動失敗 " .. m.name .. " " .. tostring(fn)) end
+		if not fn then error("OSAGE UI: 起動失敗 " .. m.name .. " " .. tostring(err)) end
+		local okM, errM = pcall(fn, shared.__OSAGE)
+		if not okM then error("OSAGE UI: 実行失敗 " .. m.name .. " " .. tostring(errM)) end
 	end
 end)
+if genOk() then sweepCache() end
+if S0.__loading == myStamp then S0.__loading = nil end
+if not okRun then
+	if genOk() then
+		local pl = S0.Lib
+		if pl and (type(pl) == "table" or type(pl) == "userdata") then
+			local pu
+			pcall(function() pu = pl.Unload end)
+			if pu then pcall(pu) end
+		end
+		S0.Lib = nil
+	end
+	error(errRun)
+end
 
-return shared.__OSAGE.Lib
+
+local libOut = shared.__OSAGE.Lib
+if not libOut then error("OSAGE UI: Lib が初期化されませんでした") end
+return libOut
 
