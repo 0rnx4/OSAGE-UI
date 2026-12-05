@@ -6,6 +6,7 @@ S.ElementsParts = S.ElementsParts or {}
 
 S.ElementsParts.Basics = function(ctx)
 	local card = ctx.card
+	local announce = ctx.announce
 	local titleIn = ctx.titleIn
 	local descIn = ctx.descIn
 	local depend = ctx.depend
@@ -73,6 +74,7 @@ S.ElementsParts.Basics = function(ctx)
 		Core.corner(f, 12)
 		f:SetAttribute("SearchName", text)
 		trackAll(f)
+		announce(f)
 		local head = Core.mk("TextLabel", {
 			Size = UDim2.new(1, -16, 0, 26), Position = UDim2.new(0, 8, 0, 2),
 			BackgroundTransparency = 1, Text = text, TextColor3 = T.Sub,
@@ -156,11 +158,10 @@ S.ElementsParts.Basics = function(ctx)
 			depend(f, opt)
 			tooltip(f, opt)
 		end
-		if opt and opt.Bind then ctx.bindChip(f, opt, function() S.Safe(cb) end) end
-		if opt and opt.DoubleClick then
-			local armed = false
-			local armGen = 0
-			b.Activated:Connect(function()
+		local armed = false
+		local armGen = 0
+		local function activate()
+			if opt and opt.DoubleClick then
 				if not armed then
 					armed = true
 					armGen += 1
@@ -177,10 +178,12 @@ S.ElementsParts.Basics = function(ctx)
 					b.Text = text
 					S.Safe(cb)
 				end
-			end)
-		else
-			b.Activated:Connect(function() S.Safe(cb) end)
+			else
+				S.Safe(cb)
+			end
 		end
+		b.Activated:Connect(activate)
+		if opt and opt.Bind then ctx.bindChip(f, opt, activate) end
 		return f
 	end
 
@@ -378,7 +381,15 @@ S.ElementsParts.Basics = function(ctx)
 			gen += 1
 			local g = gen
 			S.Tween(fill, { Size = UDim2.new(1, 0, 1, 0) }, holdT, Enum.EasingStyle.Linear)
-			S.Input.Poll(input, function() end, function()
+			S.Input.Poll(input, function(i)
+				if gen ~= g then return end
+				local ap, as = b.AbsolutePosition, b.AbsoluteSize
+				if i.Position.X < ap.X - 12 or i.Position.X > ap.X + as.X + 12 or i.Position.Y < ap.Y - 12 or i.Position.Y > ap.Y + as.Y + 12 then
+					gen += 1
+					S.Cancel(fill, "Size")
+					S.Tween(fill, { Size = UDim2.new(0, 0, 1, 0) }, 0.15)
+				end
+			end, function()
 				if gen == g then gen += 1 end
 				S.Cancel(fill, "Size")
 				S.Tween(fill, { Size = UDim2.new(0, 0, 1, 0) }, 0.15)
