@@ -88,7 +88,7 @@ local BUILTIN = {}
 for n in pairs(Palettes) do BUILTIN[n] = true end
 
 function Theme.Register(name, pal)
-	if type(name) ~= "string" or name == "" or type(pal) ~= "table" then return false end
+	if type(name) ~= "string" or name == "" or type(pal) ~= "table" then return false, "invalid" end
 	if BUILTIN[name] then
 		if S.Err then S.Err.note("element") end
 		return false, "builtin"
@@ -112,9 +112,12 @@ function Theme.Register(name, pal)
 		seenCols[key] = true
 	end
 	Palettes[name] = filled
+	if Theme.Current == name then applyPalette(name) end
 	local va = pal.VeilA
 	if type(va) == "number" and va == va and va ~= math.huge and va ~= -math.huge then
 		Theme.VeilA[name] = math.clamp(va, 0, 1)
+	else
+		Theme.VeilA[name] = nil
 	end
 	return true
 end
@@ -123,6 +126,19 @@ function Theme.Swap(root, name, from)
 	local old = (type(from) == "table") and from or Palettes[from or Theme.Current]
 	local new = Palettes[name]
 	if not old or not new or not root then return false end
+	if type(from) == "table" then
+		local oldS = {}
+		local seenK = {}
+		for k in pairs(new) do
+			local oc = validColor(old[k])
+			if not oc then return false end
+			local key = math.floor(oc.R * 255 + 0.5) * 65536 + math.floor(oc.G * 255 + 0.5) * 256 + math.floor(oc.B * 255 + 0.5)
+			if seenK[key] then return false end -- duplicate colours would map arbitrarily
+			seenK[key] = true
+			oldS[k] = oc
+		end
+		old = oldS
+	end
 	local map = {}
 	for k, nc in pairs(new) do
 		local oc = old[k]
@@ -191,7 +207,11 @@ function Theme.Swap(root, name, from)
 			if reg then
 				local props = {}
 				for prop in pairs(reg) do if colourProps[prop] then table.insert(props, prop) end end
-				for _, prop in ipairs(props) do S.Cancel(obj, prop) end
+				for _, prop in ipairs(props) do
+					local e = reg[prop]
+					if e and e.goals and e.goals[prop] ~= nil then pcall(function() obj[prop] = e.goals[prop] end) end
+					S.Cancel(obj, prop)
+				end
 			end
 		end
 	end
