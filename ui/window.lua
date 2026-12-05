@@ -104,7 +104,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.3")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.4")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
@@ -137,7 +137,7 @@ function Window.Create(opts)
 	end
 	local minBtn = headBtn("-", -42, T.Text)
 	local closeBtn = headBtn("X", -8, Color3.fromRGB(170, 30, 30))
-	local tabsRef, designTab, designPrev, designBtn, buildDesignFn, closeDesignFn
+	local tabsRef, designTab, designPrev, designBtn, buildDesignFn, closeDesignFn, syncDesignFn
 	local designCtl = {}
 	if opts.DesignButton ~= false then
 		designBtn = headBtn("●", -76, T.PanelDark)
@@ -801,7 +801,7 @@ function Window.Create(opts)
 			local btn = Core.mk("TextButton", {
 				Size = UDim2.new(0, btnW, 0, 36), BackgroundColor3 = primary and T.PanelDark or T.Panel,
 				BackgroundTransparency = primary and 0 or 0.3,
-				Text = b.Text,
+				Text = tostring(b.Text or ""),
 				TextColor3 = primary and T.TextOnDark or T.Text, Font = Enum.Font.BuilderSansBold, TextSize = 13,
 				LayoutOrder = i, ZIndex = 83,
 			}, holder)
@@ -823,7 +823,7 @@ function Window.Create(opts)
 	}, win)
 	for i = 0, 1 do
 		Core.mk("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 33 - i * 7, 0, 33 - i * 7),
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 21 - i * 6, 0, 21 - i * 6),
 			Size = UDim2.new(0, 12 - i * 4, 0, 3), BackgroundColor3 = T.Sub, BackgroundTransparency = 0.4,
 			BorderSizePixel = 0, Rotation = -45, ZIndex = 21,
 		}, grip)
@@ -868,6 +868,7 @@ function Window.Create(opts)
 			titleLbl.TextColor3 = S.Theme.HeaderText
 			subLbl.TextColor3 = S.Theme.HeaderSub
 			sidebarBg.BackgroundColor3 = S.Theme.Side
+			if syncDesignFn then syncDesignFn() end
 			return true
 		end
 		return false
@@ -889,6 +890,8 @@ function Window.Create(opts)
 			bg.Img.ImageTransparency = 0.5
 			bg.Veil.BackgroundTransparency = (S.Theme.VeilA and S.Theme.VeilA[winTheme]) or 0.85
 		end
+		if designCtl.bg then designCtl.bg:Set(bg.Mode, true) end
+		if designCtl.veil then designCtl.veil:Set(bg.Veil.BackgroundTransparency, true) end
 	end
 
 	function lib.Toggle()
@@ -939,7 +942,11 @@ function Window.Create(opts)
 	function lib.SetVeil(a, b)
 		local v
 		if a == lib then v = b else v = a end
-		if type(v) == "number" and v == v and lib._bg then lib._bg.Veil.BackgroundTransparency = math.clamp(v, 0, 1) end
+		if type(v) == "number" and v == v and lib._bg then
+			local nv = math.clamp(v, 0, 1)
+			lib._bg.Veil.BackgroundTransparency = nv
+			if designCtl.veil then designCtl.veil:Set(nv, true) end
+		end
 	end
 
 	function lib.JumpTo(a, b)
@@ -988,13 +995,14 @@ function Window.Create(opts)
 	end
 
 	local keyConn
-	if opts.ToggleKey then
+	local toggleKeyName = type(opts.ToggleKey) == "string" and opts.ToggleKey or ((typeof(opts.ToggleKey) == "EnumItem" or type(opts.ToggleKey) == "table" or type(opts.ToggleKey) == "userdata") and opts.ToggleKey.Name or nil)
+	if type(toggleKeyName) == "string" and toggleKeyName ~= "" then
 		local UIS = game:GetService("UserInputService")
 		keyConn = UIS.InputBegan:Connect(function(input, gpe)
 			if gpe then return end
 			if S.__kbCapCancel or S.__kbCapInput == input then return end
 			if UIS:GetFocusedTextBox() then return end
-			if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode.Name == opts.ToggleKey then
+			if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode.Name == toggleKeyName then
 				setOpen(not isOpen)
 			end
 		end)
@@ -1013,6 +1021,7 @@ function Window.Create(opts)
 		baseScale = winScale.Scale
 		S.Store.Set("__osage_scale", winScale.Scale)
 		relayout()
+		if designCtl.scale then designCtl.scale:Set(baseScale, true) end
 	end
 	local savedScale = S.Store.Get("__osage_scale", nil)
 	local svS = saneScale(savedScale)
@@ -1023,6 +1032,31 @@ function Window.Create(opts)
 	baseScale = winScale.Scale
 	local homeScale = baseScale
 	local homeTheme = winTheme
+	syncDesignFn = function()
+		local ctl = designCtl
+		if ctl.theme then
+			if ctl.theme.SetOptions then
+				local names = { "ガラス", "モノクロ", "ダーク", "ライト", "ミッドナイト" }
+				local seen = {}
+				for _, n in ipairs(names) do seen[n] = true end
+				for n in pairs(T.Palettes) do
+					if not seen[n] then seen[n] = true table.insert(names, n) end
+				end
+				ctl.theme:SetOptions(names)
+			end
+			ctl.theme:Set(winTheme, true)
+		end
+		local pal = T.Palettes[winTheme] or T.Palettes["ガラス"]
+		if ctl.pickers and pal then
+			if ctl.pickers.Panel then ctl.pickers.Panel:Set(pal.Panel, true) end
+			if ctl.pickers.PanelDark then ctl.pickers.PanelDark:Set(pal.PanelDark, true) end
+			if ctl.pickers.Text then ctl.pickers.Text:Set(pal.Text, true) end
+			if ctl.pickers.Bg then ctl.pickers.Bg:Set(pal.Bg, true) end
+		end
+		if ctl.bg and lib._bg then ctl.bg:Set(lib._bg.Mode or "通常", true) end
+		if ctl.veil and lib._bg and lib._bg.Veil then ctl.veil:Set(lib._bg.Veil.BackgroundTransparency, true) end
+		if ctl.scale then ctl.scale:Set(baseScale, true) end
+	end
 	function lib.ResetDesign(a)
 		lib.SetBackground("通常")
 		lib.SetTheme(homeTheme)
