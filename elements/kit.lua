@@ -135,7 +135,7 @@ local function makeApi(container, scrollPage)
 		return Core.mk("TextLabel", {
 			Size = UDim2.new(1, -(right or 20), 0, 30), Position = UDim2.new(0, 10, 0, y),
 			BackgroundTransparency = 1, Text = text, TextColor3 = T.Sub,
-			Font = Enum.Font.BuilderSans, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
+			Font = Enum.Font.BuilderSans, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, LineHeight = 1.4, ZIndex = 16,
 		}, f)
 	end
