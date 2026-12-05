@@ -43,6 +43,7 @@ S.ElementsParts.Keybind = function(ctx)
 			return "None"
 		end
 		local capCancel = nil
+		local capInput = nil
 		local dead = false
 		local storedKb = S.Store.Get(opt.Flag, keyStr(opt.Default))
 		local keyName = (type(storedKb) == "string") and storedKb or keyStr(opt.Default)
@@ -121,23 +122,38 @@ S.ElementsParts.Keybind = function(ctx)
 				pulse()
 			end
 		end)
-		local pressSrc = nil
+		local pressSet = {}
+		local function srcReleased(input)
+			if pressSet[input] then
+				pressSet[input] = nil
+				if not next(pressSet) then release() end
+			end
+		end
 		btn.InputBegan:Connect(function(input)
 			local _, touch = S.Input.Get()
 			if touch and mode == "長押し" and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
-				if not held then pressSrc = input end
+				if Core.inGrip(btn, input) then return end
+				pressSet[input] = true
 				press()
 			end
 		end)
 		btn.InputEnded:Connect(function(input)
-			local _, touch = S.Input.Get()
-			if touch and mode == "長押し" and input == pressSrc then pressSrc = nil release() end
+			if mode == "長押し" then srcReleased(input) end
 		end)
+		local uisK = nil
+		pcall(function() uisK = game:GetService("UserInputService") end)
+		local netK = nil
+		if uisK and uisK.InputEnded then
+			netK = uisK.InputEnded:Connect(function(i2)
+				if mode == "長押し" then srcReleased(i2) end
+			end)
+		end
 		local offKey = S.Input.OnKey(function(input, gpe, ended)
 			if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
 			if not ended and capturing and not gpe then
 				capGen += 1
 				capturing = false
+				capInput = input
 				S.__kbCapInput = input
 				if S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
 				local kn = input.KeyCode.Name
@@ -147,7 +163,7 @@ S.ElementsParts.Keybind = function(ctx)
 				render()
 				return true
 			end
-			if S.__kbCapInput == input then S.__kbCapInput = nil return end
+			if S.__kbCapInput == input then S.__kbCapInput = nil capInput = nil return end
 			if keyName == "None" or input.KeyCode.Name ~= keyName then return end
 			if ended then
 				release()
@@ -156,12 +172,19 @@ S.ElementsParts.Keybind = function(ctx)
 			end
 		end)
 		syncFlag(f, opt.Flag, function(v)
-			if type(v) == "string" and v ~= keyName then keyName = v render() end
+			if type(v) == "string" then
+				if v ~= keyName then keyName = v render() end
+			else
+				keyName = keyStr(opt.Default)
+				render()
+			end
 		end)
 		local offChange = S.Input.OnChange(render)
 		f.Destroying:Connect(function()
 			dead = true
 			if capCancel and S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
+			if capInput and S.__kbCapInput == capInput then S.__kbCapInput = nil end
+			if netK then pcall(function() netK:Disconnect() end) end
 			offKey()
 			offChange()
 		end)
@@ -169,7 +192,7 @@ S.ElementsParts.Keybind = function(ctx)
 		if opt.Flag then
 			regRef(f, function()
 				local sv = S.Store.Get(opt.Flag, keyStr(opt.Default))
-				if type(sv) == "string" then keyName = sv end
+				keyName = (type(sv) == "string") and sv or keyStr(opt.Default)
 				render()
 			end)
 		end
@@ -179,6 +202,7 @@ S.ElementsParts.Keybind = function(ctx)
 		function obj.GetState() return held end
 		function obj.SetValue(key, m)
 			held = false
+			for k in pairs(pressSet) do pressSet[k] = nil end
 			if key then
 				local kn = nil
 				if type(key) == "string" then kn = key
