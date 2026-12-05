@@ -69,7 +69,7 @@ S.ElementsParts.Slider = function(ctx)
 		}, f)
 		local hitbox = Core.mk("TextButton", {
 			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -6),
-			Size = UDim2.new(1, -20, 0, 34), BackgroundTransparency = 1, Active = true, ZIndex = 16,
+			Size = UDim2.new(1, -20, 0, 44), BackgroundTransparency = 1, Active = true, ZIndex = 16,
 			Text = "", AutoButtonColor = false,
 		}, f)
 		local track = Core.mk("Frame", {
@@ -80,10 +80,10 @@ S.ElementsParts.Slider = function(ctx)
 		local fill = Core.mk("Frame", { BackgroundColor3 = T.PanelDark, ZIndex = 17, Size = UDim2.new(0, 0, 1, 0) }, track)
 		Core.grad(fill, 230)
 		local knob = Core.mk("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 20, 0, 20),
+			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 22, 0, 22),
 			BackgroundColor3 = T.Panel, ZIndex = 18,
 		}, hitbox)
-		Core.corner(knob, 10)
+		Core.corner(knob, 11)
 		Core.grad(knob, 215)
 		Core.stroke(knob, 0.5)
 		local function stepBtn(txt, off)
