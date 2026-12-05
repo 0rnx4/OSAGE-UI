@@ -41,12 +41,16 @@ S.ElementsParts.Dropdown = function(ctx)
 		Core.strokeFx(list, 0.8)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 		list.Position = UDim2.new(0, 8, 0, rowH(baseH) - 2)
+		S.Elements._relayoutHooks = S.Elements._relayoutHooks or {}
+		S.Elements._relayoutHooks[f] = function() list.Position = UDim2.new(0, 8, 0, rowH(baseH) - 2) end
+		f.Destroying:Connect(function() if S.Elements._relayoutHooks then S.Elements._relayoutHooks[f] = nil end end)
 		local ctl = { open = false }
 		function ctl.Layout(rows)
 			local h = math.min(rows * ROW, MAXLIST)
 			list.Size = UDim2.new(1, -16, 0, h)
 			local extra = (ctl.open and rows > 0) and (h + 6) or 0
 			f:SetAttribute("Extra", extra)
+			list.Position = UDim2.new(0, 8, 0, rowH(baseH) - 2)
 			local target = UDim2.new(1, 0, 0, rowH(baseH) + extra)
 			ctl.hideToken = (ctl.hideToken or 0) + 1
 			if ctl.open then
@@ -56,7 +60,7 @@ S.ElementsParts.Dropdown = function(ctx)
 				local tk = ctl.hideToken
 				S.Tween(f, { Size = target }, 0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 				S.Delay(0.17, function()
-					if ctl.hideToken == tk and not ctl.open then list.Visible = false end
+					if ctl.hideToken == tk and not ctl.open and list.Parent then list.Visible = false end
 				end)
 			else
 				f.Size = target
@@ -65,13 +69,25 @@ S.ElementsParts.Dropdown = function(ctx)
 		return f, btn, list, ctl
 	end
 
+	local function fmtValD(v)
+		if type(v) ~= "number" then return tostring(v) end
+		if v == math.floor(v) then return string.format("%.0f", v) end
+		if v ~= 0 and v < 1 and v > -1 then
+			local t = string.format("%.10f", v)
+			t = string.gsub(t, "0+$", "")
+			t = string.gsub(t, "%.$", "")
+			if t ~= "" and t ~= "-0" and t ~= "0" then return t end
+		end
+		return tostring(v)
+	end
+
 	local function build(text, opt, multi)
 		local fire = Core.firer()
 		local options = {}
 		if type(opt.Options) == "table" then
 			local seen = {}
 			for _, o in ipairs(opt.Options) do
-				if (type(o) == "string" or type(o) == "number") and o == o and not seen[o] then seen[o] = true table.insert(options, o) end
+				if (type(o) == "string" or type(o) == "number") and o == o and o ~= math.huge and o ~= -math.huge and not seen[o] then seen[o] = true table.insert(options, o) end
 			end
 		end
 		local value, chosen
@@ -91,7 +107,11 @@ S.ElementsParts.Dropdown = function(ctx)
 			for _, v in ipairs(saved) do if inOptions(v) then chosen[v] = true end end
 		else
 			value = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
-			if (type(value) ~= "string" and type(value) ~= "number") or not inOptions(value) then value = fallback() end
+			if (type(value) ~= "string" and type(value) ~= "number") or not inOptions(value) then
+				local rawV = value
+				value = fallback()
+				if opt.Flag and value ~= rawV then S.Store.Set(opt.Flag, value) end
+			end
 		end
 		local baseH = 44 + extraH(opt)
 		local f, btn, list, ctl = dropShell(text, baseH)
@@ -119,14 +139,14 @@ S.ElementsParts.Dropdown = function(ctx)
 				local n = #selectedList()
 				btn.Text = (n == 0 and "未選択" or (n .. "個選択")) .. arrow
 			else
-				btn.Text = tostring(value) .. arrow
+				btn.Text = fmtValD(value) .. arrow
 			end
 		end
 		local function paint(name)
 			local ob = btns[name]
 			if not ob then return end
 			local sel = isSel(name)
-			ob.Text = (sel and "✓ " or "　") .. tostring(name)
+			ob.Text = (sel and "✓ " or "　") .. fmtValD(name)
 			ob.BackgroundColor3 = sel and T.PanelDark or T.Panel
 			ob.TextColor3 = sel and T.TextOnDark or T.Text
 		end
@@ -229,7 +249,9 @@ S.ElementsParts.Dropdown = function(ctx)
 			else
 				local sv = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
 				if (type(sv) ~= "string" and type(sv) ~= "number") or not inOptions(sv) then
+					local rawSv = sv
 					sv = fallback()
+					if opt.Flag and sv ~= rawSv then S.Store.Set(opt.Flag, sv) end
 				end
 				value = sv
 			end
@@ -250,14 +272,19 @@ S.ElementsParts.Dropdown = function(ctx)
 		end
 		function obj.Set(v, silent)
 			if multi then
-				if type(v) == "string" then v = { v } elseif type(v) ~= "table" then v = {} end
-				local before = table.concat(selectedList(), "\n")
+				if type(v) ~= "string" and type(v) ~= "number" and type(v) ~= "table" then return end
+				if type(v) == "string" or type(v) == "number" then v = { v } end
+				local beforeSet = {}
+				for k in pairs(chosen) do beforeSet[k] = true end
 				for k in pairs(chosen) do chosen[k] = nil end
 				for _, x in ipairs(v) do if inOptions(x) then chosen[x] = true end end
 				paintAll()
 				renderBtn()
+				local changed = false
+				for k in pairs(chosen) do if not beforeSet[k] then changed = true break end end
+				if not changed then for k in pairs(beforeSet) do if not chosen[k] then changed = true break end end end
 				local out = selectedList()
-				if table.concat(out, "\n") ~= before then
+				if changed then
 					S.Store.Set(opt.Flag, out)
 					if not silent then fire(opt.Callback, out) end
 				end
@@ -275,7 +302,7 @@ S.ElementsParts.Dropdown = function(ctx)
 			if type(newOpts) == "table" then
 				local seen = {}
 				for _, o in ipairs(newOpts) do
-					if (type(o) == "string" or type(o) == "number") and o == o and not seen[o] then seen[o] = true table.insert(options, o) end
+					if (type(o) == "string" or type(o) == "number") and o == o and o ~= math.huge and o ~= -math.huge and not seen[o] then seen[o] = true table.insert(options, o) end
 				end
 			end
 			local before = multi and table.concat(selectedList(), "\n") or value
