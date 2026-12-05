@@ -209,7 +209,13 @@ function Theme.Swap(root, name, from)
 				for prop in pairs(reg) do if colourProps[prop] then table.insert(props, prop) end end
 				for _, prop in ipairs(props) do
 					local e = reg[prop]
-					if e and e.goals and e.goals[prop] ~= nil then pcall(function() obj[prop] = e.goals[prop] end) end
+					if e and e.goals and e.goals[prop] ~= nil then
+						-- Snap ONLY a genuinely in-flight tween to its goal. A completed
+						-- tween's stale goal must not overwrite a later direct set.
+						local playing = false
+						if e.tw then pcall(function() playing = e.tw.PlaybackState == Enum.PlaybackState.Playing end) end
+						if playing then pcall(function() obj[prop] = e.goals[prop] end) end
+					end
 					S.Cancel(obj, prop)
 				end
 			end
