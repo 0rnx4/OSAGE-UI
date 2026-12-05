@@ -66,7 +66,7 @@ applyPalette("ガラス")
 function Theme.Apply(name) return applyPalette(name) end
 
 local function validColor(v)
-	if type(v) == "Color3" then
+	if typeof(v) == "Color3" then
 		local r, g, b = v.R, v.G, v.B
 		local function fin(x) return type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge end
 		if fin(r) and fin(g) and fin(b) and r >= 0 and r <= 1 and g >= 0 and g <= 1 and b >= 0 and b <= 1 then return v end
@@ -120,7 +120,7 @@ function Theme.Register(name, pal)
 end
 
 function Theme.Swap(root, name, from)
-	local old = Palettes[from or Theme.Current]
+	local old = (type(from) == "table") and from or Palettes[from or Theme.Current]
 	local new = Palettes[name]
 	if not old or not new or not root then return false end
 	local map = {}
