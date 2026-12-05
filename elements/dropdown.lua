@@ -81,7 +81,7 @@ S.ElementsParts.Dropdown = function(ctx)
 		return tostring(v)
 	end
 
-	local function build(text, opt, multi)
+	local function build(text, opt)
 		local fire = Core.firer()
 		local options = {}
 		if type(opt.Options) == "table" then
@@ -90,7 +90,7 @@ S.ElementsParts.Dropdown = function(ctx)
 				if (type(o) == "string" or type(o) == "number") and o == o and o ~= math.huge and o ~= -math.huge and not seen[o] then seen[o] = true table.insert(options, o) end
 			end
 		end
-		local value, chosen
+		local value
 		local function inOptions(v)
 			for _, o in ipairs(options) do if o == v then return true end end
 			return false
@@ -99,19 +99,11 @@ S.ElementsParts.Dropdown = function(ctx)
 			if (type(opt.Default) == "string" or type(opt.Default) == "number") and inOptions(opt.Default) then return opt.Default end
 			return options[1] or ""
 		end
-		if multi then
-			local saved = S.Store.Get(opt.Flag, opt.Default or {})
-			if type(saved) == "string" or type(saved) == "number" then saved = { saved } end
-			if type(saved) ~= "table" then saved = {} end
-			chosen = {}
-			for _, v in ipairs(saved) do if inOptions(v) then chosen[v] = true end end
-		else
-			value = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
-			if (type(value) ~= "string" and type(value) ~= "number") or not inOptions(value) then
-				local rawV = value
-				value = fallback()
-				if opt.Flag and value ~= rawV then S.Store.Set(opt.Flag, value) end
-			end
+		value = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
+		if (type(value) ~= "string" and type(value) ~= "number") or not inOptions(value) then
+			local rawV = value
+			value = fallback()
+			if opt.Flag and value ~= rawV then S.Store.Set(opt.Flag, value) end
 		end
 		local baseH = 44 + extraH(opt)
 		local f, btn, list, ctl = dropShell(text, baseH)
@@ -122,25 +114,12 @@ S.ElementsParts.Dropdown = function(ctx)
 		local built = false
 		local sb = nil
 
-		local function selectedList()
-			local out = {}
-			for _, name in ipairs(options) do
-				if chosen[name] then table.insert(out, name) end
-			end
-			return out
-		end
 		local function isSel(name)
-			if multi then return chosen[name] == true end
 			return name == value
 		end
 		local function renderBtn()
 			local arrow = ctl.open and "  ▲" or "  ▼"
-			if multi then
-				local n = #selectedList()
-				btn.Text = (n == 0 and "未選択" or (n .. "個選択")) .. arrow
-			else
-				btn.Text = fmtValD(value) .. arrow
-			end
+			btn.Text = fmtValD(value) .. arrow
 		end
 		local function paint(name)
 			local ob = btns[name]
@@ -185,24 +164,15 @@ S.ElementsParts.Dropdown = function(ctx)
 				btnLowers[name] = string.lower(tostring(name))
 				paint(name)
 				ob.Activated:Connect(function()
-					if multi then
-						chosen[name] = (not chosen[name]) or nil
-						paint(name)
-						renderBtn()
-						local out = selectedList()
-						S.Store.Set(opt.Flag, out)
-						fire(opt.Callback, out)
-					else
-						local changed = name ~= value
-						value = name
-						paintAll()
-						ctl.open = false
-						ctl.Layout(0)
-						renderBtn()
-						if changed then
-							S.Store.Set(opt.Flag, value)
-							fire(opt.Callback, value)
-						end
+					local changed = name ~= value
+					value = name
+					paintAll()
+					ctl.open = false
+					ctl.Layout(0)
+					renderBtn()
+					if changed then
+						S.Store.Set(opt.Flag, value)
+						fire(opt.Callback, value)
 					end
 				end)
 			end
@@ -240,26 +210,18 @@ S.ElementsParts.Dropdown = function(ctx)
 		renderBtn()
 
 		local function reload()
-			if multi then
-				local sv = S.Store.Get(opt.Flag, opt.Default or {})
-				if type(sv) == "string" or type(sv) == "number" then sv = { sv } end
-				if type(sv) ~= "table" then sv = {} end
-				for k in pairs(chosen) do chosen[k] = nil end
-				for _, v in ipairs(sv) do if inOptions(v) then chosen[v] = true end end
-			else
-				local sv = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
-				if (type(sv) ~= "string" and type(sv) ~= "number") or not inOptions(sv) then
-					local rawSv = sv
-					sv = fallback()
-					if opt.Flag and sv ~= rawSv then S.Store.Set(opt.Flag, sv) end
-				end
-				value = sv
+			local sv = S.Store.Get(opt.Flag, opt.Default or options[1] or "")
+			if (type(sv) ~= "string" and type(sv) ~= "number") or not inOptions(sv) then
+				local rawSv = sv
+				sv = fallback()
+				if opt.Flag and sv ~= rawSv then S.Store.Set(opt.Flag, sv) end
 			end
+			value = sv
 			paintAll()
 			ctl.open = false
 			ctl.Layout(0)
 			renderBtn()
-			if multi then fire(opt.Callback, selectedList()) else fire(opt.Callback, value) end
+			fire(opt.Callback, value)
 		end
 		if opt.Flag then regRef(f, reload) end
 		depend(f, opt)
@@ -267,66 +229,38 @@ S.ElementsParts.Dropdown = function(ctx)
 
 		local obj = { Frame = f }
 		function obj.Get()
-			if multi then return selectedList() end
 			return value
 		end
 		function obj.Set(v, silent)
-			if multi then
-				if type(v) ~= "string" and type(v) ~= "number" and type(v) ~= "table" then return end
-				if type(v) == "string" or type(v) == "number" then v = { v } end
-				local beforeSet = {}
-				for k in pairs(chosen) do beforeSet[k] = true end
-				for k in pairs(chosen) do chosen[k] = nil end
-				for _, x in ipairs(v) do if inOptions(x) then chosen[x] = true end end
-				paintAll()
-				renderBtn()
-				local changed = false
-				for k in pairs(chosen) do if not beforeSet[k] then changed = true break end end
-				if not changed then for k in pairs(beforeSet) do if not chosen[k] then changed = true break end end end
-				local out = selectedList()
-				if changed then
-					S.Store.Set(opt.Flag, out)
-					if not silent then fire(opt.Callback, out) end
-				end
-			else
-				if not inOptions(v) or v == value then return end
-				value = v
-				paintAll()
-				renderBtn()
-				S.Store.Set(opt.Flag, value)
-				if not silent then fire(opt.Callback, value) end
-			end
+			if not inOptions(v) or v == value then return end
+			value = v
+			paintAll()
+			renderBtn()
+			S.Store.Set(opt.Flag, value)
+			if not silent then fire(opt.Callback, value) end
 		end
 		function obj.SetOptions(newOpts)
+			if type(newOpts) ~= "table" then return end
 			options = {}
-			if type(newOpts) == "table" then
+			do
 				local seen = {}
 				for _, o in ipairs(newOpts) do
 					if (type(o) == "string" or type(o) == "number") and o == o and o ~= math.huge and o ~= -math.huge and not seen[o] then seen[o] = true table.insert(options, o) end
 				end
 			end
-			local before = multi and table.concat(selectedList(), "\n") or value
+			local before = value
 			for _, ob in pairs(btns) do ob:Destroy() end
 			btns = {}
 		btnLowers = {}
 			built = false
 			syncSearch()
-			if multi then
-				local valid = {}
-				for _, n in ipairs(options) do valid[n] = true end
-				for k in pairs(chosen) do
-					if not valid[k] then chosen[k] = nil end
-				end
-				S.Store.Set(opt.Flag, selectedList())
-			else
-				local found = false
-				for _, n in ipairs(options) do
-					if n == value then found = true break end
-				end
-				if not found then
-					value = options[1] or ""
-					S.Store.Set(opt.Flag, value)
-				end
+			local found = false
+			for _, n in ipairs(options) do
+				if n == value then found = true break end
+			end
+			if not found then
+				value = options[1] or ""
+				S.Store.Set(opt.Flag, value)
 			end
 			if ctl.open then
 				buildOpts()
@@ -335,52 +269,26 @@ S.ElementsParts.Dropdown = function(ctx)
 				ctl.Layout(0)
 			end
 			renderBtn()
-			local after = multi and table.concat(selectedList(), "\n") or value
+			local after = value
 			if after ~= before then
-				if multi then fire(opt.Callback, selectedList()) else fire(opt.Callback, value) end
+				fire(opt.Callback, value)
 			end
 		end
 		syncFlag(f, opt.Flag, function(v)
-			if multi then
-				if type(v) ~= "table" then v = { v } end
-				if type(v) == "table" then
-					local changed = false
-					local want = {}
-					for _, x in ipairs(v) do if inOptions(x) then want[x] = true end end
-					for k in pairs(chosen) do if not want[k] then changed = true end end
-					for k in pairs(want) do if not chosen[k] then changed = true end end
-					if changed then
-						for k in pairs(chosen) do chosen[k] = nil end
-						for k in pairs(want) do chosen[k] = true end
-						paintAll()
-						renderBtn()
-					end
-				end
-			else
-				if inOptions(v) and v ~= value then
-					value = v
-					paintAll()
-					renderBtn()
-				end
+			if inOptions(v) and v ~= value then
+				value = v
+				paintAll()
+				renderBtn()
 			end
 		end)
-		if multi then
-			fire(opt.Callback, selectedList())
-		else
-			fire(opt.Callback, value)
-		end
+		fire(opt.Callback, value)
 		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
 
 	function P.Dropdown(text, opt)
 		opt = norm(opt or {})
-		return build(text, opt, opt.Multi and true or false)
-	end
-
-	function P.MultiDropdown(text, opt)
-		opt = norm(opt or {})
-		return build(text, opt, true)
+		return build(text, opt)
 	end
 
 	return P
