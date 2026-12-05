@@ -6,6 +6,7 @@ S.ElementsParts = S.ElementsParts or {}
 
 S.ElementsParts.Extras = function(ctx)
 	local card = ctx.card
+	local announce = ctx.announce
 	local titleIn = ctx.titleIn
 	local descIn = ctx.descIn
 	local depend = ctx.depend
@@ -23,12 +24,23 @@ S.ElementsParts.Extras = function(ctx)
 
 	local function cleanOptions(opt)
 		local out = {}
+		local seen = {}
 		if type(opt.Options) == "table" then
 			for _, v in ipairs(opt.Options) do
-				if type(v) == "string" or type(v) == "number" then table.insert(out, tostring(v)) end
+				if type(v) == "string" or type(v) == "number" then
+					local t = tostring(v)
+					if not seen[t] then seen[t] = true table.insert(out, t) end
+				end
 			end
 		end
 		return out
+	end
+
+	local function pickVal(options, v)
+		if type(v) == "number" then v = tostring(v) end
+		if type(v) ~= "string" then return nil end
+		for _, name in ipairs(options) do if name == v then return v end end
+		return nil
 	end
 
 	function P.Divider(text, opt)
@@ -39,6 +51,7 @@ S.ElementsParts.Extras = function(ctx)
 		}, container)
 		f:SetAttribute("SearchName", text or "")
 		trackAll(f)
+		announce(f)
 		Core.mk("Frame", {
 			Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.new(1, -20, 0, 1),
 			BackgroundColor3 = T.Line, BackgroundTransparency = 0.5, ZIndex = 15,
@@ -59,6 +72,7 @@ S.ElementsParts.Extras = function(ctx)
 		}, container)
 		f:SetAttribute("SearchName", text or "")
 		trackAll(f)
+		announce(f)
 		depend(f, opt)
 		return f
 	end
@@ -73,6 +87,7 @@ S.ElementsParts.Extras = function(ctx)
 		Core.strokeFx(f, 0.8)
 		f:SetAttribute("SearchName", text or "")
 		trackAll(f)
+		announce(f)
 		Core.mk("Frame", {
 			Position = UDim2.new(0, 0, 0, 6), Size = UDim2.new(0, 3, 1, -12),
 			BackgroundColor3 = T.PanelDark, ZIndex = 16,
@@ -105,8 +120,7 @@ S.ElementsParts.Extras = function(ctx)
 		local options = cleanOptions(opt)
 		local function read()
 			local sv = S.Store.Get(opt.Flag, opt.Default)
-			if type(sv) ~= "string" then sv = opt.Default end
-			return sv
+			return pickVal(options, sv) or pickVal(options, opt.Default) or options[1]
 		end
 		local value = read()
 		local f = card(text, 32 + 26 * math.max(1, #options) + extraH(opt))
@@ -156,13 +170,15 @@ S.ElementsParts.Extras = function(ctx)
 			end)
 		end
 		syncFlag(f, opt.Flag, function(v)
-			if type(v) == "string" and v ~= value then value = v render() end
+			local nv = pickVal(options, v)
+			if nv and nv ~= value then value = nv render() end
 		end)
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
-			if type(v) ~= "string" or v == value then return end
+			v = pickVal(options, v)
+			if not v or v == value then return end
 			value = v
 			render()
 			S.Store.Set(opt.Flag, value)
@@ -183,12 +199,18 @@ S.ElementsParts.Extras = function(ctx)
 			if type(sv) == "table" then
 				local seen = {}
 				for _, v in ipairs(sv) do
-					if type(v) == "string" and not seen[v] then seen[v] = true table.insert(out, v) end
+					local pv = pickVal(options, v)
+					if pv and not seen[pv] then seen[pv] = true table.insert(out, pv) end
 				end
 			end
 			return out
 		end
 		local value = read()
+		local function snapshot()
+			local c = {}
+			for j, x in ipairs(value) do c[j] = x end
+			return c
+		end
 		local f = card(text, 76 + extraH(opt))
 		titleIn(f, text)
 		local dl = descIn(f, opt.Desc, 66)
@@ -237,7 +259,7 @@ S.ElementsParts.Extras = function(ctx)
 				end
 				render()
 				S.Store.Set(opt.Flag, value)
-				fire(opt.Callback, value)
+				fire(opt.Callback, snapshot())
 			end)
 		end
 		render()
@@ -245,7 +267,7 @@ S.ElementsParts.Extras = function(ctx)
 			regRef(f, function()
 				value = read()
 				render()
-				fire(opt.Callback, value)
+				fire(opt.Callback, snapshot())
 			end)
 		end
 		syncFlag(f, opt.Flag, function(v)
@@ -259,18 +281,19 @@ S.ElementsParts.Extras = function(ctx)
 			value = {}
 			local seen = {}
 			for _, x in ipairs(v) do
-				if type(x) == "string" and not seen[x] then seen[x] = true table.insert(value, x) end
+				local pv = pickVal(options, x)
+				if pv and not seen[pv] then seen[pv] = true table.insert(value, pv) end
 			end
 			render()
 			S.Store.Set(opt.Flag, value)
-			if not silent then fire(opt.Callback, value) end
+			if not silent then fire(opt.Callback, snapshot()) end
 		end
 		function obj.Get()
 			local c = {}
 			for i, x in ipairs(value) do c[i] = x end
 			return c
 		end
-		fire(opt.Callback, value)
+		fire(opt.Callback, snapshot())
 		return Core.dualize(obj)
 	end
 
@@ -281,8 +304,7 @@ S.ElementsParts.Extras = function(ctx)
 		if #options == 0 then options = { "A", "B" } end
 		local function read()
 			local sv = S.Store.Get(opt.Flag, opt.Default)
-			if type(sv) ~= "string" then sv = opt.Default end
-			return sv
+			return pickVal(options, sv) or pickVal(options, opt.Default) or options[1]
 		end
 		local value = read()
 		local f = card(text, 76 + extraH(opt))
@@ -330,13 +352,15 @@ S.ElementsParts.Extras = function(ctx)
 			end)
 		end
 		syncFlag(f, opt.Flag, function(v)
-			if type(v) == "string" and v ~= value then value = v render() end
+			local nv = pickVal(options, v)
+			if nv and nv ~= value then value = nv render() end
 		end)
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
-			if type(v) ~= "string" or v == value then return end
+			v = pickVal(options, v)
+			if not v or v == value then return end
 			value = v
 			render()
 			S.Store.Set(opt.Flag, value)
