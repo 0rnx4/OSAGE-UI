@@ -38,6 +38,9 @@ S.ElementsParts.Basics = function(ctx)
 			text = tostring(text.Title or "") .. (text.Content and ("\n" .. tostring(text.Content)) or "")
 		end
 		text = tostring(text)
+		if type(opt.Content) == "string" and opt.Content ~= "" and not string.find(text, opt.Content, 1, true) then
+			text = (text ~= "" and (text .. "\n") or "") .. opt.Content
+		end
 		local f = card(text, 30)
 		f:SetAttribute("BaseH", nil)
 		f.Size = UDim2.new(1, 0, 0, 0)
