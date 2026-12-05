@@ -1,27 +1,21 @@
-local PIN = "45ac9e5969047192745fc0903aee123791f70287"
+local PIN = "f1ce8a6334795d3a2c6c5a838301a856dbd7d5fa"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
-	{ name = "theme", path = "base/theme.lua", size = 9439, hash = 391378355, md5 = "bb9924cf554c578b6614765d53b9f03f" },
-	{ name = "core", path = "base/core.lua", size = 16092, hash = 1617751267, md5 = "0e3c44959a85a5a60af7150898b97a4a" },
+	{ name = "theme", path = "base/theme.lua", size = 9741, hash = 3673466110, md5 = "b59a072887dfafad9d3ecef359e0b3c3" },
+	{ name = "core", path = "base/core.lua", size = 16698, hash = 3997275014, md5 = "1cd6bc5ba52e541c171d0905f5394e5d" },
 	{ name = "anim", path = "base/anim.lua", size = 1365, hash = 2296551121, md5 = "c4f7ed74f1146e74ee73cc5fcc5e830b" },
 	{ name = "assetdata", path = "base/assetdata.lua", size = 67684, hash = 2440790164, md5 = "10e1b804d6ccedb67c00a323ca547e1f" },
 	{ name = "input", path = "base/input.lua", size = 5725, hash = 1829855001, md5 = "7959b2a528c3725b8d4b5076d6c10edc" },
-	{ name = "storage", path = "base/storage.lua", size = 9977, hash = 3778278463, md5 = "567667a851bea86052b1c1d5805a250f" },
-	{ name = "kit", path = "elements/kit.lua", size = 15688, hash = 352583852, md5 = "ffaf8e8d63db8aa762b5417a292e1d0f" },
-	{ name = "basics", path = "elements/basics.lua", size = 15892, hash = 3200919923, md5 = "62057ecddd653d68d897f9d448484108" },
-	{ name = "extras", path = "elements/extras.lua", size = 11993, hash = 3050264013, md5 = "bb3d57173d2142c53e0c4e2ffa8fdb39" },
-	{ name = "forms", path = "elements/forms.lua", size = 10163, hash = 4008863355, md5 = "c5f3d62c41141c4f59953109fd828811" },
-	{ name = "panels", path = "elements/panels.lua", size = 18571, hash = 150388004, md5 = "7e4ac6e13640592ca1c4de7d1a254023" },
-	{ name = "widgets", path = "elements/widgets.lua", size = 20142, hash = 1672419748, md5 = "31066abf3c95cf61705a7a300aefb30c" },
-	{ name = "pickers", path = "elements/pickers.lua", size = 18760, hash = 112899238, md5 = "18fe3ea32a59a6690fd5d5100f7996ec" },
+	{ name = "storage", path = "base/storage.lua", size = 11673, hash = 1847161950, md5 = "841cd18233815b4c47026f7f6323a7ac" },
+	{ name = "kit", path = "elements/kit.lua", size = 15234, hash = 1795613793, md5 = "22b1eb9810ce50766975b3124e4ac787" },
+	{ name = "basics", path = "elements/basics.lua", size = 7155, hash = 2275794340, md5 = "006b1e91ed4eb1d6a244a05c829fc68e" },
+	{ name = "panels", path = "elements/panels.lua", size = 2679, hash = 2494778558, md5 = "3c6daa0cfc41497e5d11923dbb28c212" },
 	{ name = "toggle", path = "elements/toggle.lua", size = 2965, hash = 1489582366, md5 = "8226614e35174457a8b2413874aba6f4" },
-	{ name = "slider", path = "elements/slider.lua", size = 9178, hash = 1385651049, md5 = "c6f42d5651bbdaff6cdd8f45ad8dfe96" },
-	{ name = "textbox", path = "elements/textbox.lua", size = 4879, hash = 3456934645, md5 = "25a17080e12aa968f70bda5a9d61a625" },
-	{ name = "dropdown", path = "elements/dropdown.lua", size = 12404, hash = 3962364019, md5 = "32add7767a5dcbf5b651825978e76bc7" },
-	{ name = "keybind", path = "elements/keybind.lua", size = 6849, hash = 966462150, md5 = "cdc0cbf7e6aca1d65f8112f796af4079" },
+	{ name = "slider", path = "elements/slider.lua", size = 7736, hash = 2305465259, md5 = "910fa64cd4552c9386b1c9cd7f012fe9" },
+	{ name = "dropdown", path = "elements/dropdown.lua", size = 9127, hash = 3313518481, md5 = "9fab0076c8bc55e82690ff87f917f0e9" },
 	{ name = "colorpicker", path = "elements/colorpicker.lua", size = 11392, hash = 3338706470, md5 = "f53d4b7831ed23c30c86bf0da0f75182" },
-	{ name = "window", path = "ui/window.lua", size = 49264, hash = 1045600476, md5 = "4211d55de032a3254f3ecd208d2e1485" },
-	{ name = "main", path = "ui/main.lua", size = 12713, hash = 1399409179, md5 = "6f0bc47f0c5641fc86180dbb6a7e7281" },
+	{ name = "window", path = "ui/window.lua", size = 54819, hash = 1722306053, md5 = "cc2b45a196be424d3cec7a70fdb3cec3" },
+	{ name = "main", path = "ui/main.lua", size = 13157, hash = 834506904, md5 = "6639f86d5638a25f95670fb1908963e0" },
 }
 
 local function fnv(s)
@@ -44,7 +38,7 @@ local function fetchTransport(url, t)
 		if okA and type(resA) == "string" then return resA end
 	else
 		local req = request or http_request
-		if not req and syn then req = syn.request end
+		if not req and syn then local okS, rS = pcall(function() return syn.request end) if okS then req = rS end end
 		if req then
 			local okR, resR = pcall(function() return req({ Url = url, Method = "GET" }) end)
 			if okR and type(resR) == "table" and type(resR.Body) == "string" then
@@ -91,6 +85,10 @@ local S0 = shared.__OSAGE
 if S0.__loading and task and task.wait and os and os.clock then
 	local waitStart = os.clock()
 	while S0.__loading and (os.clock() - waitStart) < 25 do
+		-- A loader killed mid-flight never clears its stamp; if nobody has
+		-- refreshed the heartbeat for 10 s, take over instead of stalling.
+		local lastBeat = S0.__loadingAt
+		if type(lastBeat) == "number" and (os.clock() - lastBeat) > 10 then break end
 		if not pcall(task.wait, 0.1) then break end
 	end
 end
@@ -99,6 +97,7 @@ local myGen = S0.__loadGen
 local function genOk() return S0.__loadGen == myGen end
 local myStamp = myGen
 S0.__loading = myStamp
+pcall(function() S0.__loadingAt = os.clock() end)
 local prevLib = S0.Lib
 local prevUnload = nil
 if type(prevLib) == "table" or type(prevLib) == "userdata" then pcall(function() prevUnload = prevLib.Unload end) end
@@ -243,6 +242,7 @@ local function sweepCache()
 end
 local okRun, errRun = pcall(function()
 	for i, m in ipairs(MODULES) do
+		pcall(function() S0.__loadingAt = os.clock() end)
 		if not genOk() then error("OSAGE UI: 世代が古いため中断 " .. m.name) end
 		local src = sources[i]
 		if not src then
@@ -259,7 +259,7 @@ local okRun, errRun = pcall(function()
 	end
 end)
 if genOk() then sweepCache() end
-if S0.__loading == myStamp then S0.__loading = nil end
+if S0.__loading == myStamp then S0.__loading = nil S0.__loadingAt = nil end
 if not okRun then
 	if genOk() then
 		local pl = S0.Lib
