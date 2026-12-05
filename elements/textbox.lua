@@ -27,6 +27,16 @@ S.ElementsParts.Textbox = function(ctx)
 		local f = card(text, 44 + extraH(opt))
 		titleIn(f, text, 190)
 		descIn(f, opt.Desc, 26, 190)
+		local function fmtNum(v)
+			if v == math.floor(v) then return string.format("%.0f", v) end
+			if v ~= 0 and v < 1 and v > -1 then
+				local t = string.format("%.10f", v)
+				t = string.gsub(t, "0+$", "")
+				t = string.gsub(t, "%.$", "")
+				if t ~= "" and t ~= "-0" and t ~= "0" then return t end
+			end
+			return tostring(v)
+		end
 		local function stored()
 			local v = S.Store.Get(opt.Flag, opt.Default or (opt.Number and 0 or ""))
 			if type(v) ~= "string" and type(v) ~= "number" then
@@ -56,7 +66,10 @@ S.ElementsParts.Textbox = function(ctx)
 		local lastText = box.Text
 		local lastCommitted = opt.Number and tonumber(box.Text) or box.Text
 		local focused = false
-		local deferredApply = nil
+		local deferredQueue = {}
+		local function deferApply(fn)
+			if focused then deferredQueue[#deferredQueue + 1] = fn else fn() end
+		end
 		box.Focused:Connect(function() focused = true end)
 		local function commit(silent)
 			local v = box.Text
@@ -68,7 +81,7 @@ S.ElementsParts.Textbox = function(ctx)
 					lastCommitted = tonumber(box.Text) or lastCommitted
 					return
 				end
-				box.Text = tostring(v)
+				box.Text = fmtNum(v)
 			end
 			lastText = box.Text
 			if v == lastCommitted then return end
@@ -77,12 +90,20 @@ S.ElementsParts.Textbox = function(ctx)
 			if not silent then fire(opt.Callback, v) end
 		end
 		box.FocusLost:Connect(function()
-			focused = false
-			if deferredApply then
-				local apply = deferredApply
-				deferredApply = nil
-				if box.Text == lastText then apply() end
+			if #deferredQueue > 0 then
+				if box.Text == lastText then
+					-- focused stays true during the drain: a re-entrant Set from a
+					-- callback queues behind the older entries instead of jumping them
+					while #deferredQueue > 0 do
+						local q = deferredQueue
+						deferredQueue = {}
+						for _, fn in ipairs(q) do fn() end
+					end
+				else
+					deferredQueue = {}
+				end
 			end
+			focused = false
 			commit()
 		end)
 		if opt.Flag then
@@ -92,7 +113,7 @@ S.ElementsParts.Textbox = function(ctx)
 					lastText = box.Text
 					lastCommitted = opt.Number and tonumber(box.Text) or box.Text
 				end
-				if focused then deferredApply = apply else apply() end
+				deferApply(apply)
 			end)
 		end
 		syncFlag(f, opt.Flag, function(v)
@@ -101,7 +122,7 @@ S.ElementsParts.Textbox = function(ctx)
 				if opt.Number then
 					local n = tonumber(v)
 					if n == nil or n ~= n or n == math.huge or n == -math.huge then return end
-					box.Text = tostring(n)
+					box.Text = fmtNum(n)
 					lastText = box.Text
 					lastCommitted = n
 				else
@@ -110,7 +131,7 @@ S.ElementsParts.Textbox = function(ctx)
 					lastCommitted = box.Text
 				end
 				end
-				if focused then deferredApply = apply else apply() end
+				deferApply(apply)
 			end
 		end)
 		depend(f, opt)
@@ -122,7 +143,7 @@ S.ElementsParts.Textbox = function(ctx)
 				box.Text = v
 				commit(silent)
 			end
-			if focused then deferredApply = apply else apply() end
+			deferApply(apply)
 		end
 		function obj.Get()
 			if opt.Number then
