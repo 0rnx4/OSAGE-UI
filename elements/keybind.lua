@@ -94,6 +94,7 @@ S.ElementsParts.Keybind = function(ctx)
 					if capCancel then capCancel() end
 					return
 				end
+				release()
 				if S.__kbCapCancel then pcall(S.__kbCapCancel) end
 				capturing = true
 				capCancel = function()
@@ -177,6 +178,7 @@ S.ElementsParts.Keybind = function(ctx)
 		local obj = { Frame = f }
 		function obj.GetState() return held end
 		function obj.SetValue(key, m)
+			release()
 			if key then
 				local kn = nil
 				if type(key) == "string" then kn = key
