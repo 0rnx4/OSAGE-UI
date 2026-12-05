@@ -8,7 +8,7 @@ if S.Windows and next(S.Windows) then
 end
 
 local Lib = {}
-Lib.Version = "2.12"
+Lib.Version = "2.13"
 
 function Lib.CreateWindow(a, b)
 	local opts
@@ -187,6 +187,7 @@ function Lib.BindKey(a, b, c)
 	local UIS = game:GetService("UserInputService")
 	local conn = UIS.InputBegan:Connect(function(input, gpe)
 		if gpe then return end
+		if UIS:GetFocusedTextBox() then return end
 		if S.__kbCapCancel or S.__kbCapInput == input then return end
 		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == kc then
 			S.Safe(fn)
@@ -267,7 +268,7 @@ function Lib.SetConfig(a, b, c)
 	if type(name) ~= "string" then return end
 	local before = S.Store.Peek(name)
 	S.Store.Set(name, value)
-	if S.Store.Peek(name) ~= before then refreshAll() end
+	if not S.Store.DeepEq(S.Store.Peek(name), before) then refreshAll() end
 end
 
 function Lib.GetTheme()
@@ -313,7 +314,7 @@ function Lib.ImportConfig(a, b)
 	for k, v in pairs(data) do
 		if type(k) == "string" then
 			imported += 1
-			if S.Store.Peek(k) ~= v then changed = true end
+			if not S.Store.DeepEq(S.Store.Peek(k), v) then changed = true end
 			S.Store.Set(k, v)
 		end
 	end
