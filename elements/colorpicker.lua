@@ -176,7 +176,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 							paint()
 						end, function(preempted)
 							lockScroll(-1)
-							commit()
+							if not preempted then commit() end
 						end)
 						lockScroll(1)
 					end
@@ -223,6 +223,7 @@ S.ElementsParts.ColorPicker = function(ctx)
 					end
 				end
 			end)
+			lastPaintKey = nil
 		end
 
 		local open = false
