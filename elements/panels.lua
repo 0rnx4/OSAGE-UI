@@ -31,7 +31,7 @@ S.ElementsParts.Panels = function(ctx)
 		do
 			local sv = S.Store.Get(opt.Flag, opt.Default)
 			if type(sv) == "table" then
-				for _, v in ipairs(sv) do if type(v) == "string" then table.insert(items, v) end end
+				for _, v in ipairs(sv) do if type(v) == "string" and #items < 1000 then table.insert(items, v) end end
 			end
 		end
 		local f = card(text, 48 + listH + extraH(opt))
@@ -98,6 +98,7 @@ S.ElementsParts.Panels = function(ctx)
 		local obj = { Frame = f }
 		function obj.Add(v)
 			if type(v) ~= "string" or v == "" then return end
+			if #items >= 1000 then return end
 			table.insert(items, v)
 			rebuild()
 			commit()
@@ -122,21 +123,22 @@ S.ElementsParts.Panels = function(ctx)
 			end
 		end)
 		rebuild()
+		fire(opt.Callback, snapshot())
 		if opt.Flag then
 			regRef(f, function()
-				local sv = S.Store.Get(opt.Flag, nil)
+				local sv = S.Store.Get(opt.Flag, opt.Default)
+				items = {}
 				if type(sv) == "table" then
-					items = {}
-					for _, v in ipairs(sv) do if type(v) == "string" then table.insert(items, v) end end
-					rebuild()
-					fire(opt.Callback, snapshot())
+					for _, v in ipairs(sv) do if type(v) == "string" and #items < 1000 then table.insert(items, v) end end
 				end
+				rebuild()
+				fire(opt.Callback, snapshot())
 			end)
 		end
 		syncFlag(f, opt.Flag, function(v)
 			if type(v) == "table" then
 				items = {}
-				for _, x in ipairs(v) do if type(x) == "string" then table.insert(items, x) end end
+				for _, x in ipairs(v) do if type(x) == "string" and #items < 1000 then table.insert(items, x) end end
 				rebuild()
 			end
 		end)
@@ -184,7 +186,8 @@ S.ElementsParts.Panels = function(ctx)
 			if line == nil then return end
 			table.insert(lines, tostring(line))
 			if #lines > maxLines then
-				local drop = #lines - maxLines + 16
+				local drop = #lines - maxLines
+				if maxLines > 32 then drop = drop + 16 end
 				local kept = {}
 				for i = drop + 1, #lines do kept[#kept + 1] = lines[i] end
 				lines = kept
@@ -208,11 +211,17 @@ S.ElementsParts.Panels = function(ctx)
 	function P.Palette(text, opt)
 		opt = norm(opt or {})
 		local fire = Core.firer()
+		local function compN(x) if type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge then return math.clamp(x, 0, 1) end return 0 end
+		local function saneColor(c)
+			if typeof(c) == "Color3" then return Color3.new(compN(c.R), compN(c.G), compN(c.B)) end
+			if type(c) == "table" and type(c.R) == "number" then return Color3.new(compN(c.R), compN(c.G), compN(c.B)) end
+			return nil
+		end
 		local colors = {}
 		if type(opt.Colors) == "table" then
 			for _, c in ipairs(opt.Colors) do
-				if typeof(c) == "Color3" then table.insert(colors, c)
-				elseif type(c) == "table" and type(c.R) == "number" then table.insert(colors, Color3.new(math.clamp(c.R, 0, 1), math.clamp(type(c.G) == "number" and c.G or 0, 0, 1), math.clamp(type(c.B) == "number" and c.B or 0, 0, 1))) end
+				local sc = saneColor(c)
+				if sc then table.insert(colors, sc) end
 			end
 		end
 		if #colors == 0 then
@@ -221,10 +230,10 @@ S.ElementsParts.Panels = function(ctx)
 		local function read()
 			local sv = S.Store.Get(opt.Flag, nil)
 			if type(sv) == "table" and type(sv[1]) == "number" then
-				return Color3.new(math.clamp(sv[1], 0, 1), math.clamp(sv[2] or 0, 0, 1), math.clamp(sv[3] or 0, 0, 1))
+				return Color3.new(compN(sv[1]), compN(sv[2]), compN(sv[3]))
 			end
-			if typeof(opt.Default) == "Color3" then return opt.Default end
-			if type(opt.Default) == "table" and type(opt.Default.R) == "number" then return Color3.new(math.clamp(opt.Default.R, 0, 1), math.clamp(type(opt.Default.G) == "number" and opt.Default.G or 0, 0, 1), math.clamp(type(opt.Default.B) == "number" and opt.Default.B or 0, 0, 1)) end
+			local scD = saneColor(opt.Default)
+			if scD then return scD end
 			return colors[1]
 		end
 		local value = read()
@@ -279,12 +288,11 @@ S.ElementsParts.Panels = function(ctx)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
-			local okC = typeof(v) == "Color3"
-			if not okC and type(v) == "table" and type(v.R) == "number" then v = Color3.new(math.clamp(v.R, 0, 1), math.clamp(type(v.G) == "number" and v.G or 0, 0, 1), math.clamp(type(v.B) == "number" and v.B or 0, 0, 1)) okC = true end
-			if not okC or v == value then return end
-			value = v
+			local sc = saneColor(v)
+			if not sc or sc == value then return end
+			value = sc
 			render()
-			S.Store.Set(opt.Flag, { v.R, v.G, v.B })
+			S.Store.Set(opt.Flag, { sc.R, sc.G, sc.B })
 			if not silent then fire(opt.Callback, value) end
 		end
 		function obj.Get() return value end
@@ -298,6 +306,7 @@ S.ElementsParts.Panels = function(ctx)
 		local max = opt.Max or 5
 		if type(max) ~= "number" or max ~= max or max < 1 then max = 5 end
 		if max > 10 then max = 10 end
+		max = math.floor(max)
 		local function read()
 			local sv = S.Store.Get(opt.Flag, opt.Default or 0)
 			if type(sv) ~= "number" or sv ~= sv then sv = tonumber(opt.Default) or 0 end
@@ -368,13 +377,14 @@ S.ElementsParts.Panels = function(ctx)
 		opt = norm(opt or {})
 		local f = card(text, 64 + extraH(opt))
 		local url = opt.Image
-		if not url and type(opt.UserId) == "number" then
+		if not url and type(opt.UserId) == "number" and opt.UserId == opt.UserId and opt.UserId ~= math.huge and opt.UserId ~= -math.huge and opt.UserId >= 0 then
 			url = "rbxthumb://type=AvatarHeadShot&id=" .. math.floor(opt.UserId) .. "&w=150&h=150"
 		end
 		local img = Core.mk("ImageLabel", {
 			Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(0, 48, 0, 48),
 			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3, Image = tostring(url or ""), ZIndex = 16,
 		}, f)
+		img:SetAttribute("NoThemeImg", true)
 		Core.corner(img, 24)
 		local name = Core.mk("TextLabel", {
 			Position = UDim2.new(0, 66, 0, 12), Size = UDim2.new(1, -74, 0, 20), BackgroundTransparency = 1,
@@ -406,11 +416,16 @@ S.ElementsParts.Panels = function(ctx)
 		local alive = true
 		f.Destroying:Connect(function() alive = false end)
 		local fmt = opt.Format or "%H:%M:%S"
+		if type(fmt) ~= "string" then fmt = "%H:%M:%S" end
 		local function tick()
 			if not alive or not f.Parent then return end
 			local okD, ds = pcall(os.date, fmt)
-			val.Text = (okD and type(ds) == "string") and ds or ""
-			S.Delay(1, tick)
+			if not (okD and type(ds) == "string") then
+				local okD2, ds2 = pcall(os.date, "%H:%M:%S")
+				ds = (okD2 and type(ds2) == "string") and ds2 or ""
+			end
+			val.Text = ds
+			if not S.Delay(1, tick) then alive = false if S.Err then S.Err.note("timer") end end
 		end
 		tick()
 		depend(f, opt)
@@ -437,7 +452,7 @@ S.ElementsParts.Panels = function(ctx)
 		end
 		local obj = { Frame = f }
 		function obj.Start(sec)
-			if type(sec) ~= "number" or sec ~= sec or sec == math.huge or sec <= 0 then return end
+			if type(sec) ~= "number" or sec ~= sec or sec == math.huge or sec <= 0 or sec > 1e15 then return end
 			gen += 1
 			local g = gen
 			local deadline = os.clock() + sec
@@ -451,7 +466,7 @@ S.ElementsParts.Panels = function(ctx)
 					return
 				end
 				render()
-				S.Delay(0.25, step)
+				if not S.Delay(0.25, step) and S.Err then S.Err.note("timer") end
 			end
 			step()
 		end
