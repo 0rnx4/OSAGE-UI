@@ -2,7 +2,6 @@ local S = select(1, ...) or _G.__OSAGE
 local Core = S.Core
 local T = S.Theme
 local Players = game:GetService("Players")
-local LP = Players.LocalPlayer
 
 local Window = {}
 S.Window = Window
@@ -14,18 +13,18 @@ function Window.Create(opts)
 			local ow = S.Windows[i]
 			if not ow.Gui or not ow.Gui.Parent then
 				if ow._teardown then pcall(ow._teardown) end
-				table.remove(S.Windows, i)
+				if S.Windows[i] == ow then table.remove(S.Windows, i) end
 			end
 		end
 	end
 	if opts.Config and not (S.Windows and #S.Windows > 0) then S.Store.SetProfile(opts.Config, true) end
 	local cfg = {
-		Title = opts.Title or S.Settings.Title,
-		Subtitle = opts.Subtitle or S.Settings.Subtitle,
+		Title = (type(opts.Title) == "string") and opts.Title or S.Settings.Title,
+		Subtitle = (type(opts.Subtitle) == "string") and opts.Subtitle or S.Settings.Subtitle,
 	}
-	local parent = Core.clampGuiParent(LP)
+	local parent = Core.clampGuiParent(Players.LocalPlayer)
 	Core.destroyStale("OSAGE UI")
-	for _, old in ipairs(parent:GetChildren()) do
+	for _, old in ipairs(parent and parent:GetChildren() or {}) do
 		if old.Name == "OSAGE UI" and old:IsA("ScreenGui") then
 			local live = false
 			for _, w in ipairs(S.Windows or {}) do
@@ -108,8 +107,9 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.16")
-	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.17")
+	local function subFull(v) return (v ~= "" and (v .. "   ") or "") .. verText end
+	local subText = subFull(cfg.Subtitle)
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
 		Text = subText, TextColor3 = T.HeaderSub, Font = Enum.Font.BuilderSans, TextSize = 17, Active = true,
@@ -228,10 +228,14 @@ function Window.Create(opts)
 
 
 	local dragStops = {}
+	local dragBusy = false
 	local function trackDrag(input, onMove, onEnd)
+		if dragBusy then return end
+		dragBusy = true
 		local stop
 		stop = S.Input.Poll(input, onMove, function(cancelled)
 			dragStops[stop] = nil
+			dragBusy = false
 			if onEnd then onEnd(cancelled) end
 		end)
 		dragStops[stop] = true
@@ -247,6 +251,8 @@ function Window.Create(opts)
 	local promptClose = nil
 	local promptOverlay = nil
 	local isOpen = true
+	local dragEnabled = true
+	local winRegistered = false
 	local baseScale = 1
 	local lastGen = -1
 	local function setOpen(open)
@@ -284,14 +290,14 @@ function Window.Create(opts)
 			local moved = false
 			trackDrag(input, function(i)
 				local d = i.Position - startIn
-				if math.abs(d.X) + math.abs(d.Y) > 8 then moved = true end
+				if dragEnabled and math.abs(d.X) + math.abs(d.Y) > 8 then moved = true end
 				local np = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 				local cam2 = workspace.CurrentCamera
 				local v2 = cam2 and cam2.ViewportSize or Vector2.new(1024, 768)
 				if v2.X > 120 and v2.Y > 120 then
 					np = UDim2.new(np.X.Scale, math.clamp(np.X.Offset + np.X.Scale * v2.X, 24, v2.X - 24) - np.X.Scale * v2.X, np.Y.Scale, math.clamp(np.Y.Offset + np.Y.Scale * v2.Y, 0, v2.Y - 48) - np.Y.Scale * v2.Y)
 				end
-				floatBtn.Position = np
+				if dragEnabled then floatBtn.Position = np end
 			end, function(cancelled)
 				S.Tween(floatScale, { Scale = 1 }, 0.12)
 				if not cancelled and not moved then setOpen(true) end
@@ -308,7 +314,6 @@ function Window.Create(opts)
 		})
 	end)
 
-	local dragEnabled = true
 	local function dragify(handle)
 		handle.InputBegan:Connect(function(input)
 			if not dragEnabled then return end
@@ -419,10 +424,13 @@ function Window.Create(opts)
 		local btnStroke = Core.stroke(btn, 0.6)
 		btnStroke.Transparency = 1
 		local mark = nil
-		if icon then
+		local iconImg = nil
+		if type(icon) == "number" then iconImg = "rbxassetid://" .. tostring(icon)
+		elseif type(icon) == "string" and icon ~= "" then iconImg = icon end
+		if iconImg then
 			mark = Core.mk("ImageLabel", {
 				AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.new(0, 16, 0, 16),
-				BackgroundTransparency = 1, Image = tostring(icon), ImageColor3 = T.SubOnDark, ZIndex = 16,
+				BackgroundTransparency = 1, Image = iconImg, ImageColor3 = T.SubOnDark, ZIndex = 16,
 			}, btn)
 		else
 			mark = Core.mk("Frame", {
@@ -438,6 +446,7 @@ function Window.Create(opts)
 		}, btn)
 		if S.Anim then
 			S.Delay((math.min(order, 8) - 1) * 0.04, function()
+				if not mark.Parent then return end
 				S.Anim.nudge(mark, -6, 0, 0.16)
 				S.Anim.nudge(label, -6, 0, 0.16)
 			end)
@@ -480,6 +489,7 @@ function Window.Create(opts)
 			end
 		end
 		local function select()
+			if currentTab == tab then return end
 			local dir = 0
 			if currentTab then dir = (order > currentTab.Order) and 1 or -1 end
 			for _, t in ipairs(tabs) do deselect(t) end
@@ -492,7 +502,9 @@ function Window.Create(opts)
 			if mark:IsA("ImageLabel") then mark.ImageColor3 = T.Text
 			else mark.BackgroundTransparency = 0 end
 		end
-		function tab.SetBadge(v)
+		function tab.SetBadge(a, b)
+			local v
+			if a == tab then v = b else v = a end
 			if v == nil or v == false or v == 0 or v == "" then badge.Visible = false return end
 			badge.Text = tostring(v)
 			badge.Visible = true
@@ -521,6 +533,7 @@ function Window.Create(opts)
 		else
 			name, icon, group = a, b, c
 		end
+		if type(name) == "number" then name = tostring(name) elseif type(name) ~= "string" then name = "" end
 		if type(group) == "string" and group ~= "" and group ~= lastTabGroup then
 			lastTabGroup = group
 			local gl = Core.mk("TextLabel", {
@@ -537,7 +550,7 @@ function Window.Create(opts)
 		if firstUserTab then firstUserTab = false tab.Select() end
 		relayout()
 		local api = S.Elements.New(tab.Page)
-		api.Select = function() tab.Select() end
+		api.Select = function() if tab.Button.Visible then tab.Select() end end
 		api.SetVisible = function(a, b)
 			local v
 			if a == api then v = b else v = a end
@@ -578,7 +591,21 @@ function Window.Create(opts)
 					if t ~= designTab and t.Button.Visible then target = t break end
 				end
 			end
-			if target then target.Select() else designTab.Page.Visible = false end
+			if target then
+				target.Select()
+			else
+				if designTab.Label then
+					designTab.Label.TextColor3 = T.SubOnDark
+					designTab.Label.Font = Enum.Font.BuilderSans
+				end
+				if designTab.Mark then
+					if designTab.Mark:IsA("ImageLabel") then designTab.Mark.ImageColor3 = T.SubOnDark
+					else designTab.Mark.BackgroundTransparency = 1 end
+				end
+				designTab.Page.Visible = false
+				if currentTab == designTab then currentTab = nil end
+				if tabPill then tabPill.Visible = false end
+			end
 		end
 		local designHomeTheme = winTheme
 		local designBuilt = false
@@ -612,10 +639,10 @@ function Window.Create(opts)
 				if closeDesignFn then closeDesignFn() end
 			end }) end)
 			mk(function() dapi.Label({ Text = "背景と大きさ" }) end)
-			designCtl.scale = mk(function() return dapi.Slider({ Text = "大きさ", Min = 0.7, Max = 1.4, Step = 0.05, Decimals = 2, Default = baseScale, Callback = function(v)
+			designCtl.scale = mk(function() return dapi.Slider({ Text = "大きさ", Min = 0.5, Max = 2, Step = 0.05, Decimals = 2, Default = baseScale, Callback = function(v)
 				if not building then lib.SetScale(v) end
 			end }) end)
-			designCtl.bg = mk(function() return dapi.Dropdown({ Text = "背景の見せ方", Options = { "通常", "薄く", "オフ" }, Default = "通常", Callback = function(v)
+			designCtl.bg = mk(function() return dapi.Dropdown({ Text = "背景の見せ方", Options = { "通常", "薄く", "オフ" }, Default = (lib._bg and lib._bg.Mode) or "通常", Callback = function(v)
 				if not building then lib.SetBackground(v) end
 			end }) end)
 			designCtl.veil = mk(function() return dapi.Slider({ Text = "ベールの濃さ", Min = 0, Max = 1, Step = 0.02, Decimals = 2, Default = (lib._bg and lib._bg.Veil and lib._bg.Veil.BackgroundTransparency) or 0.85, Callback = function(v)
@@ -645,8 +672,11 @@ function Window.Create(opts)
 				if not seenT["カスタム"] then
 					seenT["カスタム"] = true
 					table.insert(themeNames, "カスタム")
-					if ddTheme then ddTheme:SetOptions(themeNames) end
 				end
+				for n in pairs(T.Palettes or {}) do
+					if not seenT[n] then table.insert(themeNames, n) seenT[n] = true end
+				end
+				if ddTheme then ddTheme:SetOptions(themeNames) end
 				if prevPal then lib.SetTheme("カスタム", prevPal) else lib.SetTheme("カスタム") end
 				cpPanel:Set(cols.Panel, true)
 				cpAccent:Set(cols.PanelDark, true)
@@ -734,10 +764,37 @@ function Window.Create(opts)
 			end
 		end
 		for _, e in ipairs(mine) do S.Elements.UpdateVisible(e) end
+		local sections = {}
+		for _, e in ipairs(mine) do
+			local par = e.Parent
+			while par and par ~= pageHolder do
+				if par:GetAttribute("OsageSectionContent") then
+					sections[par] = sections[par] or (q ~= "" and not e:GetAttribute("SearchHidden"))
+				end
+				par = par.Parent
+			end
+		end
+		for sec, hasMatch in pairs(sections) do
+			if q ~= "" and hasMatch then
+				sec.Visible = true
+				sec:SetAttribute("OsageSearchOpened", true)
+			elseif sec:GetAttribute("OsageSearchOpened") then
+				sec:SetAttribute("OsageSearchOpened", nil)
+				sec.Visible = not sec:GetAttribute("OsageCollapsed")
+			end
+		end
 	end
 
 	S._searchHooks = S._searchHooks or {}
 	local searchHook = function(newEl)
+		if winRegistered and not gui.Parent then
+			if S._searchHooks then
+				for i, h in ipairs(S._searchHooks) do
+					if h == searchHook then table.remove(S._searchHooks, i) break end
+				end
+			end
+			return
+		end
 		if search.Text == "" then return end
 		if newEl then
 			local node = newEl
@@ -775,12 +832,12 @@ function Window.Create(opts)
 		S.Tween(cardScale, { Scale = 1 }, 0.25, Enum.EasingStyle.Quint)
 		Core.mk("TextLabel", {
 			Position = UDim2.new(0, 14, 0, 10), Size = UDim2.new(1, -28, 0, 24), BackgroundTransparency = 1,
-			Text = opts.Title or "確認", TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold,
+			Text = tostring(opts.Title or "確認"), TextColor3 = T.Text, Font = Enum.Font.BuilderSansBold,
 			TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 82,
 		}, card)
 		Core.mk("TextLabel", {
 			Position = UDim2.new(0, 14, 0, 38), Size = UDim2.new(1, -28, 0, 52), BackgroundTransparency = 1,
-			Text = opts.Text or "", TextColor3 = T.Sub, Font = Enum.Font.BuilderSans,
+			Text = tostring(opts.Text or ""), TextColor3 = T.Sub, Font = Enum.Font.BuilderSans,
 			TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, LineHeight = 1.4,
 			TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 82,
 		}, card)
@@ -811,7 +868,7 @@ function Window.Create(opts)
 		local pbuttons = opts.Buttons
 		if type(pbuttons) ~= "table" or #pbuttons == 0 then pbuttons = { { Text = "閉じる" } } end
 		local btnW = math.min(96, math.floor((boxW - 28 - (#pbuttons - 1) * 8) / #pbuttons))
-		if btnW < 48 then btnW = 48 end
+		if btnW < 30 then btnW = 30 end
 		for i, b in ipairs(pbuttons) do
 			local primary = i == #pbuttons
 			local btn = Core.mk("TextButton", {
@@ -875,11 +932,12 @@ function Window.Create(opts)
 		local name, from
 		if a == lib then name, from = b, c else name, from = a, b end
 		from = from or winTheme
+		if not gui.Parent then return false end
 		if S.Theme.Swap(gui, name, from) then
 			winTheme = name
 			if lib._bg then
 				lib._bg.Veil.BackgroundColor3 = S.Theme.Veil
-				if lib._bg.Mode ~= "オフ" and lib._bg.Mode ~= "薄く" then
+				if lib._bg.Mode ~= "薄く" then
 					lib._bg.Veil.BackgroundTransparency = (S.Theme.VeilA and S.Theme.VeilA[name]) or 0.85
 				end
 			end
@@ -893,12 +951,14 @@ function Window.Create(opts)
 	end
 
 	function lib.SetBackground(a, b)
+		if not gui.Parent then return end
 		local mode = (a == lib) and b or a
 		local bg = lib._bg
 		if not bg then return end
 		bg.Mode = (mode == "オフ" or mode == "薄く") and mode or "通常"
 		if mode == "オフ" then
 			bg.Img.Visible = false
+			bg.Veil.BackgroundTransparency = (S.Theme.VeilA and S.Theme.VeilA[winTheme]) or 0.85
 		elseif mode == "薄く" then
 			bg.Img.Visible = true
 			bg.Img.ImageTransparency = 0.5
@@ -913,10 +973,12 @@ function Window.Create(opts)
 	end
 
 	function lib.Toggle()
+		if not gui.Parent then return end
 		setOpen(not isOpen)
 	end
 
 	function lib.SetOpen(a, b)
+		if not gui.Parent then return end
 		local v
 		if a == lib then v = b else v = a end
 		setOpen(v and true or false)
@@ -928,36 +990,41 @@ function Window.Create(opts)
 	end
 
 	function lib.SetSubtitle(a, b)
-		local v = (a == lib) and b or a
-		if type(v) == "string" then subLbl.Text = v end
+		local v
+		if a == lib then v = b else v = a end
+		if type(v) == "string" then subLbl.Text = subFull(v) end
 	end
 
 	function lib.SetDraggable(a, b)
 		local v
 		if a == lib then v = b else v = a end
 		dragEnabled = v and true or false
+		if not dragEnabled then stopAllDrags() end
 	end
 
 	function lib.SetSize(a, b, c)
+		if not gui.Parent then return end
 		local w, h
 		if a == lib then w, h = b, c else w, h = a, b end
-		stopAllDrags()
+		if (type(w) == "number" and w == w) or (type(h) == "number" and h == h) then stopAllDrags() end
 		if type(w) == "number" and w == w then desiredW = math.clamp(math.floor(w), 340, 900) win.Size = UDim2.new(0, desiredW, 0, win.Size.Y.Offset) end
 		if type(h) == "number" and h == h then desiredH = math.clamp(math.floor(h), 240, 700) win.Size = UDim2.new(0, win.Size.X.Offset, 0, desiredH) end
 		relayout()
 	end
 
 	function lib.SetPosition(a, b, c)
+		if not gui.Parent then return end
 		local x, y
 		if a == lib then x, y = b, c else x, y = a, b end
-		stopAllDrags()
-		local px = (type(x) == "number" and x == x) and x or win.Position.X.Offset
-		local py = (type(y) == "number" and y == y) and y or win.Position.Y.Offset
+		if (type(x) == "number" and x == x) or (type(y) == "number" and y == y) then stopAllDrags() end
+		local px = (type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge) and x or win.Position.X.Offset
+		local py = (type(y) == "number" and y == y and y ~= math.huge and y ~= -math.huge) and y or win.Position.Y.Offset
 		local np = UDim2.new(win.Position.X.Scale, px, win.Position.Y.Scale, py)
 		win.Position = clampPos(np, win.Size.Y.Offset * winScale.Scale / 2, 60)
 	end
 
 	function lib.SetVeil(a, b)
+		if not gui.Parent then return end
 		local v
 		if a == lib then v = b else v = a end
 		if type(v) == "number" and v == v and lib._bg then
@@ -975,7 +1042,22 @@ function Window.Create(opts)
 				local node = e
 				while node and not (node:IsA("ScrollingFrame") and node.Parent == pageHolder) do node = node.Parent end
 				if node then
-					for _, t in ipairs(tabs) do if t.Page == node then t.Select() break end end
+					local selected = false
+					for _, t in ipairs(tabs) do
+						if t.Page == node then
+							if t == designTab then
+								if buildDesignFn then buildDesignFn() end
+								for _, t2 in ipairs(tabs) do if t2.Page.Visible then designPrev = t2 end end
+								t.Select()
+								selected = true
+							elseif t.Button.Visible then
+								t.Select()
+								selected = true
+							end
+							break
+						end
+					end
+					if not selected then return false end
 					if e.AbsolutePosition and node.AbsolutePosition then
 						local dy = (e.AbsolutePosition.Y - node.AbsolutePosition.Y) + (node.CanvasPosition and node.CanvasPosition.Y or 0) - 8
 						node.CanvasPosition = Vector2.new(0, math.max(0, dy))
@@ -988,11 +1070,12 @@ function Window.Create(opts)
 	end
 
 	function lib.Destroy()
-		S.Store.Flush()
+		pcall(function() S.Store.Flush() end)
 		gui:Destroy()
 	end
 
 	function lib.Select(a, b)
+		if not gui.Parent then return end
 		local nameOrIndex = (a == lib) and b or a
 		if type(nameOrIndex) == "number" then
 			local n = 0
@@ -1020,14 +1103,18 @@ function Window.Create(opts)
 	local toggleKeyName = type(opts.ToggleKey) == "string" and opts.ToggleKey or ((typeof(opts.ToggleKey) == "EnumItem" or type(opts.ToggleKey) == "table" or type(opts.ToggleKey) == "userdata") and opts.ToggleKey.Name or nil)
 	if type(toggleKeyName) == "string" and toggleKeyName ~= "" then
 		local UIS = game:GetService("UserInputService")
-		keyConn = UIS.InputBegan:Connect(function(input, gpe)
-			if gpe then return end
+		local offTK = S.Input.OnKey(function(input, gpe, ended)
+			if winRegistered and not gui.Parent then offTK() return end
+			if ended or gpe then return end
 			if S.__kbCapCancel or S.__kbCapInput == input then return end
 			if UIS:GetFocusedTextBox() then return end
-			if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode.Name == toggleKeyName then
+			local uit = input.UserInputType
+			if (uit == Enum.UserInputType.Keyboard or (type(uit.Name) == "string" and string.sub(uit.Name, 1, 7) == "Gamepad")) and input.KeyCode.Name == toggleKeyName then
 				setOpen(not isOpen)
+				return true
 			end
 		end)
+		keyConn = { Disconnect = function() offTK() end }
 	end
 
 	local function saneScale(v)
@@ -1035,9 +1122,11 @@ function Window.Create(opts)
 		return nil
 	end
 	function lib.SetScale(a, b)
+		if not gui.Parent then return end
 		local v = (a == lib) and b or a
 		local sv = saneScale(v)
 		if not sv then return end
+		stopAllDrags()
 		if S.Cancel then S.Cancel(winScale) end
 		winScale.Scale = sv
 		baseScale = winScale.Scale
@@ -1079,7 +1168,9 @@ function Window.Create(opts)
 		if ctl.veil and lib._bg and lib._bg.Veil then ctl.veil:Set(lib._bg.Veil.BackgroundTransparency, true) end
 		if ctl.scale then ctl.scale:Set(baseScale, true) end
 	end
+	lib._syncDesign = function() if syncDesignFn then syncDesignFn() end end
 	function lib.ResetDesign(a)
+		if not gui.Parent then return false end
 		lib.SetBackground("通常")
 		lib.SetTheme(homeTheme)
 		lib.SetScale(homeScale)
@@ -1114,31 +1205,34 @@ function Window.Create(opts)
 	end
 	local camConn
 	local function bindCamera()
-		if camConn then camConn:Disconnect() camConn = nil end
+		if camConn then pcall(function() camConn:Disconnect() end) camConn = nil end
 		local c = workspace.CurrentCamera
 		if c then
-			camConn = c:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-				relayout()
-				fitToViewport()
+			pcall(function()
+				camConn = c:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+					relayout()
+					fitToViewport()
+				end)
 			end)
 		end
 	end
 	bindCamera()
-	local camSwitch = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
+	local camSwitch
+	pcall(function() camSwitch = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera) end)
 	local tornDown = false
 	local function teardownWin()
 		if tornDown then return end
 		tornDown = true
-		S.Store.Flush()
+		pcall(function() S.Store.Flush() end)
 		if S._searchHooks then
 			for i, h in ipairs(S._searchHooks) do
 				if h == searchHook then table.remove(S._searchHooks, i) break end
 			end
 		end
-		offRelayout()
-		if camConn then camConn:Disconnect() end
-		camSwitch:Disconnect()
-		if keyConn then keyConn:Disconnect() end
+		pcall(offRelayout)
+		if camConn then pcall(function() camConn:Disconnect() end) end
+		if camSwitch then pcall(function() camSwitch:Disconnect() end) end
+		if keyConn then pcall(function() keyConn:Disconnect() end) end
 		if S.Windows then
 			for i, w in ipairs(S.Windows) do
 				if w == lib then table.remove(S.Windows, i) break end
@@ -1157,6 +1251,7 @@ function Window.Create(opts)
 	lib._bg = bgRef
 	S.Windows = S.Windows or {}
 	table.insert(S.Windows, lib)
+	winRegistered = true
 	lastGen = S.Store.Gen or 0
 	return lib
 end
