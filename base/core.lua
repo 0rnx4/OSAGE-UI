@@ -410,10 +410,8 @@ function Core.dip(obj, down, up)
 		if input ~= dipSrc then return end
 		dipRestore()
 	end)
-	obj.InputCanceled:Connect(function(input)
-		if input ~= dipSrc then return end
-		dipRestore()
-	end)
+	-- NOTE: no InputCanceled hookup — that event does not exist on the user's
+	-- Delta client (probe2, 2026-12-05); InputEnded + the UIS safety net cover it.
 	obj.Destroying:Connect(function()
 		if uisConn then pcall(function() uisConn:Disconnect() end) uisConn = nil end
 		dipSrc = nil
