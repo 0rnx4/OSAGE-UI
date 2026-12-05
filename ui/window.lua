@@ -105,7 +105,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.6")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.7")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
@@ -586,12 +586,13 @@ function Window.Create(opts)
 		buildDesignFn = function()
 			if designBuilt then return end
 			local before = {}
+			before[dtab.Page] = true
 			for _, d in ipairs(dtab.Page:GetDescendants()) do before[d] = true end
 			local okB, errB = pcall(function() designBuildBody() end)
 			if okB then
 				designBuilt = true
 			else
-				warn("OSAGE UI design:", tostring(errB))
+				pcall(function() warn("OSAGE UI design:", tostring(errB)) end)
 				if S.Err then S.Err.note("element") end
 				for _, d in ipairs(dtab.Page:GetDescendants()) do
 					if not before[d] and d.Parent and before[d.Parent] then d:Destroy() end
@@ -601,59 +602,70 @@ function Window.Create(opts)
 		designBuildBody = function()
 			local dapi = S.Elements.New(dtab.Page)
 			local building = true
-		dapi.Button({ Text = "← 戻る", Callback = function()
-			if closeDesignFn then closeDesignFn() end
-		end })
-		dapi.Label({ Text = "テーマ" })
-		local themeNames = { "ガラス", "モノクロ", "ダーク", "ライト", "ミッドナイト" }
-		local seenT = {}
-		for _, n in ipairs(themeNames) do seenT[n] = true end
-		for n in pairs(T.Palettes or {}) do
-			if not seenT[n] then table.insert(themeNames, n) seenT[n] = true end
-		end
-		local ddTheme = dapi.Dropdown({ Text = "テーマ", Options = themeNames, Default = winTheme, Callback = function(v)
-			if not building then lib.SetTheme(v) end
-		end })
-		designCtl.theme = ddTheme
-		dapi.Label({ Text = "自分の色（変えると「カスタム」になる）" })
-		local pal0 = T.Palettes[winTheme] or T.Palettes["ガラス"]
-		local cpPanel, cpAccent, cpText, cpBg
-		local function applyCustom()
-			if building then return end
-			local cols = { Panel = cpPanel:Get(), PanelDark = cpAccent:Get(), Text = cpText:Get(), Bg = cpBg:Get() }
-			local prevPal = T.Palettes["カスタム"]
-			local okR = S.Lib.RegisterTheme("カスタム", cols)
-			if not okR then return end
-			if not seenT["カスタム"] then
-				seenT["カスタム"] = true
-				table.insert(themeNames, "カスタム")
-				if ddTheme then ddTheme:SetOptions(themeNames) end
+			local function mk(fn)
+				local ok, r = pcall(fn)
+				if ok then return r end
+				if S.Err then S.Err.note("element") end
+				return nil
 			end
-			if prevPal then lib.SetTheme("カスタム", prevPal) else lib.SetTheme("カスタム") end
-			cpPanel:Set(cols.Panel, true)
-			cpAccent:Set(cols.PanelDark, true)
-			cpText:Set(cols.Text, true)
-			cpBg:Set(cols.Bg, true)
-			if ddTheme then ddTheme:Set("カスタム", true) end
-		end
-		cpPanel = dapi.ColorPicker({ Text = "カードの色", Default = pal0.Panel, Callback = applyCustom })
-		cpAccent = dapi.ColorPicker({ Text = "アクセント", Default = pal0.PanelDark, Callback = applyCustom })
-		cpText = dapi.ColorPicker({ Text = "文字の色", Default = pal0.Text, Callback = applyCustom })
-		cpBg = dapi.ColorPicker({ Text = "背景の色", Default = pal0.Bg, Callback = applyCustom })
-		designCtl.pickers = { Panel = cpPanel, PanelDark = cpAccent, Text = cpText, Bg = cpBg }
-		dapi.Label({ Text = "背景と大きさ" })
-		designCtl.veil = dapi.Slider({ Text = "ベールの濃さ", Min = 0, Max = 1, Step = 0.02, Decimals = 2, Default = (lib._bg and lib._bg.Veil and lib._bg.Veil.BackgroundTransparency) or 0.85, Callback = function(v)
-			if not building then lib.SetVeil(v) end
-		end })
-		designCtl.bg = dapi.Dropdown({ Text = "背景の見せ方", Options = { "通常", "薄く", "オフ" }, Default = "通常", Callback = function(v)
-			if not building then lib.SetBackground(v) end
-		end })
-		designCtl.scale = dapi.Slider({ Text = "大きさ", Min = 0.7, Max = 1.4, Step = 0.05, Decimals = 2, Default = baseScale, Callback = function(v)
-			if not building then lib.SetScale(v) end
-		end })
-		dapi.Button({ Text = "デザインをリセット", Callback = function()
-			lib.ResetDesign()
-		end })
+			mk(function() dapi.Button({ Text = "← 戻る", Callback = function()
+				if closeDesignFn then closeDesignFn() end
+			end }) end)
+			mk(function() dapi.Label({ Text = "背景と大きさ" }) end)
+			designCtl.scale = mk(function() return dapi.Slider({ Text = "大きさ", Min = 0.7, Max = 1.4, Step = 0.05, Decimals = 2, Default = baseScale, Callback = function(v)
+				if not building then lib.SetScale(v) end
+			end }) end)
+			designCtl.bg = mk(function() return dapi.Dropdown({ Text = "背景の見せ方", Options = { "通常", "薄く", "オフ" }, Default = "通常", Callback = function(v)
+				if not building then lib.SetBackground(v) end
+			end }) end)
+			designCtl.veil = mk(function() return dapi.Slider({ Text = "ベールの濃さ", Min = 0, Max = 1, Step = 0.02, Decimals = 2, Default = (lib._bg and lib._bg.Veil and lib._bg.Veil.BackgroundTransparency) or 0.85, Callback = function(v)
+				if not building then lib.SetVeil(v) end
+			end }) end)
+			mk(function() dapi.Label({ Text = "テーマ" }) end)
+			local themeNames = { "ガラス", "モノクロ", "ダーク", "ライト", "ミッドナイト" }
+			local seenT = {}
+			for _, n in ipairs(themeNames) do seenT[n] = true end
+			for n in pairs(T.Palettes or {}) do
+				if not seenT[n] then table.insert(themeNames, n) seenT[n] = true end
+			end
+			local ddTheme = mk(function() return dapi.Dropdown({ Text = "テーマ", Options = themeNames, Default = winTheme, Callback = function(v)
+				if not building then lib.SetTheme(v) end
+			end }) end)
+			designCtl.theme = ddTheme
+			mk(function() dapi.Label({ Text = "自分の色（変えると「カスタム」になる）" }) end)
+			local pal0 = T.Palettes[winTheme] or T.Palettes["ガラス"]
+			local cpPanel, cpAccent, cpText, cpBg
+			local function applyCustom()
+				if building then return end
+				if not (cpPanel and cpAccent and cpText and cpBg) then return end
+				local cols = { Panel = cpPanel:Get(), PanelDark = cpAccent:Get(), Text = cpText:Get(), Bg = cpBg:Get() }
+				local prevPal = T.Palettes["カスタム"]
+				local okR = S.Lib.RegisterTheme("カスタム", cols)
+				if not okR then return end
+				if not seenT["カスタム"] then
+					seenT["カスタム"] = true
+					table.insert(themeNames, "カスタム")
+					if ddTheme then ddTheme:SetOptions(themeNames) end
+				end
+				if prevPal then lib.SetTheme("カスタム", prevPal) else lib.SetTheme("カスタム") end
+				cpPanel:Set(cols.Panel, true)
+				cpAccent:Set(cols.PanelDark, true)
+				cpText:Set(cols.Text, true)
+				cpBg:Set(cols.Bg, true)
+				if ddTheme then ddTheme:Set("カスタム", true) end
+			end
+			cpPanel = mk(function() return dapi.ColorPicker({ Text = "カードの色", Default = pal0.Panel, Callback = applyCustom }) end)
+			cpAccent = mk(function() return dapi.ColorPicker({ Text = "アクセント", Default = pal0.PanelDark, Callback = applyCustom }) end)
+			cpText = mk(function() return dapi.ColorPicker({ Text = "文字の色", Default = pal0.Text, Callback = applyCustom }) end)
+			cpBg = mk(function() return dapi.ColorPicker({ Text = "背景の色", Default = pal0.Bg, Callback = applyCustom }) end)
+			designCtl.pickers = {}
+			if cpPanel then designCtl.pickers.Panel = cpPanel end
+			if cpAccent then designCtl.pickers.PanelDark = cpAccent end
+			if cpText then designCtl.pickers.Text = cpText end
+			if cpBg then designCtl.pickers.Bg = cpBg end
+			mk(function() dapi.Button({ Text = "デザインをリセット", Callback = function()
+				lib.ResetDesign()
+			end }) end)
 			building = false
 		end
 	end
