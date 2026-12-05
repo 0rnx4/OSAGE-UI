@@ -44,13 +44,16 @@ S.ElementsParts.Forms = function(ctx)
 			return v
 		end
 		local function clampV(v)
-			if type(v) ~= "number" or v ~= v then v = tonumber(opt.Default) or min end
+			if type(v) ~= "number" or v ~= v then
+				v = tonumber(opt.Default)
+				if type(v) ~= "number" or v ~= v then v = min end
+			end
 			return math.clamp(roundStep(v), min, max)
 		end
 		local function read() return clampV(S.Store.Get(opt.Flag, opt.Default)) end
 		local value = read()
 		local f = card(text, 44 + extraH(opt))
-		titleIn(f, text, 158)
+		titleIn(f, text, 208)
 		descIn(f, opt.Desc, 37, 20)
 		local val = Core.mk("TextLabel", {
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -144, 0.5, 0), Size = UDim2.new(0, 58, 0, 24),
@@ -129,6 +132,7 @@ S.ElementsParts.Forms = function(ctx)
 		Core.corner(box, 8)
 		Core.mk("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, box)
 		local focused = false
+		local deferredVal = nil
 		local function mask()
 			local n = utf8.len(real) or #real
 			return string.rep("•", n)
@@ -143,8 +147,14 @@ S.ElementsParts.Forms = function(ctx)
 			local nextVal = box.Text
 			if nextVal == real then
 				box.Text = mask()
+				if deferredVal ~= nil then
+					real = deferredVal
+					deferredVal = nil
+					box.Text = mask()
+				end
 				return
 			end
+			deferredVal = nil
 			real = nextVal
 			box.Text = mask()
 			S.Store.Set(opt.Flag, real)
@@ -155,16 +165,15 @@ S.ElementsParts.Forms = function(ctx)
 			regRef(f, function()
 				local sv = S.Store.Get(opt.Flag, "")
 				if type(sv) == "string" and sv ~= real then
-					real = sv
-					if not focused then box.Text = mask() end
-					fire(opt.Callback, real)
+					if focused then deferredVal = sv
+					else real = sv box.Text = mask() fire(opt.Callback, real) end
 				end
 			end)
 		end
 		syncFlag(f, opt.Flag, function(v)
 			if type(v) == "string" and v ~= real then
-				real = v
-				if not focused then box.Text = mask() end
+				if focused then deferredVal = v
+				else real = v box.Text = mask() end
 			end
 		end)
 		depend(f, opt)
@@ -172,8 +181,8 @@ S.ElementsParts.Forms = function(ctx)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
 			if type(v) ~= "string" then return end
-			real = v
-			if not focused then box.Text = mask() end
+			if focused then deferredVal = v
+			else real = v box.Text = mask() end
 			S.Store.Set(opt.Flag, real)
 			S.Store.Flush()
 			if not silent then fire(opt.Callback, real) end
@@ -199,8 +208,16 @@ S.ElementsParts.Forms = function(ctx)
 		}, f)
 		Core.corner(box, 8)
 		Core.mk("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 6) }, box)
+		local taFocused = false
+		local taDeferred = nil
+		box.Focused:Connect(function() taFocused = true end)
 		box.FocusLost:Connect(function()
-			if box.Text == value then return end
+			taFocused = false
+			if box.Text == value then
+				if taDeferred ~= nil then value = taDeferred box.Text = value taDeferred = nil end
+				return
+			end
+			taDeferred = nil
 			value = box.Text
 			S.Store.Set(opt.Flag, value)
 			S.Store.Flush()
@@ -210,23 +227,25 @@ S.ElementsParts.Forms = function(ctx)
 			regRef(f, function()
 				local sv = S.Store.Get(opt.Flag, "")
 				if type(sv) == "string" and sv ~= value then
-					value = sv
-					box.Text = sv
-					fire(opt.Callback, value)
+					if taFocused then taDeferred = sv
+					else value = sv box.Text = sv fire(opt.Callback, value) end
 				end
 			end)
 		end
 		syncFlag(f, opt.Flag, function(v)
-			if type(v) == "string" and v ~= value then value = v box.Text = v end
+			if type(v) == "string" and v ~= value then
+				if taFocused then taDeferred = v
+				else value = v box.Text = v end
+			end
 		end)
 		depend(f, opt)
 		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
 			if type(v) ~= "string" then return end
-			value = v
-			box.Text = v
-			S.Store.Set(opt.Flag, value)
+			if taFocused then taDeferred = v
+			else value = v box.Text = v end
+			S.Store.Set(opt.Flag, v)
 			S.Store.Flush()
 			if not silent then fire(opt.Callback, value) end
 		end
