@@ -108,7 +108,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.14")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.15")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
@@ -177,7 +177,7 @@ function Window.Create(opts)
 		BackgroundColor3 = T.PanelDark, BackgroundTransparency = 0.5, ZIndex = 13, Visible = false,
 	}, win)
 	local sidebar = Core.mk("Frame", {
-		Position = UDim2.new(0, 0, 0, 42), Size = UDim2.new(0, 120, 1, -42),
+		Position = UDim2.new(0, 0, 0, 42), Size = UDim2.new(0, 150, 1, -42),
 		BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 13,
 	}, win)
 	local sidebarBg = Core.mk("Frame", {
@@ -366,15 +366,16 @@ function Window.Create(opts)
 			tabLayout.FillDirection = Enum.FillDirection.Vertical
 			for _, gl in ipairs(tabGroupLabels) do gl.Visible = true end
 			tabHolder.AutomaticCanvasSize = Enum.AutomaticSize.Y
-			pageHolder.Position = UDim2.new(0, 120, 0, 42)
-			pageHolder.Size = UDim2.new(1, -120, 1, -42)
+			pageHolder.Position = UDim2.new(0, 150, 0, 42)
+			pageHolder.Size = UDim2.new(1, -150, 1, -42)
 		end
 		for _, t in ipairs(tabs) do
 			if isCompact then
 				t.Button.Size = UDim2.new(0, 88, 1, 0)
 			else
-				t.Button.Size = UDim2.new(1, 0, 0, 34)
+				t.Button.Size = UDim2.new(1, 0, 0, 48)
 			end
+			if t.ApplyGeom then t.ApplyGeom(isCompact) end
 		end
 		S.Elements.ResizeAll()
 	end
@@ -383,11 +384,10 @@ function Window.Create(opts)
 	local function ensurePill(btn)
 		if tabPill then return end
 		tabPill = Core.mk("Frame", {
-			Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = T.Panel, BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = T.PanelDark, BackgroundTransparency = 1,
 			BorderSizePixel = 0, ZIndex = 15, Visible = false,
 		}, btn)
 		Core.corner(tabPill, 12)
-		Core.grad(tabPill, 212)
 		Core.stroke(tabPill, 0.55)
 	end
 	local function showPill(tab, dir)
@@ -418,42 +418,44 @@ function Window.Create(opts)
 		Core.corner(btn, 12)
 		local btnStroke = Core.stroke(btn, 0.6)
 		btnStroke.Transparency = 0.92
-		local mark = nil
+		local tile = Core.mk("Frame", {
+			AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.new(0, 30, 0, 30),
+			BackgroundColor3 = T.Panel, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 16,
+		}, btn)
+		Core.corner(tile, 9)
+		local glyph = nil
 		if icon then
-			mark = Core.mk("ImageLabel", {
-				AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.new(0, 18, 0, 18),
-				BackgroundTransparency = 1, Image = tostring(icon), ImageColor3 = T.SubOnDark, ZIndex = 16,
-			}, btn)
+			glyph = Core.mk("ImageLabel", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 18, 0, 18),
+				BackgroundTransparency = 1, Image = tostring(icon), ImageColor3 = T.SubOnDark, ZIndex = 17,
+			}, tile)
 		else
-			mark = Core.mk("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 15, 0.5, 0), Size = UDim2.new(0, 7, 0, 7),
-				BackgroundColor3 = T.SubOnDark, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 16,
-			}, btn)
-			Core.corner(mark, 4)
+			local ch = "•"
+			if type(name) == "string" and name ~= "" then
+				local okOff, off = pcall(utf8.offset, name, 2)
+				if okOff and type(off) == "number" then ch = string.sub(name, 1, off - 1) else ch = string.sub(name, 1, 1) end
+			end
+			glyph = Core.mk("TextLabel", {
+				Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = ch,
+				TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 13, ZIndex = 17,
+			}, tile)
 		end
 		local label = Core.mk("TextLabel", {
-			Position = UDim2.new(0, 27, 0, 0), Size = UDim2.new(1, -33, 1, 0), BackgroundTransparency = 1,
-			Text = name, TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 14,
+			Position = UDim2.new(0, 47, 0, 15), Size = UDim2.new(1, -55, 0, 17), BackgroundTransparency = 1,
+			Text = name, TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSansBold, TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 16,
+		}, btn)
+		local caption = Core.mk("TextLabel", {
+			Position = UDim2.new(0, 47, 0, 25), Size = UDim2.new(1, -55, 0, 13), BackgroundTransparency = 1,
+			Text = "", TextColor3 = T.SubOnDark, Font = Enum.Font.BuilderSans, TextSize = 10, TextTransparency = 0.15,
+			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 16, Visible = false,
 		}, btn)
 		if S.Anim then
 			S.Delay((math.min(order, 8) - 1) * 0.04, function()
-				S.Anim.nudge(mark, -6, 0, 0.16)
+				S.Anim.nudge(tile, -6, 0, 0.16)
 				S.Anim.nudge(label, -6, 0, 0.16)
 			end)
 		end
-
-		local halo = Core.mk("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 16, 0, 16),
-			BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 15, Visible = false,
-		}, mark)
-		Core.corner(halo, 8)
-		Core.stroke(halo, 0.45)
-		local chev = Core.mk("TextLabel", {
-			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), Size = UDim2.new(0, 14, 0, 20),
-			BackgroundTransparency = 1, Text = "›", TextColor3 = T.Text, TextTransparency = 1,
-			Font = Enum.Font.BuilderSansBold, TextSize = 17, ZIndex = 16,
-		}, btn)
 		local badge = Core.mk("TextLabel", {
 			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 4), Size = UDim2.new(0, 20, 0, 14),
 			BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold,
@@ -478,23 +480,76 @@ function Window.Create(opts)
 		end)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, page)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2), PaddingBottom = UDim.new(0, 26) }, page)
-		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Mark = mark, Label = label, Order = order, Chev = chev, Halo = halo }
+		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Label = label, Order = order, Tile = tile, Glyph = glyph, Caption = caption, Badge = badge }
+		local compactNow = false
+		local capToken = 0
+		local function refreshCaption()
+			local n = 0
+			for _, c in ipairs(page:GetChildren()) do
+				if c:GetAttribute("SearchName") ~= nil then n += 1 end
+			end
+			local txt = ""
+			if n > 0 then txt = n .. "個の項目" end
+			caption.Text = txt
+			caption.Visible = (txt ~= "") and not compactNow
+			if not compactNow then
+				label.Position = UDim2.new(0, 47, 0, (txt ~= "") and 6 or 15)
+			end
+			if currentTab == tab then
+				caption.TextColor3 = T.TextOnDark
+				caption.TextTransparency = 0.35
+			else
+				caption.TextColor3 = T.SubOnDark
+				caption.TextTransparency = 0.15
+			end
+		end
+		local function queueCaption()
+			capToken += 1
+			local tk = capToken
+			S.Delay(0.15, function()
+				if capToken == tk and page.Parent then refreshCaption() end
+			end)
+		end
+		page.ChildAdded:Connect(queueCaption)
+		page.ChildRemoved:Connect(queueCaption)
+		function tab.ApplyGeom(compact)
+			compactNow = compact and true or false
+			S.Cancel(tile)
+			S.Cancel(label)
+			if compactNow then
+				tile.Size = UDim2.new(0, 24, 0, 24)
+				tile.Position = UDim2.new(0, 6, 0.5, 0)
+				label.Position = UDim2.new(0, 37, 0, 0)
+				label.Size = UDim2.new(1, -43, 1, 0)
+				caption.Visible = false
+			else
+				tile.Size = UDim2.new(0, 30, 0, 30)
+				tile.Position = UDim2.new(0, 8, 0.5, 0)
+				label.Size = UDim2.new(1, -55, 0, 17)
+				refreshCaption()
+			end
+		end
 		local function deselect(t)
 			t.Page.Visible = false
 			t.Button.BackgroundTransparency = 0.94
 			if tabPill and tabPill.Parent == t.Button and t ~= currentTab then hidePill() end
 			if t.Stroke then t.Stroke.Transparency = 0.92 end
-			if t.Chev then t.Chev.TextTransparency = 1 end
-			if t.Halo then t.Halo.Visible = false end
 			if t.Label then t.Label.TextColor3 = T.SubOnDark end
-			if t.Mark then
-				if t.Mark:IsA("ImageLabel") then
-					t.Mark.ImageColor3 = T.SubOnDark
-				else
-					t.Mark.BackgroundColor3 = T.SubOnDark
-					t.Mark.BackgroundTransparency = 0.45
-					S.Tween(t.Mark, { Size = UDim2.new(0, 7, 0, 7) }, 0.12)
-				end
+			if t.Caption then
+				t.Caption.TextColor3 = T.SubOnDark
+				t.Caption.TextTransparency = 0.15
+			end
+			if t.Tile then
+				t.Tile.BackgroundColor3 = T.Panel
+				t.Tile.BackgroundTransparency = 0.45
+			end
+			if t.Glyph then
+				if t.Glyph:IsA("ImageLabel") then t.Glyph.ImageColor3 = T.SubOnDark
+				else t.Glyph.TextColor3 = T.SubOnDark end
+			end
+			if t.Badge then
+				t.Badge.BackgroundColor3 = T.PanelDark
+				t.Badge.TextColor3 = T.TextOnDark
 			end
 		end
 		local function select()
@@ -506,16 +561,16 @@ function Window.Create(opts)
 			if S.Anim then S.Anim.nudge(page, 10, 6, 0.25, Enum.EasingStyle.Quint) end
 			showPill(tab, dir)
 			btnStroke.Transparency = 0.5
-			label.TextColor3 = T.Text
-			chev.TextTransparency = 0.15
-			halo.Visible = true
-			if mark:IsA("ImageLabel") then
-				mark.ImageColor3 = T.Text
-			else
-				mark.BackgroundColor3 = T.Text
-				mark.BackgroundTransparency = 0
-				S.Tween(mark, { Size = UDim2.new(0, 9, 0, 9) }, 0.12)
-			end
+			label.TextColor3 = T.TextOnDark
+			caption.TextColor3 = T.TextOnDark
+			caption.TextTransparency = 0.35
+			tile.BackgroundColor3 = T.Bg
+			tile.BackgroundTransparency = 0
+			if glyph:IsA("ImageLabel") then glyph.ImageColor3 = T.Text
+			else glyph.TextColor3 = T.Text end
+			badge.BackgroundColor3 = T.Bg
+			badge.TextColor3 = T.Text
+			refreshCaption()
 		end
 		function tab.SetBadge(v)
 			if v == nil or v == false or v == 0 or v == "" then badge.Visible = false return end
@@ -534,6 +589,7 @@ function Window.Create(opts)
 				end
 			end
 		end)
+		refreshCaption()
 		return tab
 	end
 
@@ -1022,7 +1078,7 @@ function Window.Create(opts)
 		if type(nameOrIndex) == "number" then
 			local n = 0
 			for _, t in ipairs(tabs) do
-				if t ~= designTab then
+				if t ~= designTab and t.Button.Visible then
 					n += 1
 					if n == nameOrIndex then t.Select() return end
 				end
@@ -1030,7 +1086,7 @@ function Window.Create(opts)
 			return
 		end
 		for _, t in ipairs(tabs) do
-			if t.Name == nameOrIndex then
+			if t.Name == nameOrIndex and (t == designTab or t.Button.Visible) then
 				if t == designTab and not t.Page.Visible then
 					if buildDesignFn then buildDesignFn() end
 					for _, t2 in ipairs(tabs) do if t2.Page.Visible then designPrev = t2 end end
