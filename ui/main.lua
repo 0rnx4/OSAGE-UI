@@ -8,7 +8,7 @@ if S.Windows and next(S.Windows) then
 end
 
 local Lib = {}
-Lib.Version = "2.3"
+Lib.Version = "2.4"
 
 function Lib.CreateWindow(a, b)
 	local opts
@@ -341,6 +341,7 @@ function Lib.Unload()
 		pcall(function() w.Gui:Destroy() end)
 	end
 	S.Windows = {}
+	S.Refreshers = {}
 	if S.Input and S.Input.Destroy then pcall(S.Input.Destroy) end
 	if S.CancelAll then pcall(S.CancelAll) end
 	S._tweenInfos = nil
