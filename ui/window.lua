@@ -107,7 +107,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.18")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.19")
 	local function subFull(v) return (v ~= "" and (v .. "   ") or "") .. verText end
 	local subText = subFull(cfg.Subtitle)
 	local subLbl = Core.mk("TextLabel", {
@@ -698,7 +698,7 @@ function Window.Create(opts)
 			mk(function() dapi.Button({ Text = "デザインをリセット", Callback = function()
 				lib.ResetDesign()
 			end }) end)
-			mk(function() dapi.Label({ Text = "保存データ" }) end)
+			mk(function() dapi.Label({ Text = "設定プロファイル" }) end)
 			local function unescapeName(esc)
 				local out = {}
 				local i = 1
@@ -769,82 +769,74 @@ function Window.Create(opts)
 				if cur and not found[cur] then addDisp(cur, cur) end
 				return displays, map
 			end
-			local function fmtCfgVal(v)
-				if typeof(v) == "Color3" then
-					return string.format("RGB(%d,%d,%d)", math.floor(v.R * 255 + 0.5), math.floor(v.G * 255 + 0.5), math.floor(v.B * 255 + 0.5))
-				end
-				local tv = type(v)
-				if tv == "boolean" then return v and "ON" or "OFF" end
-				if tv == "number" then
-					if v == v and v ~= math.huge and v ~= -math.huge and v == math.floor(v) then return string.format("%.0f", v) end
-					return tostring(v)
-				end
-				if tv == "string" then return v end
-				if tv == "table" then
-					if type(v.R) == "number" and type(v.G) == "number" and type(v.B) == "number" then
-						return string.format("RGB(%d,%d,%d)", math.floor(v.R * 255 + 0.5), math.floor(v.G * 255 + 0.5), math.floor(v.B * 255 + 0.5))
-					end
-					local n = 0
-					for _ in pairs(v) do n += 1 end
-					return "{…} " .. n .. "件"
-				end
-				return tostring(v)
+			local renderCfg
+			local cfgRows = {}
+			local function clearCfgRows()
+				for _, f in ipairs(cfgRows) do pcall(function() f:Destroy() end) end
+				cfgRows = {}
 			end
-			local function renderCfg()
-				local st = S.Store
+			local function profileRow(prof, disp, isCurrent, order)
+				local row = Core.mk("Frame", {
+					Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = T.Panel, BackgroundTransparency = 0.3,
+					LayoutOrder = order, ZIndex = 15,
+				}, dtab.Page)
+				Core.corner(row, 10)
+				Core.mk("TextLabel", {
+					Position = UDim2.new(0, 10, 0, 0), Size = UDim2.new(1, -128, 1, 0), BackgroundTransparency = 1,
+					Text = isCurrent and (disp .. "（使用中）") or disp, TextColor3 = T.Text,
+					Font = Enum.Font.BuilderSansBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 16,
+				}, row)
+				local function smallBtn(text, xOff, primary)
+					local b = Core.mk("TextButton", {
+						AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, xOff, 0.5, 0), Size = UDim2.new(0, 52, 0, 26),
+						BackgroundColor3 = primary and T.PanelDark or T.Panel, BackgroundTransparency = primary and 0 or 0.3,
+						Text = text, TextColor3 = primary and T.TextOnDark or T.Text,
+						Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 16,
+					}, row)
+					Core.corner(b, 8)
+					return b
+				end
+				local target = prof
+				if target == false then target = nil end
+				local loadB = smallBtn("読込", -8, true)
+				loadB.Activated:Connect(function()
+					S.Store.SetProfile(target)
+					renderCfg()
+				end)
+				if not isCurrent then
+					local delB = smallBtn("消す", -68, false)
+					delB.TextColor3 = Color3.fromRGB(255, 110, 110)
+					delB.Activated:Connect(function()
+						lib.Prompt({ Title = "確認", Text = "「" .. disp .. "」を消しますか？", Buttons = {
+							{ Text = "やめる" },
+							{ Text = "消す", Callback = function()
+								if S.Store.DeleteProfile then S.Store.DeleteProfile(target) end
+								renderCfg()
+							end },
+						} })
+					end)
+				end
+				cfgRows[#cfgRows + 1] = row
+			end
+			renderCfg = function()
+				clearCfgRows()
 				local displays, map = listProfiles()
-				designCtl.cfgMap = map
-				if designCtl.cfgDrop then
-					designCtl.cfgDrop:SetOptions(displays)
-					local curDisp = "標準"
-					for disp, prof in pairs(map) do
-						if prof == (st.Profile or false) then curDisp = disp break end
-					end
-					designCtl.cfgDrop:Set(curDisp, true)
-				end
-				local log = designCtl.cfgLog
-				if not log then return end
-				log.Clear()
-				local keys = {}
-				for k in pairs(st.Data) do
-					if type(k) == "string" and string.sub(k, 1, 2) ~= "__" then keys[#keys + 1] = k end
-				end
-				table.sort(keys)
-				log.Add("プロファイル: " .. (st.Profile or "標準"))
-				log.Add("保存キー: " .. #keys .. "件")
-				if #keys == 0 then log.Add("（保存された設定はありません）") end
-				local shown = 0
-				for _, k in ipairs(keys) do
-					if shown >= 200 then
-						log.Add("…他 " .. (#keys - shown) .. "件")
-						break
-					end
-					shown += 1
-					if S.PasswordFlags and S.PasswordFlags[k] then
-						log.Add(k .. " = ••••")
-					else
-						log.Add(k .. " = " .. fmtCfgVal(st.Data[k]))
-					end
+				local order = 900
+				for _, disp in ipairs(displays) do
+					local prof = map[disp]
+					profileRow(prof, disp, prof == (S.Store.Profile or false), order)
+					order += 1
 				end
 			end
 			designCtl.refreshCfg = renderCfg
-			designCtl.cfgLog = mk(function() return dapi.Log({ Text = "保存内容", Height = 110, MaxLines = 300 }) end)
-			designCtl.cfgDrop = mk(function()
-				local displays = listProfiles()
-				return dapi.Dropdown({ Text = "読込む設定", Options = displays, Default = "標準" })
-			end)
-			mk(function() return dapi.Button({ Text = "この設定を読込", Callback = function()
-				local drop = designCtl.cfgDrop
-				if not drop then return end
-				if not designCtl.cfgMap then return end
-				local prof = designCtl.cfgMap[drop:Get()]
-				if prof == false then prof = nil end
-				S.Store.SetProfile(prof)
-				renderCfg()
-			end }) end)
-			mk(function() return dapi.Button({ Text = "ファイルから再読込", Callback = function()
-				if S.Store.Reload then S.Store.Reload() end
-				renderCfg()
+			mk(function() return dapi.Button({ Text = "名前を付けて保存", Callback = function()
+				lib.Prompt({ Title = "設定を保存", Text = "プロファイル名を入力してください", Input = true, Buttons = {
+					{ Text = "やめる" },
+					{ Text = "保存", Callback = function(name)
+						if S.Store.SaveAs and S.Store.SaveAs(name) then renderCfg() end
+					end },
+				} })
 			end }) end)
 			renderCfg()
 			building = false
@@ -860,8 +852,17 @@ function Window.Create(opts)
 	}, search)
 	clearBtn.Activated:Connect(function() search.Text = "" end)
 	local searchToken = 0
+	local searchWasActive = false
 	search:GetPropertyChangedSignal("Text"):Connect(function()
 		clearBtn.Visible = search.Text ~= ""
+		-- Maintain the global count of windows with an active search so
+		-- element creation can skip the search-hook fan-out entirely when
+		-- nobody is searching (the overwhelmingly common case).
+		local nowActive = search.Text ~= ""
+		if nowActive ~= searchWasActive then
+			searchWasActive = nowActive
+			S._searchActive = (S._searchActive or 0) + (nowActive and 1 or -1)
+		end
 		searchToken += 1
 		local my = searchToken
 		local ok = S.Delay(0.15, function()
@@ -900,15 +901,20 @@ function Window.Create(opts)
 		for _, e in ipairs(S.Elements.All) do
 			if inWindow(e) then
 				table.insert(mine, e)
-				e:SetAttribute("SearchHidden", q ~= "" and not matches(e))
+				local want = q ~= "" and not matches(e)
+				if e:GetAttribute("SearchHidden") ~= want then e:SetAttribute("SearchHidden", want) end
 			end
 		end
 		if q ~= "" then
+			local unhidden = {}
 			for _, e in ipairs(mine) do
 				if not e:GetAttribute("SearchHidden") then
 					local par = e.Parent
-					while par and par ~= pageHolder do
-						if par:GetAttribute("SearchName") then par:SetAttribute("SearchHidden", false) end
+					while par and par ~= pageHolder and not unhidden[par] do
+						unhidden[par] = true
+						if par:GetAttribute("SearchName") and par:GetAttribute("SearchHidden") ~= false then
+							par:SetAttribute("SearchHidden", false)
+						end
 						par = par.Parent
 					end
 				end
@@ -959,7 +965,7 @@ function Window.Create(opts)
 
 	function lib.Prompt(a, b)
 		local opts = (a == lib) and b or a
-		opts = opts or {}
+		if type(opts) ~= "table" then opts = {} end
 		if promptClose then promptClose() end
 		local overlay = Core.mk("Frame", { Visible = isOpen,
 			Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(0, 0, 0),
@@ -1017,7 +1023,11 @@ function Window.Create(opts)
 		end
 		promptClose = close
 		local pbuttons = opts.Buttons
-		if type(pbuttons) ~= "table" or #pbuttons == 0 then pbuttons = { { Text = "閉じる" } } end
+		if type(pbuttons) ~= "table" then pbuttons = {} end
+		local pfiltered = {}
+		for _, b in ipairs(pbuttons) do if type(b) == "table" then pfiltered[#pfiltered + 1] = b end end
+		pbuttons = pfiltered
+		if #pbuttons == 0 then pbuttons = { { Text = "閉じる" } } end
 		local btnW = math.min(96, math.floor((boxW - 28 - (#pbuttons - 1) * 8) / #pbuttons))
 		if btnW < 30 then btnW = 30 end
 		for i, b in ipairs(pbuttons) do
@@ -1376,6 +1386,10 @@ function Window.Create(opts)
 		if tornDown then return end
 		tornDown = true
 		pcall(function() S.Store.Flush() end)
+		if searchWasActive then
+			searchWasActive = false
+			S._searchActive = (S._searchActive or 1) - 1
+		end
 		if S._searchHooks then
 			for i, h in ipairs(S._searchHooks) do
 				if h == searchHook then table.remove(S._searchHooks, i) break end
