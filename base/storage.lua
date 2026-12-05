@@ -6,6 +6,18 @@ local Store = { Data = {}, Defaults = {}, Loaded = false, Pending = false, Profi
 S.Store = Store
 S.Refreshers = S.Refreshers or {}
 
+local function fnvHex(str)
+	local h = 2166136261
+	for i = 1, #str do
+		h = bit32.bxor(h, string.byte(str, i))
+		local lo = h % 65536
+		local hi = (h - lo) / 65536
+		h = (lo * 16777619) % 4294967296 + ((hi * 16777619) % 65536) * 65536
+		h = h % 4294967296
+	end
+	return string.format("%08x", h)
+end
+
 local function fileFor(name)
 	if name and name ~= "" then
 		local safe = string.gsub(tostring(name), "[^%w%-%.]", function(ch)
@@ -16,6 +28,7 @@ local function fileFor(name)
 		if safe ~= "" then
 			local fn = "osage_" .. safe .. ".json"
 			if fn == S.Settings.ConfigFile then fn = "osage_" .. safe .. "_p.json" end
+			if #fn > 200 then fn = "osage_h" .. fnvHex(tostring(name)) .. ".json" end
 			return fn
 		end
 		return S.Settings.ConfigFile
@@ -31,15 +44,24 @@ function Store.Load()
 		local file = fileFor(Store.Profile)
 		local ok, isf = pcall(isfile, file)
 		if not (ok and isf) and Store.Profile then
-			local legacy = "osage_" .. tostring(Store.Profile) .. ".json"
+			local rawP = tostring(Store.Profile)
+			local legacy = nil
+			if not string.find(rawP, "[/\\]") and not string.find(rawP, "..", 1, true) then legacy = "osage_" .. rawP .. ".json" end
 			if legacy ~= file then
 				local okL, isfL = pcall(isfile, legacy)
 				if okL and isfL then file = legacy ok, isf = true, true end
 			end
 		end
+		if not ok then
+			Store.Loaded = false
+			if S.Err then S.Err.note("store") end
+			return
+		end
 		local decoded = false
+		local readThrew = false
 		if ok and isf then
 			local okR, raw = pcall(readfile, file)
+			if not okR then readThrew = true end
 			if okR and type(raw) == "string" then
 				local okJ, data = pcall(function() return Http:JSONDecode(raw) end)
 				if okJ and type(data) == "table" then
@@ -49,9 +71,12 @@ function Store.Load()
 				end
 			end
 		end
+		local preLoadData = Store.Data
 		if not decoded and Store.Profile then
-			if S.Err then S.Err.note("store") end
-			local legacy = "osage_" .. tostring(Store.Profile) .. ".json"
+			local preData = Store.Data
+			local rawP = tostring(Store.Profile)
+			local legacy = nil
+			if not string.find(rawP, "[/\\]") and not string.find(rawP, "..", 1, true) then legacy = "osage_" .. rawP .. ".json" end
 			if legacy ~= file then
 				local okL, isfL = pcall(isfile, legacy)
 				if okL and isfL then
@@ -65,7 +90,10 @@ function Store.Load()
 					end
 				end
 			end
+			-- (the single corrupt-file note fires after this block)
 		end
+		if not decoded and Store.Data == preLoadData and ok and isf then if S.Err then S.Err.note("store") end end
+		if readThrew and not decoded and Store.Data == preLoadData then Store.Loaded = false end
 	end
 end
 
@@ -75,7 +103,8 @@ local function sanitize(v, depth, seen)
 		if v ~= v or v == math.huge or v == -math.huge then return 0 end
 		return v
 	end
-	if type(v) == "string" or type(v) == "boolean" or v == nil then return v end
+	if type(v) == "string" or type(v) == "boolean" then return v end
+	if v == nil then return SAN_DROP end
 	if type(v) ~= "table" then return SAN_DROP end
 	if depth <= 0 or seen[v] then return {} end
 	seen[v] = true
@@ -104,16 +133,13 @@ end
 
 local function writeNow()
 	if writefile then
-		local ok = pcall(function()
-			writefile(fileFor(Store.Profile), Http:JSONEncode(Store.Data))
-		end)
-		if not ok then
+		local okE, enc = pcall(function() return Http:JSONEncode(Store.Data) end)
+		if not okE then
 			Store.Data = sanitize(Store.Data, 8, {})
-			ok = pcall(function()
-				writefile(fileFor(Store.Profile), Http:JSONEncode(Store.Data))
-			end)
+			okE, enc = pcall(function() return Http:JSONEncode(Store.Data) end)
+			if not okE then return false end
 		end
-		return ok
+		return pcall(function() writefile(fileFor(Store.Profile), enc) end)
 	end
 	return true
 end
@@ -123,7 +149,9 @@ function Store.Save()
 	if Store.Pending then return end
 	Store.Pending = true
 	local ok = S.Delay(0.4, function()
+		if S.Store ~= Store then return end
 		Store.Pending = false
+		if (Store._saveRetries or 0) > 2 then Store._saveRetries = 0 end
 		if Store.Dirty then
 			if writeNow() then
 				Store.Dirty = false
@@ -132,9 +160,18 @@ function Store.Save()
 				if S.Err then S.Err.note("store") end
 				Store._saveRetries = (Store._saveRetries or 0) + 1
 				if Store._saveRetries <= 2 then
-					S.Delay(2, function()
-						if Store.Dirty and writeNow() then Store.Dirty = false Store._saveRetries = 0 end
-					end)
+					local function retry()
+						if S.Store ~= Store then return end
+						if not Store.Dirty then Store._saveRetries = 0 return end
+						if writeNow() then
+							Store.Dirty = false
+							Store._saveRetries = 0
+						else
+							Store._saveRetries = (Store._saveRetries or 0) + 1
+							if Store._saveRetries <= 2 then S.Delay(2, retry) end
+						end
+					end
+					S.Delay(2, retry)
 				end
 			end
 		end
@@ -147,9 +184,11 @@ end
 
 function Store.Flush()
 	if Store.Dirty then
-		if writeNow() then Store.Dirty = false
+		if writeNow() then Store.Dirty = false return true
 		elseif S.Err then S.Err.note("store") end
+		return false
 	end
+	return true
 end
 
 local function notify(flag, value)
@@ -200,7 +239,7 @@ end
 local function deepEq(a, b, depth)
 	if a == b then return true end
 	if type(a) ~= "table" or type(b) ~= "table" then return false end
-	if (depth or 0) <= 0 then return false end
+	if (depth or 0) <= 0 then return true end -- sanitize truncates here too; both sides stored as {}
 	for k, v in pairs(a) do
 		if not deepEq(v, b[k], (depth or 8) - 1) then return false end
 	end
@@ -246,6 +285,7 @@ function Store.RememberProfile()
 end
 
 function Store.LoadRemembered()
+	Store.Flush()
 	if readfile and isfile then
 		local ok, isf = pcall(isfile, "osage_profile.txt")
 		if ok and isf then
@@ -255,18 +295,24 @@ function Store.LoadRemembered()
 				Store.Profile = raw
 				Store.Data = {}
 				Store.Loaded = false
+				Store.Dirty = false
 			end
 		end
 	end
 end
 
 function Store.SetProfile(name, noRemember)
-	Store.Flush()
+	if name ~= nil and type(name) ~= "string" then return end
+	local flushedOk = Store.Flush()
 	if type(name) == "string" then name = string.match(name, "^%s*(.-)%s*$") end
 	if name == "" or name == "default" then name = nil end
+	local oldKeys = {}
+	for k in pairs(Store.Data) do oldKeys[k] = true end
 	Store.Profile = name
 	if not noRemember then Store.RememberProfile() end
 	Store.Data = {}
+	Store.Dirty = false
+	Store.Pending = false
 	Store.Loaded = false
 	Store.Load()
 	local refs = {}
@@ -276,4 +322,15 @@ function Store.SetProfile(name, noRemember)
 		if not ok and S.Err then S.Err.note("refresh") end
 	end
 	Store.Recheck()
+	for k in pairs(oldKeys) do
+		if Store.Data[k] == nil and Store.Defaults[k] == nil then
+			local copy = {}
+			for i, cb in ipairs(Store.Listeners) do copy[i] = cb end
+			for _, cb in ipairs(copy) do
+				local okN = pcall(cb, k, nil)
+				if not okN and S.Err then S.Err.note("store") end
+			end
+		end
+	end
+	return flushedOk
 end
