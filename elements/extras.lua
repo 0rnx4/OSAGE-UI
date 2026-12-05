@@ -22,13 +22,25 @@ S.ElementsParts.Extras = function(ctx)
 	local rowH = ctx.rowH
 	local P = {}
 
+	local function fmtOptE(v)
+		if type(v) ~= "number" then return tostring(v) end
+		if v == math.floor(v) then return string.format("%.0f", v) end
+		if v ~= 0 and v < 1 and v > -1 then
+			local t = string.format("%.10f", v)
+			t = string.gsub(t, "0+$", "")
+			t = string.gsub(t, "%.$", "")
+			if t ~= "" and t ~= "-0" and t ~= "0" then return t end
+		end
+		return tostring(v)
+	end
+
 	local function cleanOptions(opt)
 		local out = {}
 		local seen = {}
 		if type(opt.Options) == "table" then
 			for _, v in ipairs(opt.Options) do
-				if type(v) == "string" or type(v) == "number" then
-					local t = tostring(v)
+				if type(v) == "string" or (type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge) then
+					local t = fmtOptE(v)
 					if not seen[t] then seen[t] = true table.insert(out, t) end
 				end
 			end
@@ -37,7 +49,7 @@ S.ElementsParts.Extras = function(ctx)
 	end
 
 	local function pickVal(options, v)
-		if type(v) == "number" then v = tostring(v) end
+		if type(v) == "number" then v = fmtOptE(v) end
 		if type(v) ~= "string" then return nil end
 		for _, name in ipairs(options) do if name == v then return v end end
 		return nil
@@ -118,6 +130,7 @@ S.ElementsParts.Extras = function(ctx)
 		opt = norm(opt or {})
 		local fire = Core.firer()
 		local options = cleanOptions(opt)
+		if #options == 0 then options = { "A", "B" } end
 		local function read()
 			local sv = S.Store.Get(opt.Flag, opt.Default)
 			return pickVal(options, sv) or pickVal(options, opt.Default) or options[1]
@@ -278,12 +291,20 @@ S.ElementsParts.Extras = function(ctx)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
 			if type(v) ~= "table" then return end
-			value = {}
+			local nv = {}
 			local seen = {}
 			for _, x in ipairs(v) do
 				local pv = pickVal(options, x)
-				if pv and not seen[pv] then seen[pv] = true table.insert(value, pv) end
+				if pv and not seen[pv] then seen[pv] = true table.insert(nv, pv) end
 			end
+			local same = #nv == #value
+			if same then
+				local cur = {}
+				for _, x in ipairs(value) do cur[x] = true end
+				for _, x in ipairs(nv) do if not cur[x] then same = false break end end
+			end
+			if same then return end
+			value = nv
 			render()
 			S.Store.Set(opt.Flag, value)
 			if not silent then fire(opt.Callback, snapshot()) end
