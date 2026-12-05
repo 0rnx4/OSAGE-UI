@@ -74,9 +74,7 @@ local function makeApi(container, scrollPage)
 
 	local function syncFlag(f, flag, apply)
 		if not flag then return end
-		local off = S.Store.OnChange(function(fl, v)
-			if fl == flag then apply(v) end
-		end)
+		local off = S.Store.OnFlag(flag, function(_, v) apply(v) end)
 		f.Destroying:Connect(off)
 	end
 
@@ -102,7 +100,9 @@ local function makeApi(container, scrollPage)
 	end
 
 	local function announceEl(f)
-		if S._searchHooks then
+		-- Fast path: with no active search in any window, every hook would
+		-- early-return anyway — skip the per-element pcall fan-out.
+		if S._searchActive and S._searchActive > 0 and S._searchHooks then
 			for _, h in ipairs(S._searchHooks) do pcall(h, f) end
 		end
 	end
@@ -139,7 +139,7 @@ local function makeApi(container, scrollPage)
 			Core.grad(f, 196)
 			Core.strokeFx(f, 0.8)
 		end
-		f:SetAttribute("SearchName", name)
+		f:SetAttribute("SearchName", (type(name) == "string" or type(name) == "number") and tostring(name) or "")
 		f:SetAttribute("BaseH", baseH)
 		f.MouseEnter:Connect(function()
 			if not (S.Input and S.Input.Touch) then S.Tween(f, { BackgroundTransparency = grouped and 0.88 or 0.22 }, 0.1) end
@@ -183,16 +183,14 @@ local function makeApi(container, scrollPage)
 	end
 
 	local function depend(f, opt)
-		if not (opt and opt.Depend and opt.Depend.Flag) then return end
+		if not (opt and type(opt.Depend) == "table" and opt.Depend.Flag) then return end
 		local flag, want = opt.Depend.Flag, opt.Depend.Value
 		if want == nil then want = true end
 		local function check()
 			f:SetAttribute("DepHidden", S.Store.Peek(flag) ~= want)
 			Elements.UpdateVisible(f)
 		end
-		local off = S.Store.OnChange(function(fl)
-			if fl == flag then check() end
-		end)
+		local off = S.Store.OnFlag(flag, function() check() end)
 		f.Destroying:Connect(off)
 		check()
 	end
@@ -308,7 +306,7 @@ local function makeApi(container, scrollPage)
 
 	local function bindChip(f, opt, action)
 		if not opt.Bind then return nil end
-		local flag = opt.Flag and (opt.Flag .. "_bind") or nil
+		local flag = (type(opt.Flag) == "string") and (opt.Flag .. "_bind") or nil
 		local keyName = "None"
 		local hasStored = false
 		if flag then
