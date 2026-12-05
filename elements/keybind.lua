@@ -90,6 +90,10 @@ S.ElementsParts.Keybind = function(ctx)
 			if touch then
 				if mode ~= "長押し" then press() end
 			else
+				if capturing then
+					if capCancel then capCancel() end
+					return
+				end
 				if S.__kbCapCancel then pcall(S.__kbCapCancel) end
 				capturing = true
 				capCancel = function()
@@ -131,6 +135,7 @@ S.ElementsParts.Keybind = function(ctx)
 		local offKey = S.Input.OnKey(function(input, gpe, ended)
 			if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
 			if not ended and capturing and not gpe then
+				capGen += 1
 				capturing = false
 				S.__kbCapInput = input
 				if S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
