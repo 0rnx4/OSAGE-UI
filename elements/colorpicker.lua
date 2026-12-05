@@ -112,9 +112,10 @@ S.ElementsParts.ColorPicker = function(ctx)
 					Font = Enum.Font.BuilderSansBold, TextSize = 12, ZIndex = 16,
 				}, panel)
 				local colorTrack = i <= 4
-				local track = Core.mk("Frame", {
+				local track = Core.mk("TextButton", {
 					Position = UDim2.new(0, 32, 0, (i - 1) * 36 + 6), Size = UDim2.new(1, -34, 0, 12),
 					BackgroundColor3 = colorTrack and Color3.new(1, 1, 1) or T.Track, Active = true, ZIndex = 16,
+					Text = "", AutoButtonColor = false,
 				}, panel)
 				if colorTrack then track:SetAttribute("NoTheme", true) end
 				Core.corner(track, 6)
