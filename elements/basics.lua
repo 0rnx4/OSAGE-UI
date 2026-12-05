@@ -17,6 +17,7 @@ S.ElementsParts.Basics = function(ctx)
 	local rowH = ctx.rowH
 	local scrollPage = ctx.scrollPage
 	local makeApi = ctx.makeApi
+	local attachVis = ctx.attachVis
 	local container = ctx.container
 	local P = {}
 
@@ -112,7 +113,10 @@ S.ElementsParts.Basics = function(ctx)
 		end)
 		depend(f, opt)
 		tooltip(f, opt)
-		return makeApi(content, scrollPage)
+		local secApi = makeApi(content, scrollPage)
+		secApi.Frame = f
+		if attachVis then attachVis(f, secApi) end
+		return secApi
 	end
 
 	function P.Button(text, cb)
@@ -137,13 +141,15 @@ S.ElementsParts.Basics = function(ctx)
 				f.BackgroundTransparency = pressT
 			end
 		end)
-		b.InputEnded:Connect(function()
+		local function restoreBtnBg()
 			if btnHovered and not (S.Input and S.Input.Touch) then
 				f.BackgroundTransparency = f:GetAttribute("OsageGroup") and 0.88 or 0.22
 			else
 				f.BackgroundTransparency = restT
 			end
-		end)
+		end
+		b.InputEnded:Connect(restoreBtnBg)
+		b.InputCanceled:Connect(restoreBtnBg)
 		if opt then
 			local dl = descIn(f, opt.Desc, 37)
 			if dl then dl.Position = UDim2.new(0, 10, 1, -36) dl.Size = UDim2.new(1, -20, 0, 30) end
@@ -283,6 +289,7 @@ S.ElementsParts.Basics = function(ctx)
 		if type(opt.Points) == "table" then obj.Set(opt.Points) end
 		depend(f, opt)
 		tooltip(f, opt)
+		if attachVis then attachVis(f, obj) end
 		return Core.dualize(obj)
 	end
 
@@ -316,6 +323,7 @@ S.ElementsParts.Basics = function(ctx)
 		render()
 		depend(f, opt)
 		tooltip(f, opt)
+		if attachVis then attachVis(f, obj) end
 		return Core.dualize(obj)
 	end
 
