@@ -1,6 +1,7 @@
 local S = select(1, ...) or _G.__OSAGE
 local Http = game:GetService("HttpService")
 
+if S.Store and S.Store.Flush then pcall(S.Store.Flush) end
 local Store = { Data = {}, Defaults = {}, Loaded = false, Pending = false, Profile = nil, Listeners = {} }
 S.Store = Store
 S.Refreshers = S.Refreshers or {}
@@ -12,7 +13,11 @@ local function fileFor(name)
 			return "_" .. string.format("%02x", string.byte(ch))
 		end)
 		safe = string.gsub(safe, "^%.+", function(m) return string.rep("_2e", #m) end)
-		if safe ~= "" then return "osage_" .. safe .. ".json" end
+		if safe ~= "" then
+			local fn = "osage_" .. safe .. ".json"
+			if fn == S.Settings.ConfigFile then fn = "osage_" .. safe .. "_p.json" end
+			return fn
+		end
 		return S.Settings.ConfigFile
 	end
 	return S.Settings.ConfigFile
