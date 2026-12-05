@@ -8,7 +8,7 @@ if S.Windows and next(S.Windows) then
 end
 
 local Lib = {}
-Lib.Version = "2.8"
+Lib.Version = "2.9"
 
 function Lib.CreateWindow(a, b)
 	local opts
