@@ -105,7 +105,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.9")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.10")
 	local subText = (cfg.Subtitle ~= "" and (cfg.Subtitle .. "   ") or "") .. verText
 	local subLbl = Core.mk("TextLabel", {
 		Position = UDim2.new(0, titleX, 0, 25), Size = UDim2.new(0, 180 - (titleX - 14), 0, 17), BackgroundTransparency = 1,
@@ -834,12 +834,12 @@ function Window.Create(opts)
 
 	local grip = Core.mk("TextButton", {
 		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0),
-		Size = UDim2.new(0, 30, 0, 30), BackgroundTransparency = 1, Text = "",
+		Size = UDim2.new(0, 40, 0, 40), BackgroundTransparency = 1, Text = "",
 		AutoButtonColor = false, ZIndex = 20,
 	}, win)
 	for i = 0, 1 do
 		Core.mk("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 21 - i * 6, 0, 21 - i * 6),
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 31 - i * 6, 0, 31 - i * 6),
 			Size = UDim2.new(0, 12 - i * 4, 0, 3), BackgroundColor3 = T.Sub, BackgroundTransparency = 0.4,
 			BorderSizePixel = 0, Rotation = -45, ZIndex = 21,
 		}, grip)
