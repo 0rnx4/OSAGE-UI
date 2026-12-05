@@ -22,6 +22,30 @@ S.ElementsParts.Basics = function(ctx)
 	local container = ctx.container
 	local P = {}
 
+	local function asColorB(c, fallback)
+	if typeof(c) == "Color3" then
+		if c.R == c.R and c.G == c.G and c.B == c.B and math.abs(c.R) ~= math.huge and math.abs(c.G) ~= math.huge and math.abs(c.B) ~= math.huge then return c end
+		return fallback
+	end
+	if type(c) == "table" and type(c.R) == "number" and type(c.G) == "number" and type(c.B) == "number"
+		and c.R == c.R and c.G == c.G and c.B == c.B
+		and math.abs(c.R) ~= math.huge and math.abs(c.G) ~= math.huge and math.abs(c.B) ~= math.huge then
+		return Color3.new(math.clamp(c.R, 0, 1), math.clamp(c.G, 0, 1), math.clamp(c.B, 0, 1))
+	end
+	return fallback
+end
+
+local function fmtPlainB(v)
+	if v == math.floor(v) then return string.format("%.0f", v) end
+	if v ~= 0 and v < 1 and v > -1 then
+		local t = string.format("%.10f", v)
+		t = string.gsub(t, "0+$", "")
+		t = string.gsub(t, "%.$", "")
+		if t ~= "" and t ~= "-0" and t ~= "0" then return t end
+	end
+	return tostring(v)
+end
+
 	function P.Label(text, opt)
 		opt = norm(opt or {})
 		local f = card(text, 34)
@@ -93,6 +117,7 @@ S.ElementsParts.Basics = function(ctx)
 		Core.grad(content, 196)
 		Core.strokeFx(content, 0.8)
 		content:SetAttribute("OsageGroup", true)
+		content:SetAttribute("OsageSectionContent", true)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, content)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, content)
 		local chev = Core.mk("TextLabel", {
@@ -104,12 +129,14 @@ S.ElementsParts.Basics = function(ctx)
 			Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Text = "", ZIndex = 17,
 		}, f)
 		local collapsed = opt.Collapsed and true or false
+		content:SetAttribute("OsageCollapsed", collapsed)
 		if collapsed then
 			content.Visible = false
 			chev.Rotation = -90
 		end
 		hbtn.Activated:Connect(function()
 			collapsed = not collapsed
+			content:SetAttribute("OsageCollapsed", collapsed)
 			content.Visible = not collapsed
 			S.Tween(chev, { Rotation = collapsed and -90 or 0 }, 0.15)
 		end)
@@ -138,19 +165,43 @@ S.ElementsParts.Basics = function(ctx)
 		local btnHovered = false
 		f.MouseEnter:Connect(function() btnHovered = true end)
 		f.MouseLeave:Connect(function() btnHovered = false end)
+		local restoreBtnBg
+		local pressSetB = {}
+		local liveNets = {}
 		b.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				pressSetB[input] = true
 				f.BackgroundTransparency = pressT
+				local uisB = nil
+				pcall(function() uisB = game:GetService("UserInputService") end)
+				if uisB and uisB.InputEnded then
+					local cB = nil
+					cB = uisB.InputEnded:Connect(function(i2)
+						if i2 == input then
+							liveNets[cB] = nil
+							if cB then cB:Disconnect() end
+							pressSetB[i2] = nil
+							if restoreBtnBg then restoreBtnBg() end
+						end
+					end)
+					if cB then liveNets[cB] = true end
+				end
 			end
 		end)
-		local function restoreBtnBg()
+		f.Destroying:Connect(function()
+			for cB in pairs(liveNets) do pcall(function() cB:Disconnect() end) end
+			liveNets = {}
+		end)
+		restoreBtnBg = function()
 			if btnHovered and not (S.Input and S.Input.Touch) then
 				f.BackgroundTransparency = f:GetAttribute("OsageGroup") and 0.88 or 0.22
 			else
 				f.BackgroundTransparency = restT
 			end
 		end
-		b.InputEnded:Connect(restoreBtnBg)
+		b.InputEnded:Connect(function(input)
+			if pressSetB[input] then pressSetB[input] = nil if restoreBtnBg then restoreBtnBg() end end
+		end)
 		-- (no InputCanceled: absent on Delta; InputEnded covers the restore)
 		if opt then
 			local dl = descIn(f, opt.Desc, 37)
@@ -230,8 +281,9 @@ S.ElementsParts.Basics = function(ctx)
 		for i = 1, N do
 			local b = Core.mk("Frame", {
 				AnchorPoint = Vector2.new(0, 1), Position = UDim2.new((i - 1) / N, 1, 1, -2),
-				Size = UDim2.new(1 / N, -2, 0, 0), BackgroundColor3 = opt.Color or T.PanelDark, ZIndex = 17,
+				Size = UDim2.new(1 / N, -2, 0, 0), BackgroundColor3 = asColorB(opt.Color, T.PanelDark), ZIndex = 17,
 			}, plot)
+			if opt.Color ~= nil then b:SetAttribute("NoTheme", true) end
 			Core.corner(b, 2)
 			bars[i] = b
 		end
@@ -246,12 +298,12 @@ S.ElementsParts.Basics = function(ctx)
 				end
 				if lo == math.huge then lo, hi = 0, 1 end
 			end
-			if lo ~= lo or hi ~= hi then lo, hi = 0, 1 end
+			if lo ~= lo or hi ~= hi or lo == math.huge or lo == -math.huge or hi == math.huge or hi == -math.huge then lo, hi = 0, 1 end
 			if hi <= lo then hi = lo + 1 end
 			for i = 1, N do
 				local v = vals[#vals - N + i]
 				local frac = 0
-				if v then frac = math.clamp((v - lo) / (hi - lo), 0, 1) end
+				if v then frac = math.clamp((v - lo) / (hi - lo), 0, 1) if frac ~= frac then frac = 0 end end
 				bars[i].Size = UDim2.new(1 / N, -2, frac * 0.89, 0)
 			end
 		end
@@ -313,7 +365,7 @@ S.ElementsParts.Basics = function(ctx)
 				local ok, r = pcall(opt.Format, cur)
 				s = ok and tostring(r) or tostring(cur)
 			else
-				s = (cur == nil) and "" or tostring(cur)
+				s = (cur == nil) and "" or ((type(cur) == "number") and fmtPlainB(cur) or tostring(cur))
 			end
 			val.Text = s .. ((type(opt.Suffix) == "string" or type(opt.Suffix) == "number") and tostring(opt.Suffix) or "")
 		end
@@ -340,6 +392,7 @@ S.ElementsParts.Basics = function(ctx)
 			Position = UDim2.new(0, 6, 0, 6), Size = UDim2.new(1, -12, 1, -12 - extraH(opt)),
 			BackgroundTransparency = 1, Image = tostring(opt.Image or ""), ScaleType = Enum.ScaleType.Crop, ZIndex = 16,
 		}, f)
+		img:SetAttribute("NoThemeImg", true)
 		Core.corner(img, 10)
 		if text and text ~= "" then
 			local cap = Core.mk("TextLabel", {
@@ -375,13 +428,17 @@ S.ElementsParts.Basics = function(ctx)
 		if type(holdT) ~= "number" or holdT ~= holdT or holdT < 0.1 then holdT = 0.6 end
 		if holdT > 5 then holdT = 5 end
 		local gen = 0
+		local holding = false
+		local stopHold = nil
 		b.InputBegan:Connect(function(input)
 			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
 			if Core.inGrip(b, input) then return end
+			if stopHold then local sh = stopHold stopHold = nil sh(true) end
+			holding = true
 			gen += 1
 			local g = gen
 			S.Tween(fill, { Size = UDim2.new(1, 0, 1, 0) }, holdT, Enum.EasingStyle.Linear)
-			S.Input.Poll(input, function(i)
+			stopHold = S.Input.Poll(input, function(i)
 				if gen ~= g then return end
 				local ap, as = b.AbsolutePosition, b.AbsoluteSize
 				if i.Position.X < ap.X - 12 or i.Position.X > ap.X + as.X + 12 or i.Position.Y < ap.Y - 12 or i.Position.Y > ap.Y + as.Y + 12 then
@@ -390,12 +447,15 @@ S.ElementsParts.Basics = function(ctx)
 					S.Tween(fill, { Size = UDim2.new(0, 0, 1, 0) }, 0.15)
 				end
 			end, function()
+				holding = false
+				stopHold = nil
 				if gen == g then gen += 1 end
 				S.Cancel(fill, "Size")
 				S.Tween(fill, { Size = UDim2.new(0, 0, 1, 0) }, 0.15)
 			end)
 			S.Delay(holdT, function()
 				if gen == g and f.Parent then
+					holding = false
 					gen += 1
 					S.Cancel(fill, "Size")
 					fill.Size = UDim2.new(0, 0, 1, 0)
@@ -403,6 +463,7 @@ S.ElementsParts.Basics = function(ctx)
 				end
 			end)
 		end)
+		f.Destroying:Connect(function() if stopHold then stopHold(false) stopHold = nil end end)
 		depend(f, opt)
 		tooltip(f, opt)
 		return f
