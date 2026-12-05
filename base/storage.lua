@@ -85,9 +85,10 @@ local function sanitize(v, depth, seen)
 	end
 	local out = {}
 	if hasArr and not hasHash then
+		local n = 0
 		for i = 1, #v do
 			local sv = sanitize(v[i], depth - 1, seen)
-			if sv ~= SAN_DROP then out[i] = sv end
+			if sv ~= SAN_DROP then n += 1 out[n] = sv end
 		end
 	else
 		for k, val in pairs(v) do
@@ -209,8 +210,13 @@ local function deepEq(a, b, depth)
 	return true
 end
 
+function Store.DeepEq(a, b)
+	return deepEq(a, b, 8)
+end
+
 function Store.Set(flag, value)
 	if flag == nil then return end
+	Store.Load()
 	local tv = type(value)
 	if tv == "function" or tv == "userdata" or tv == "thread" then return end
 	if tv == "number" and (value ~= value or value == math.huge or value == -math.huge) then return end
