@@ -420,8 +420,25 @@ function Core.dip(obj, down, up)
 			S.Tween(obj, { BackgroundTransparency = down }, 0.1)
 			if not sc then
 				sc = obj:FindFirstChildOfClass("UIScale") or Core.mk("UIScale", {}, obj)
-				local okSc, cur = pcall(function() return sc.Scale end)
-				scHome = (okSc and type(cur) == "number" and cur == cur and cur > 0) and cur or 1
+			end
+			if dipCount == 1 then
+				-- First press of a new gesture: the resting scale NOW is the home.
+				-- (Capturing it once forever would undo any later legitimate
+				-- change of the object's resting scale.)
+				local goal = nil
+				local reg = S._tweens and S._tweens[sc]
+				local e = reg and reg.Scale
+				if e and e.tw and e.goals and type(e.goals.Scale) == "number" then
+					local playing = false
+					pcall(function() playing = e.tw.PlaybackState == Enum.PlaybackState.Playing end)
+					if playing then goal = e.goals.Scale end
+				end
+				if goal then
+					scHome = goal
+				else
+					local okSc, cur = pcall(function() return sc.Scale end)
+					scHome = (okSc and type(cur) == "number" and cur == cur and cur > 0) and cur or 1
+				end
 			end
 			S.Tween(sc, { Scale = (scHome or 1) * 0.95 }, 0.1)
 		end
