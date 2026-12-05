@@ -1,4 +1,4 @@
-local PIN = "dea8e3c49ada2effa9de945f716c4e36791b2512"
+local PIN = "b74f5ebe558035c7f2a1874e4196f0750f326f25"
 local REPO = "0rnx4/OSAGE-UI"
 local MODULES = {
 	{ name = "theme", path = "base/theme.lua", size = 8780, hash = 2365151959, md5 = "ec7dc9f086697637ddfd65f5e3b37e10" },
@@ -20,8 +20,8 @@ local MODULES = {
 	{ name = "dropdown", path = "elements/dropdown.lua", size = 11119, hash = 547801734, md5 = "4600bae8f595b80ba3d09fcccfbe33b4" },
 	{ name = "keybind", path = "elements/keybind.lua", size = 6155, hash = 4139935299, md5 = "089b859aafb7ac86e3940e974a2815d6" },
 	{ name = "colorpicker", path = "elements/colorpicker.lua", size = 10636, hash = 2463770536, md5 = "e46e8d13a5637226d40c6b595334a7df" },
-	{ name = "window", path = "ui/window.lua", size = 45859, hash = 3012690629, md5 = "021edf4697a80b41f39111c131237f0e" },
-	{ name = "main", path = "ui/main.lua", size = 10872, hash = 488356022, md5 = "0693094e55284c5bd3d0396b6ec5498f" },
+	{ name = "window", path = "ui/window.lua", size = 46355, hash = 3191126784, md5 = "12a745ae7ac0445128b89c0f1f388fa8" },
+	{ name = "main", path = "ui/main.lua", size = 10872, hash = 3629324969, md5 = "4b6c00b759535604d0e56c4a22ea24cc" },
 }
 
 local function fnv(s)
