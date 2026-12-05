@@ -10,7 +10,7 @@ if S.Windows and next(S.Windows) then
 end
 
 local Lib = {}
-Lib.Version = "2.18"
+Lib.Version = "2.19"
 
 function Lib.CreateWindow(a, b)
 	local opts
@@ -46,6 +46,20 @@ function Lib.RegisterElement(a, b, c)
 		S.CustomElements[name] = fn
 		if S.Windows and next(S.Windows) and S.Err then S.Err.note("element") end
 	end
+end
+
+function Lib.SaveAs(a, b)
+	local name
+	if a == Lib then name = b else name = a end
+	if S.Store and S.Store.SaveAs then return S.Store.SaveAs(name) end
+	return false
+end
+
+function Lib.DeleteProfile(a, b)
+	local name
+	if a == Lib then name = b else name = a end
+	if S.Store and S.Store.DeleteProfile then return S.Store.DeleteProfile(name) end
+	return false
 end
 
 function Lib.SetProfile(a, b)
@@ -185,9 +199,7 @@ function Lib.Watch(a, b, c)
 	local flag, fn
 	if a == Lib then flag, fn = b, c else flag, fn = a, b end
 	if type(flag) ~= "string" or type(fn) ~= "function" then return function() end end
-	local rawOff = S.Store.OnChange(function(fl, v)
-		if fl == flag then S.Safe(fn, v) end
-	end)
+	local rawOff = S.Store.OnFlag(flag, function(_, v) S.Safe(fn, v) end)
 	local regItem
 	local function off()
 		rawOff()
