@@ -29,7 +29,7 @@ function Elements.ResizeAll()
 end
 
 function Elements.UpdateVisible(f)
-	f.Visible = not (f:GetAttribute("DepHidden") or f:GetAttribute("SearchHidden") or f:GetAttribute("HostHidden") or f:GetAttribute("OsageDismissed"))
+	f.Visible = not (f:GetAttribute("DepHidden") or f:GetAttribute("SearchHidden") or f:GetAttribute("HostHidden"))
 	if f:GetAttribute("OsageGroup") and f.Parent then
 		local seenVisible = false
 		for _, sib in ipairs(f.Parent:GetChildren()) do
@@ -411,7 +411,7 @@ local function makeApi(container, scrollPage)
 	end
 
 	local function isOpts(t) return type(t) == "table" and t[1] == nil end
-	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Textbox", "Keybind", "Progress", "ColorPicker", "Code", "Graph", "Stat", "Image", "HoldButton", "Divider", "Spacer", "Banner", "Radio", "Chips", "Segmented", "Stepper", "Password", "TextArea", "List", "Log", "Palette", "Rating", "Avatar", "Clock", "Timer", "SubTabs", "Table", "Tree", "ProgressRing", "Plot", "Gauge", "Carousel", "Seek", "DateInput", "TimeInput", "SearchList", "ColorHistory", "ToggleGroup", "NumberPad" }) do
+	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "ColorPicker", "Log" }) do
 		local fn = api[k]
 		api[k] = function(a, b, c)
 			if a == api then
