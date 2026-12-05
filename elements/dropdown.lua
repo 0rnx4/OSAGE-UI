@@ -40,6 +40,7 @@ S.ElementsParts.Dropdown = function(ctx)
 		Core.corner(list, 10)
 		Core.strokeFx(list, 0.8)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+		list.Position = UDim2.new(0, 8, 0, rowH(baseH) - 2)
 		local ctl = { open = false }
 		function ctl.Layout(rows)
 			local h = math.min(rows * ROW, MAXLIST)
@@ -84,7 +85,7 @@ S.ElementsParts.Dropdown = function(ctx)
 		end
 		if multi then
 			local saved = S.Store.Get(opt.Flag, opt.Default or {})
-			if type(saved) == "string" then saved = { saved } end
+			if type(saved) == "string" or type(saved) == "number" then saved = { saved } end
 			if type(saved) ~= "table" then saved = {} end
 			chosen = {}
 			for _, v in ipairs(saved) do if inOptions(v) then chosen[v] = true end end
@@ -145,7 +146,7 @@ S.ElementsParts.Dropdown = function(ctx)
 					ob.Visible = (q == "") or (string.find(btnLowers[name] or string.lower(tostring(name)), q, 1, true) ~= nil)
 				end
 			end
-			relayout()
+			if ctl.open then relayout() end
 		end
 		local buildOpts
 		buildOpts = function()
