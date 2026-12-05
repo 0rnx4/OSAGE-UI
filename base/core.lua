@@ -16,7 +16,7 @@ function Core.mk(class, props, parent)
 			if k ~= "Parent" then pcall(function() o[k] = v end) end
 		end
 	end
-	o.Parent = parent
+	pcall(function() o.Parent = parent end)
 	return o
 end
 
@@ -132,6 +132,12 @@ function Core.firer()
 end
 
 function Core.dualize(obj)
+	if obj.Hide == nil and obj.Frame and obj.Frame.SetAttribute and S.Elements and S.Elements.UpdateVisible then
+		local fr = obj.Frame
+		obj.Hide = function() fr:SetAttribute("HostHidden", true) S.Elements.UpdateVisible(fr) end
+		obj.Show = function() fr:SetAttribute("HostHidden", false) S.Elements.UpdateVisible(fr) end
+		obj.IsHidden = function() return fr:GetAttribute("HostHidden") == true end
+	end
 	for k, fn in pairs(obj) do
 		if type(fn) == "function" then
 			obj[k] = function(a, ...)
@@ -229,7 +235,7 @@ local function embeddedSource(asset)
 end
 
 local bgCacheB64, bgCacheSrc, bgCacheFile = nil, nil, nil
-local iconCacheB64, iconCacheSrc, iconCacheFile, iconFailB64 = nil, nil, nil, nil
+local iconCacheB64, iconCacheSrc, iconCacheFile, iconFailB64, iconFailAt = nil, nil, nil, nil, 0
 
 function Core.bgSourceFor(assetId, file)
 	if not assetId and not file and S.Asset and bgCacheB64 == S.Asset.B64 and bgCacheSrc ~= nil then
@@ -276,7 +282,7 @@ function Core.bgSourceFor(assetId, file)
 	if not assetId and not file and S.Asset and r ~= "" then
 		bgCacheB64, bgCacheSrc, bgCacheFile = S.Asset.B64, r, rName
 	end
-	return r
+	return r, rName
 end
 
 function Core.bgSource()
@@ -297,12 +303,13 @@ function Core.iconSource()
 		end
 	end
 	local r, rName
-	if S.AssetIcon and S.AssetIcon.B64 and writefile and iconFailB64 ~= S.AssetIcon.B64 then
+	if S.AssetIcon and S.AssetIcon.B64 and writefile and (iconFailB64 ~= S.AssetIcon.B64 or (os.clock() - iconFailAt) > 5) then
 		r, rName = embeddedSource(S.AssetIcon)
-		if not (r and r ~= "") then iconFailB64 = S.AssetIcon.B64 end
+		if not (r and r ~= "") then iconFailB64 = S.AssetIcon.B64 iconFailAt = os.clock() end
 	end
 	if r and r ~= "" then
 		iconCacheB64, iconCacheSrc, iconCacheFile = S.AssetIcon.B64, r, rName
+		iconFailB64 = nil
 		return r
 	end
 	return Core.bgSource()
@@ -310,13 +317,14 @@ end
 
 function Core.guiParents(lp)
 	local list = {}
-	if not lp then return list end
-	local pg = lp:FindFirstChildOfClass("PlayerGui") or lp:WaitForChild("PlayerGui", 5)
-	if pg then table.insert(list, pg) end
 	pcall(function()
 		local cg = game:GetService("CoreGui")
 		if cg then table.insert(list, cg) end
 	end)
+	if lp then
+		local pg = lp:FindFirstChildOfClass("PlayerGui") or lp:WaitForChild("PlayerGui", 5)
+		if pg then table.insert(list, 1, pg) end
+	end
 	if gethui then
 		local ok, hui = pcall(gethui)
 		if ok and hui then table.insert(list, hui) end
@@ -331,7 +339,6 @@ end
 
 function Core.destroyStale(name)
 	local lp = game:GetService("Players").LocalPlayer
-	if not lp then return end
 	local parents = Core.guiParents(lp)
 	local main = parents[1]
 	for _, parent in ipairs(parents) do
@@ -364,8 +371,8 @@ end
 
 function S.Delay(t, fn, ...)
 	if task and task.delay then
-		task.delay(t, fn, ...)
-		return true
+		local okD = pcall(task.delay, t, fn, ...)
+		return okD
 	end
 	return false
 end
@@ -378,46 +385,54 @@ function Core.inGrip(obj, input)
 	local p, s = node.AbsolutePosition, node.AbsoluteSize
 	local z = 40
 	local us = node:FindFirstChildOfClass("UIScale")
-	if us and type(us.Scale) == "number" and us.Scale == us.Scale and us.Scale > 0 then z = 40 * us.Scale end
+	if us and type(us.Scale) == "number" and us.Scale == us.Scale and us.Scale > 0 then z = 40 * math.min(us.Scale, 4) end
 	local x, y = input.Position.X, input.Position.Y
 	return x >= p.X + s.X - z and y >= p.Y + s.Y - z and x <= p.X + s.X and y <= p.Y + s.Y
 end
 
 function Core.dip(obj, down, up)
 	local sc = nil
-	local dipSrc = nil
+	local scHome = nil
+	local dipSet = {}
+	local dipCount = 0
 	local uisConn = nil
 	local uis = nil
 	pcall(function() uis = game:GetService("UserInputService") end)
 	local function dipRestore()
 		if uisConn then pcall(function() uisConn:Disconnect() end) uisConn = nil end
-		if not dipSrc then return end
-		dipSrc = nil
+		dipSet = {}
+		dipCount = 0
 		S.Tween(obj, { BackgroundTransparency = up }, 0.16)
-		if sc then S.Tween(sc, { Scale = 1 }, 0.16, Enum.EasingStyle.Quint) end
+		if sc then S.Tween(sc, { Scale = scHome or 1 }, 0.16, Enum.EasingStyle.Quint) end
+	end
+	local function srcEnded(input)
+		if not dipSet[input] then return end
+		dipSet[input] = nil
+		dipCount -= 1
+		if dipCount <= 0 then dipRestore() end
 	end
 	obj.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dipSrc = input
+			if not dipSet[input] then dipSet[input] = true dipCount += 1 end
 			if uis and uis.InputEnded and not uisConn then
-				uisConn = uis.InputEnded:Connect(function(inp)
-					if inp == dipSrc then dipRestore() end
-				end)
+				uisConn = uis.InputEnded:Connect(function(inp) srcEnded(inp) end)
 			end
 			S.Tween(obj, { BackgroundTransparency = down }, 0.1)
-			if not sc then sc = obj:FindFirstChildOfClass("UIScale") or Core.mk("UIScale", {}, obj) end
-			S.Tween(sc, { Scale = 0.95 }, 0.1)
+			if not sc then
+				sc = obj:FindFirstChildOfClass("UIScale") or Core.mk("UIScale", {}, obj)
+				local okSc, cur = pcall(function() return sc.Scale end)
+				scHome = (okSc and type(cur) == "number" and cur == cur and cur > 0) and cur or 1
+			end
+			S.Tween(sc, { Scale = (scHome or 1) * 0.95 }, 0.1)
 		end
 	end)
-	obj.InputEnded:Connect(function(input)
-		if input ~= dipSrc then return end
-		dipRestore()
-	end)
+	obj.InputEnded:Connect(function(input) srcEnded(input) end)
 	-- NOTE: no InputCanceled hookup — that event does not exist on the user's
 	-- Delta client (probe2, 2026-12-05); InputEnded + the UIS safety net cover it.
 	obj.Destroying:Connect(function()
 		if uisConn then pcall(function() uisConn:Disconnect() end) uisConn = nil end
-		dipSrc = nil
+		dipSet = {}
+		dipCount = 0
 	end)
 end
 
@@ -463,9 +478,9 @@ function S.Tween(obj, props, dur, style, dir)
 					if old and old.tw and old.tw ~= tw and not (cancelled and cancelled[old.tw]) then
 						cancelled = cancelled or {}
 						cancelled[old.tw] = true
-						pcall(function() old.tw:Cancel() end)
 						local playing = false
 						pcall(function() playing = old.tw.PlaybackState == Enum.PlaybackState.Playing end)
+						pcall(function() old.tw:Cancel() end)
 						local left = {}
 						if playing then
 							for pk, pv in pairs(old.goals) do
@@ -506,9 +521,11 @@ function S.Cancel(obj, prop)
 		if e and e.tw then
 			local left = {}
 			for pk, pv in pairs(e.goals) do if pk ~= prop then left[pk] = pv end end
+			local wasPlaying = false
+			pcall(function() wasPlaying = e.tw.PlaybackState == Enum.PlaybackState.Playing end)
 			pcall(function() e.tw:Cancel() end)
 			for pk in pairs(e.goals) do if reg[pk] and reg[pk].tw == e.tw then reg[pk] = nil end end
-			if next(left) and S._tweenOk and S._tweenSvc then
+			if wasPlaying and next(left) and S._tweenOk and S._tweenSvc then
 				local oi = e.info
 				local okL, ltw = pcall(function() return S._tweenSvc:Create(obj, oi and tweenInfo(oi[1], oi[2], oi[3]) or tweenInfo(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), left) end)
 				if okL and ltw and ltw.Play then
