@@ -179,7 +179,7 @@ function Theme.Swap(root, name, from)
 		if bgRole and new[bgRole] then o.BackgroundColor3 = new[bgRole] end
 	end
 	if S.Cancel and S._tweens then
-		local colourProps = { BackgroundColor3 = true, TextColor3 = true, ImageColor3 = true, BorderColor3 = true }
+		local colourProps = { BackgroundColor3 = true, TextColor3 = true, ImageColor3 = true, BorderColor3 = true, Color = true, PlaceholderColor3 = true, ScrollBarImageColor3 = true }
 		local objs = {}
 		for obj in pairs(S._tweens) do
 			local n, under = obj, false
