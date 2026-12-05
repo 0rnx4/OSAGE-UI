@@ -196,8 +196,16 @@ local function makeApi(container, scrollPage)
 				Core.corner(tip, 6)
 			end
 			tip.Text = opt.Tooltip
-			tip.Size = UDim2.new(0, math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 22), 0, 26)
-			tip.Position = UDim2.new(0, f.AbsolutePosition.X, 0, math.max(0, f.AbsolutePosition.Y - 28))
+			local tw = math.max(90, (utf8.len(opt.Tooltip) or 6) * 13 + 22)
+			local rs = root.AbsoluteSize
+			if rs.X > 0 then tw = math.min(tw, math.max(90, rs.X - 8)) end
+			tip.Size = UDim2.new(0, tw, 0, 26)
+			local tx = f.AbsolutePosition.X
+			if rs.X > 0 then tx = math.clamp(tx, 4, math.max(4, rs.X - tw - 4)) end
+			local ty = f.AbsolutePosition.Y - 28
+			if ty < 4 then ty = f.AbsolutePosition.Y + f.AbsoluteSize.Y + 4 end
+			if rs.Y > 0 then ty = math.clamp(ty, 4, math.max(4, rs.Y - 30)) end
+			tip.Position = UDim2.new(0, tx, 0, ty)
 			tip.Visible = true
 			tipGen = (tipGen or 0) + 1
 			watchTip(tipGen)
@@ -236,6 +244,9 @@ local function makeApi(container, scrollPage)
 			end
 		end)
 		f.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch then pressing = false end
+		end)
+		f.InputCanceled:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.Touch then pressing = false end
 		end)
 	end
@@ -307,6 +318,7 @@ local function makeApi(container, scrollPage)
 				render()
 				return true
 			end
+			if S.__kbCapInput == input then S.__kbCapInput = nil return end
 			if ended or gpe or S.__kbCapCancel then return end
 			if keyName ~= "None" and input.KeyCode.Name == keyName then
 				action()
@@ -355,10 +367,12 @@ local function makeApi(container, scrollPage)
 		api[k] = function(a, b, c)
 			if a == api then
 				if isOpts(b) then return fn(b.Text or b.Name or b.Title or "", b) end
+				if b == nil then b = "" end
 				if type(c) ~= "table" and not (k == "Button" and type(c) == "function") then c = {} end
 				return fn(b, c)
 			end
 			if isOpts(a) then return fn(a.Text or a.Name or a.Title or "", a) end
+			if a == nil then a = "" end
 			if type(b) ~= "table" and not (k == "Button" and type(b) == "function") then b = {} end
 			return fn(a, b)
 		end
