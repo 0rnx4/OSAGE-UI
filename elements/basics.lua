@@ -254,7 +254,7 @@ S.ElementsParts.Basics = function(ctx)
 		end
 		local obj = { Frame = f }
 		function obj.Add(v)
-			if type(v) ~= "number" or v ~= v then return end
+			if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then return end
 			table.insert(vals, v)
 			if #vals > N * 4 then
 				local kept = {}
@@ -267,7 +267,7 @@ S.ElementsParts.Basics = function(ctx)
 			vals = {}
 			if type(arr) == "table" then
 				for _, v in ipairs(arr) do
-					if type(v) == "number" and v == v then table.insert(vals, v) end
+					if type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge then table.insert(vals, v) end
 				end
 				if #vals > N * 4 then
 					local kept = {}
