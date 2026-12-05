@@ -310,6 +310,7 @@ end
 
 function Core.guiParents(lp)
 	local list = {}
+	if not lp then return list end
 	local pg = lp:FindFirstChildOfClass("PlayerGui") or lp:WaitForChild("PlayerGui", 5)
 	if pg then table.insert(list, pg) end
 	pcall(function()
@@ -386,7 +387,7 @@ function Core.dip(obj, down, up)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dipSrc = input
 			S.Tween(obj, { BackgroundTransparency = down }, 0.1)
-			if not sc then sc = Core.mk("UIScale", {}, obj) end
+			if not sc then sc = obj:FindFirstChildOfClass("UIScale") or Core.mk("UIScale", {}, obj) end
 			S.Tween(sc, { Scale = 0.95 }, 0.1)
 		end
 	end)
