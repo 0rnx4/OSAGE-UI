@@ -131,6 +131,7 @@ S.ElementsParts.Slider = function(ctx)
 		local lastFired = nil
 		local function commit(silent)
 			S.Store.Set(opt.Flag, value)
+			if silent then lastFired = value end
 			if not silent and value ~= lastFired then
 				lastFired = value
 				fire(opt.Callback, value)
@@ -142,6 +143,7 @@ S.ElementsParts.Slider = function(ctx)
 			if nv ~= value then value = nv render() end
 		end
 		hitbox.InputBegan:Connect(function(input)
+			if dragging then return end
 			if Core.inGrip(hitbox, input) then return end
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				dragging = true
