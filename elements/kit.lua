@@ -29,7 +29,7 @@ function Elements.ResizeAll()
 end
 
 function Elements.UpdateVisible(f)
-	f.Visible = not (f:GetAttribute("DepHidden") or f:GetAttribute("SearchHidden") or f:GetAttribute("HostHidden"))
+	f.Visible = not f:GetAttribute("SearchHidden")
 	if f:GetAttribute("OsageGroup") and f.Parent then
 		local seenVisible = false
 		for _, sib in ipairs(f.Parent:GetChildren()) do
@@ -182,234 +182,14 @@ local function makeApi(container, scrollPage)
 		return (opt and opt.Desc) and 30 or 0
 	end
 
-	local function depend(f, opt)
-		if not (opt and type(opt.Depend) == "table" and opt.Depend.Flag) then return end
-		local flag, want = opt.Depend.Flag, opt.Depend.Value
-		if want == nil then want = true end
-		local function check()
-			f:SetAttribute("DepHidden", S.Store.Peek(flag) ~= want)
-			Elements.UpdateVisible(f)
-		end
-		local off = S.Store.OnFlag(flag, function() check() end)
-		f.Destroying:Connect(off)
-		check()
-	end
-
-	local tip = nil
-	local tipGen = 0
-	local function tooltip(f, opt)
-		if not (opt and opt.Tooltip) then return end
-		f.Active = true
-		local function watchTip(gen)
-			S.Delay(0.25, function()
-				if (tipGen or 0) ~= gen or not tip or not tip.Parent or not tip.Visible then return end
-				local node, vis = f, true
-				while node and node:IsA("GuiObject") do
-					if not node.Visible then vis = false break end
-					node = node.Parent
-				end
-				if not vis then tip.Visible = false return end
-				watchTip(gen)
-			end)
-		end
-		f.MouseEnter:Connect(function()
-			local root = f:FindFirstAncestorOfClass("ScreenGui")
-			if not root then return end
-			if tip and tip.Parent and tip:FindFirstAncestorOfClass("ScreenGui") ~= root then
-				pcall(function() tip:Destroy() end)
-				tip = nil
-			end
-			if not tip or not tip.Parent then
-				tip = Core.mk("TextLabel", {
-					BackgroundColor3 = T.Pop, TextColor3 = T.Text,
-					Font = Enum.Font.BuilderSans, TextSize = 12, ZIndex = 90,
-				}, root)
-				Core.corner(tip, 6)
-			end
-			tip.Text = tostring(opt.Tooltip)
-			local tw = math.max(90, (utf8.len(tostring(opt.Tooltip)) or 6) * 13 + 22)
-			local rs = root.AbsoluteSize
-			if rs.X > 0 then tw = math.min(tw, math.max(90, rs.X - 8)) end
-			tip.Size = UDim2.new(0, tw, 0, 26)
-			local tx = f.AbsolutePosition.X
-			if rs.X > 0 then tx = math.clamp(tx, 4, math.max(4, rs.X - tw - 4)) end
-			local ty = f.AbsolutePosition.Y - 28
-			if ty < 4 then ty = f.AbsolutePosition.Y + f.AbsoluteSize.Y + 4 end
-			if rs.Y > 0 then ty = math.clamp(ty, 4, math.max(4, rs.Y - 30)) end
-			tip.Position = UDim2.new(0, tx, 0, ty)
-			tip.Visible = true
-			tipGen = (tipGen or 0) + 1
-			watchTip(tipGen)
-		end)
-		f.MouseLeave:Connect(function()
-			if tip then tip.Visible = false end
-		end)
-		f.Destroying:Connect(function()
-			if tip then tip.Visible = false end
-		end)
-		local pressSet = {}
-		f.InputBegan:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.Touch then
-				pressSet[input] = true
-				local myInput = input
-				S.Delay(0.5, function()
-					if pressSet[myInput] and f.Parent then
-						local root = f:FindFirstAncestorOfClass("ScreenGui")
-						if root then
-							if not tip or not tip.Parent then
-								tip = Core.mk("TextLabel", {
-									BackgroundColor3 = T.Pop, TextColor3 = T.Text,
-									Font = Enum.Font.BuilderSans, TextSize = 12, ZIndex = 90,
-								}, root)
-								Core.corner(tip, 6)
-							end
-							tip.Text = tostring(opt.Tooltip)
-							local tw2 = math.max(90, (utf8.len(tostring(opt.Tooltip)) or 6) * 13 + 22)
-							local rs2 = root.AbsoluteSize
-							if rs2.X > 0 then tw2 = math.min(tw2, math.max(90, rs2.X - 8)) end
-							tip.Size = UDim2.new(0, tw2, 0, 26)
-							local tx2 = f.AbsolutePosition.X
-							if rs2.X > 0 then tx2 = math.clamp(tx2, 4, math.max(4, rs2.X - tw2 - 4)) end
-							local ty2 = f.AbsolutePosition.Y - 28
-							if ty2 < 4 then ty2 = f.AbsolutePosition.Y + f.AbsoluteSize.Y + 4 end
-							if rs2.Y > 0 then ty2 = math.clamp(ty2, 4, math.max(4, rs2.Y - 30)) end
-							tip.Position = UDim2.new(0, tx2, 0, ty2)
-							tip.Visible = true
-							local gen = (tipGen or 0) + 1
-						tipGen = gen
-						S.Delay(2, function() if tip and tipGen == gen then tip.Visible = false end end)
-						end
-					end
-				end)
-			end
-		end)
-		f.InputEnded:Connect(function(input)
-			pressSet[input] = nil
-		end)
-		-- (no InputCanceled: absent on Delta; InputEnded above covers the reset)
-	end
-
-	local function attachVis(f, obj)
-		function obj.Hide()
-			f:SetAttribute("HostHidden", true)
-			Elements.UpdateVisible(f)
-		end
-		function obj.Show()
-			f:SetAttribute("HostHidden", false)
-			Elements.UpdateVisible(f)
-		end
-		function obj.IsHidden()
-			return f:GetAttribute("HostHidden") == true
-		end
-	end
-
-
-	local function bindChip(f, opt, action)
-		if not opt.Bind then return nil end
-		local flag = (type(opt.Flag) == "string") and (opt.Flag .. "_bind") or nil
-		local keyName = "None"
-		local hasStored = false
-		if flag then
-			local sv = S.Store.Get(flag, nil)
-			if type(sv) == "string" then keyName = sv hasStored = true end
-		end
-		if not hasStored and type(opt.Bind) == "string" then keyName = opt.Bind end
-		local chip = Core.mk("TextButton", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -68, 0, 9), Size = UDim2.new(0, 54, 0, 26),
-			BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold,
-			TextSize = 11, ZIndex = 17, TextTruncate = Enum.TextTruncate.AtEnd,
-		}, f)
-		Core.corner(chip, 8)
-		Core.dip(chip, 0.25, 0)
-		local capturing = false
-		local dead = false
-		local capCancel = nil
-		local capInput = nil
-		local function render()
-			chip.Text = capturing and "..." or (keyName == "None" and "キー" or keyName)
-			chip.BackgroundColor3 = capturing and T.Off or T.PanelDark
-		end
-		local function stopCapture()
-			capturing = false
-			if capCancel and S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
-			capCancel = nil
-			render()
-		end
-		chip.Activated:Connect(function()
-			if dead then return end
-			if capturing then stopCapture() return end
-			if S.__kbCapCancel then pcall(S.__kbCapCancel) end
-			capturing = true
-			capCancel = function() if not dead then stopCapture() end end
-			S.__kbCapCancel = capCancel
-			render()
-		end)
-		local offKey = S.Input.OnKey(function(input, gpe, ended)
-			if dead or input.UserInputType ~= Enum.UserInputType.Keyboard then return end
-			if not ended and capturing and not gpe then
-				capturing = false
-				capInput = input
-				S.__kbCapInput = input
-				if S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
-				capCancel = nil
-				local kn = input.KeyCode.Name
-				if kn == "Escape" then render() return true end
-				keyName = (kn == "Backspace" or kn == "Delete") and "None" or kn
-				if flag then S.Store.Set(flag, keyName) end
-				render()
-				return true
-			end
-			if S.__kbCapInput == input then S.__kbCapInput = nil capInput = nil return end
-			if ended or gpe or S.__kbCapCancel then return end
-			if keyName ~= "None" and input.KeyCode.Name == keyName then
-				action()
-				return true
-			end
-		end)
-		if flag then
-			regRef(f, function()
-				local sv = S.Store.Get(flag, nil)
-				if type(sv) == "string" then keyName = sv
-				elseif type(opt.Bind) == "string" then keyName = opt.Bind
-				else keyName = "None" end
-				render()
-			end)
-			syncFlag(f, flag, function(v)
-				if type(v) == "string" and v ~= keyName then keyName = v render() end
-			end)
-		end
-		f.Destroying:Connect(function()
-			dead = true
-			if capCancel and S.__kbCapCancel == capCancel then S.__kbCapCancel = nil end
-			if capInput and S.__kbCapInput == capInput then S.__kbCapInput = nil end
-			if offKey then offKey() end
-		end)
-		render()
-		return chip
-	end
-
-	local ctx = { makeApi = makeApi, container = container, card = card, titleIn = titleIn, descIn = descIn, depend = depend, tooltip = tooltip, norm = norm, extraH = extraH, regRef = regRef, syncFlag = syncFlag, trackAll = trackAll, rowH = rowH, scrollPage = scrollPage, Store = S.Store, Theme = T, Core = Core, attachVis = attachVis, bindChip = bindChip, announce = announceEl }
+	local ctx = { makeApi = makeApi, container = container, card = card, titleIn = titleIn, descIn = descIn, norm = norm, extraH = extraH, regRef = regRef, syncFlag = syncFlag, trackAll = trackAll, rowH = rowH, scrollPage = scrollPage, Store = S.Store, Theme = T, Core = Core, announce = announceEl }
 	for _, part in pairs(S.ElementsParts or {}) do
 		local t = part(ctx)
 		for k, v in pairs(t) do api[k] = v end
 	end
 
-	for name, fn in pairs(S.CustomElements or {}) do
-		if type(fn) == "function" and api[name] == nil then
-			local raw = function(text, opt)
-				local ok, r = pcall(fn, ctx, text, opt)
-				if not ok then if S.Err then S.Err.note("element") end return nil end
-				return r
-			end
-			api[name] = function(a, b, c)
-				if a == api then return raw(b, c) end
-				return raw(a, b, c)
-			end
-		end
-	end
-
 	local function isOpts(t) return type(t) == "table" and t[1] == nil end
-	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "ColorPicker", "Log" }) do
+	for _, k in ipairs({ "Label", "Paragraph", "Section", "Button", "Toggle", "Slider", "Dropdown", "ColorPicker" }) do
 		local fn = api[k]
 		api[k] = function(a, b, c)
 			if a == api then
@@ -425,16 +205,6 @@ local function makeApi(container, scrollPage)
 		end
 	end
 
-	if api.AddToggle == nil then api.AddToggle = api.Toggle end
-	if api.AddSlider == nil then api.AddSlider = api.Slider end
-	if api.AddButton == nil then api.AddButton = api.Button end
-	if api.AddDropdown == nil then api.AddDropdown = api.Dropdown end
-	if api.AddInput == nil then api.AddInput = api.Textbox end
-	if api.AddParagraph == nil then api.AddParagraph = api.Paragraph end
-	if api.AddSection == nil then api.AddSection = api.Section end
-	if api.AddKeybind == nil then api.AddKeybind = api.Keybind end
-	if api.AddColorPicker == nil then api.AddColorPicker = api.ColorPicker end
-	if api.AddLabel == nil then api.AddLabel = api.Label end
 	return api
 end
 
