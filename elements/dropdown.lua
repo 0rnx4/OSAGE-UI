@@ -11,13 +11,10 @@ S.ElementsParts.Dropdown = function(ctx)
 	local card = ctx.card
 	local titleIn = ctx.titleIn
 	local descIn = ctx.descIn
-	local depend = ctx.depend
-	local tooltip = ctx.tooltip
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
 	local syncFlag = ctx.syncFlag
-	local attachVis = ctx.attachVis
 	local rowH = ctx.rowH
 	local P = {}
 
@@ -234,8 +231,6 @@ S.ElementsParts.Dropdown = function(ctx)
 			fire(opt.Callback, value)
 		end
 		if opt.Flag then regRef(f, reload) end
-		depend(f, opt)
-		tooltip(f, opt)
 
 		local obj = { Frame = f }
 		function obj.Get()
@@ -302,7 +297,6 @@ S.ElementsParts.Dropdown = function(ctx)
 			end
 		end)
 		fire(opt.Callback, value)
-		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
 
