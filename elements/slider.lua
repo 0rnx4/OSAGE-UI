@@ -8,13 +8,10 @@ S.ElementsParts.Slider = function(ctx)
 	local card = ctx.card
 	local titleIn = ctx.titleIn
 	local descIn = ctx.descIn
-	local depend = ctx.depend
-	local tooltip = ctx.tooltip
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
 	local syncFlag = ctx.syncFlag
-	local attachVis = ctx.attachVis
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
 	local scrollPage = ctx.scrollPage
@@ -188,8 +185,6 @@ S.ElementsParts.Slider = function(ctx)
 				if dragging then extYield = true end
 			end
 		end)
-		depend(f, opt)
-		tooltip(f, opt)
 		f.Destroying:Connect(function() if stopDrag then stopDrag(false) stopDrag = nil end end)
 		local obj = { Frame = f }
 		function obj.Set(v, silent)
@@ -202,7 +197,6 @@ S.ElementsParts.Slider = function(ctx)
 		function obj.Get() return value end
 		lastFired = value
 		fire(opt.Callback, value)
-		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
 
