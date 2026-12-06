@@ -9,8 +9,6 @@ S.ElementsParts.Basics = function(ctx)
 	local announce = ctx.announce
 	local titleIn = ctx.titleIn
 	local descIn = ctx.descIn
-	local depend = ctx.depend
-	local tooltip = ctx.tooltip
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
@@ -18,7 +16,6 @@ S.ElementsParts.Basics = function(ctx)
 	local rowH = ctx.rowH
 	local scrollPage = ctx.scrollPage
 	local makeApi = ctx.makeApi
-	local attachVis = ctx.attachVis
 	local container = ctx.container
 	local P = {}
 
@@ -30,8 +27,6 @@ S.ElementsParts.Basics = function(ctx)
 		l.Font = Enum.Font.BuilderSans
 		l.Size = UDim2.new(1, -16, 1, 0)
 		l.Position = UDim2.new(0, 8, 0, 0)
-		depend(f, opt)
-		tooltip(f, opt)
 		return f
 	end
 
@@ -41,9 +36,6 @@ S.ElementsParts.Basics = function(ctx)
 			text = tostring(text.Title or "") .. (text.Content and ("\n" .. tostring(text.Content)) or "")
 		end
 		text = tostring(text)
-		if type(opt.Content) == "string" and opt.Content ~= "" and not string.find(text, opt.Content, 1, true) then
-			text = (text ~= "" and (text .. "\n") or "") .. opt.Content
-		end
 		local f = card(text, 30)
 		f:SetAttribute("BaseH", nil)
 		f.Size = UDim2.new(1, 0, 0, 0)
@@ -60,8 +52,6 @@ S.ElementsParts.Basics = function(ctx)
 		l.TextWrapped = true
 		l.LineHeight = 1.4
 		l.TextYAlignment = Enum.TextYAlignment.Top
-		depend(f, opt)
-		tooltip(f, opt)
 		return f
 	end
 
@@ -105,7 +95,7 @@ S.ElementsParts.Basics = function(ctx)
 		local hbtn = Core.mk("TextButton", {
 			Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Text = "", ZIndex = 17,
 		}, f)
-		local collapsed = opt.Collapsed and true or false
+		local collapsed = false
 		content:SetAttribute("OsageCollapsed", collapsed)
 		if collapsed then
 			content.Visible = false
@@ -117,11 +107,8 @@ S.ElementsParts.Basics = function(ctx)
 			content.Visible = not collapsed
 			S.Tween(chev, { Rotation = collapsed and -90 or 0 }, 0.15)
 		end)
-		depend(f, opt)
-		tooltip(f, opt)
 		local secApi = makeApi(content, scrollPage)
 		secApi.Frame = f
-		if attachVis then attachVis(f, secApi) end
 		return secApi
 	end
 
@@ -183,8 +170,6 @@ S.ElementsParts.Basics = function(ctx)
 		if opt then
 			local dl = descIn(f, opt.Desc, 37)
 			if dl then dl.Position = UDim2.new(0, 10, 1, -36) dl.Size = UDim2.new(1, -20, 0, 30) end
-			depend(f, opt)
-			tooltip(f, opt)
 		end
 		local armed = false
 		local armGen = 0
@@ -211,7 +196,6 @@ S.ElementsParts.Basics = function(ctx)
 			end
 		end
 		b.Activated:Connect(activate)
-		if opt and opt.Bind then ctx.bindChip(f, opt, activate) end
 		return f
 	end
 
