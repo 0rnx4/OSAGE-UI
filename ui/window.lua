@@ -107,7 +107,7 @@ function Window.Create(opts)
 		Text = cfg.Title, TextColor3 = T.HeaderText, Font = Enum.Font.BuilderSansBold, TextSize = 24, Active = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 14,
 	}, header)
-	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.19")
+	local verText = "v" .. tostring((S.Lib and S.Lib.Version) or "2.20")
 	local function subFull(v) return (v ~= "" and (v .. "   ") or "") .. verText end
 	local subText = subFull(cfg.Subtitle)
 	local subLbl = Core.mk("TextLabel", {
@@ -252,7 +252,6 @@ function Window.Create(opts)
 	local promptClose = nil
 	local promptOverlay = nil
 	local isOpen = true
-	local dragEnabled = true
 	local winRegistered = false
 	local baseScale = 1
 	local lastGen = -1
@@ -277,9 +276,6 @@ function Window.Create(opts)
 					if not ok and S.Err then S.Err.note("refresh") end
 				end
 			end
-			if opts.OnOpen then pcall(opts.OnOpen) end
-		else
-			if opts.OnClose then pcall(opts.OnClose) end
 		end
 	end
 	minBtn.Activated:Connect(function() setOpen(false) end)
@@ -291,14 +287,14 @@ function Window.Create(opts)
 			local moved = false
 			trackDrag(input, function(i)
 				local d = i.Position - startIn
-				if dragEnabled and math.abs(d.X) + math.abs(d.Y) > 8 then moved = true end
+				if math.abs(d.X) + math.abs(d.Y) > 8 then moved = true end
 				local np = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 				local cam2 = workspace.CurrentCamera
 				local v2 = cam2 and cam2.ViewportSize or Vector2.new(1024, 768)
 				if v2.X > 120 and v2.Y > 120 then
 					np = UDim2.new(np.X.Scale, math.clamp(np.X.Offset + np.X.Scale * v2.X, 24, v2.X - 24) - np.X.Scale * v2.X, np.Y.Scale, math.clamp(np.Y.Offset + np.Y.Scale * v2.Y, 0, v2.Y - 48) - np.Y.Scale * v2.Y)
 				end
-				if dragEnabled then floatBtn.Position = np end
+				floatBtn.Position = np
 			end, function(cancelled)
 				S.Tween(floatScale, { Scale = 1 }, 0.12)
 				if not cancelled and not moved then setOpen(true) end
@@ -317,7 +313,6 @@ function Window.Create(opts)
 
 	local function dragify(handle)
 		handle.InputBegan:Connect(function(input)
-			if not dragEnabled then return end
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				local startPos = win.Position
 				local startIn = input.Position
@@ -452,12 +447,6 @@ function Window.Create(opts)
 				S.Anim.nudge(label, -6, 0, 0.16)
 			end)
 		end
-		local badge = Core.mk("TextLabel", {
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 4), Size = UDim2.new(0, 20, 0, 14),
-			BackgroundColor3 = T.PanelDark, TextColor3 = T.TextOnDark, Font = Enum.Font.BuilderSansBold,
-			TextSize = 10, ZIndex = 17, Visible = false, Text = "",
-		}, btn)
-		Core.corner(badge, 7)
 		local page = Core.mk("ScrollingFrame", {
 			Size = UDim2.new(1, -8, 1, -8), Position = UDim2.new(0, 4, 0, 4),
 			BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4,
@@ -476,7 +465,7 @@ function Window.Create(opts)
 		end)
 		Core.mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, page)
 		Core.mk("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 2), PaddingBottom = UDim.new(0, 26) }, page)
-		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Label = label, Order = order, Mark = mark, Badge = badge }
+		local tab = { Button = btn, Page = page, Name = name, Stroke = btnStroke, Label = label, Order = order, Mark = mark }
 		local function deselect(t)
 			t.Page.Visible = false
 			if tabPill and tabPill.Parent == t.Button and t ~= currentTab then hidePill() end
@@ -502,13 +491,6 @@ function Window.Create(opts)
 			label.Font = Enum.Font.BuilderSansBold
 			if mark:IsA("ImageLabel") then mark.ImageColor3 = T.Text
 			else mark.BackgroundTransparency = 0 end
-		end
-		function tab.SetBadge(a, b)
-			local v
-			if a == tab then v = b else v = a end
-			if v == nil or v == false or v == 0 or v == "" then badge.Visible = false return end
-			badge.Text = tostring(v)
-			badge.Visible = true
 		end
 		tab.Select = select
 		btn.Activated:Connect(select)
@@ -552,31 +534,6 @@ function Window.Create(opts)
 		if firstUserTab then firstUserTab = false tab.Select() end
 		relayout()
 		local api = S.Elements.New(tab.Page)
-		api.Select = function() if tab.Button.Visible then tab.Select() end end
-		api.SetVisible = function(a, b)
-			local v
-			if a == api then v = b else v = a end
-			local show = v and true or false
-			tab.Button.Visible = show
-			if show and currentTab == nil then tab.Select() end
-			if not show and designPrev == tab then designPrev = nil end
-			if not show and tab.Page.Visible then
-				local fell = false
-				for _, t in ipairs(tabs) do
-					if t ~= tab and t.Button.Visible then t.Select() fell = true break end
-				end
-				if not fell then
-					tab.Page.Visible = false
-					if currentTab == tab then currentTab = nil end
-					if tabPill then tabPill.Visible = false end
-				end
-			end
-		end
-		api.SetBadge = function(a, b)
-			local v = a
-			if a == api then v = b end
-			tab.SetBadge(v)
-		end
 		return api
 	end
 
@@ -1063,7 +1020,6 @@ function Window.Create(opts)
 		}, grip)
 	end
 	grip.InputBegan:Connect(function(input)
-		if not dragEnabled then return end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			local startSize = win.Size
 			local startPos = win.Position
@@ -1133,56 +1089,12 @@ function Window.Create(opts)
 		if designCtl.veil then designCtl.veil:Set(bg.Veil.BackgroundTransparency, true) end
 	end
 
-	function lib.Toggle()
-		if not gui.Parent then return end
-		setOpen(not isOpen)
-	end
 
-	function lib.SetOpen(a, b)
-		if not gui.Parent then return end
-		local v
-		if a == lib then v = b else v = a end
-		setOpen(v and true or false)
-	end
 
-	function lib.SetTitle(a, b)
-		local v = (a == lib) and b or a
-		if type(v) == "string" then titleLbl.Text = v end
-	end
 
-	function lib.SetSubtitle(a, b)
-		local v
-		if a == lib then v = b else v = a end
-		if type(v) == "string" then subLbl.Text = subFull(v) end
-	end
 
-	function lib.SetDraggable(a, b)
-		local v
-		if a == lib then v = b else v = a end
-		dragEnabled = v and true or false
-		if not dragEnabled then stopAllDrags() end
-	end
 
-	function lib.SetSize(a, b, c)
-		if not gui.Parent then return end
-		local w, h
-		if a == lib then w, h = b, c else w, h = a, b end
-		if (type(w) == "number" and w == w) or (type(h) == "number" and h == h) then stopAllDrags() end
-		if type(w) == "number" and w == w then desiredW = math.clamp(math.floor(w), 340, 900) win.Size = UDim2.new(0, desiredW, 0, win.Size.Y.Offset) end
-		if type(h) == "number" and h == h then desiredH = math.clamp(math.floor(h), 240, 700) win.Size = UDim2.new(0, win.Size.X.Offset, 0, desiredH) end
-		relayout()
-	end
 
-	function lib.SetPosition(a, b, c)
-		if not gui.Parent then return end
-		local x, y
-		if a == lib then x, y = b, c else x, y = a, b end
-		if (type(x) == "number" and x == x) or (type(y) == "number" and y == y) then stopAllDrags() end
-		local px = (type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge) and x or win.Position.X.Offset
-		local py = (type(y) == "number" and y == y and y ~= math.huge and y ~= -math.huge) and y or win.Position.Y.Offset
-		local np = UDim2.new(win.Position.X.Scale, px, win.Position.Y.Scale, py)
-		win.Position = clampPos(np, win.Size.Y.Offset * winScale.Scale / 2, 60)
-	end
 
 	function lib.SetVeil(a, b)
 		if not gui.Parent then return end
@@ -1195,70 +1107,12 @@ function Window.Create(opts)
 		end
 	end
 
-	function lib.JumpTo(a, b)
-		local q = (a == lib) and b or a
-		if type(q) ~= "string" then return false end
-		for _, e in ipairs(S.Elements and S.Elements.All or {}) do
-			if e and e.Parent and e:GetAttribute("SearchName") == q then
-				local node = e
-				while node and not (node:IsA("ScrollingFrame") and node.Parent == pageHolder) do node = node.Parent end
-				if node then
-					local selected = false
-					for _, t in ipairs(tabs) do
-						if t.Page == node then
-							if t == designTab then
-								if buildDesignFn then buildDesignFn() end
-								for _, t2 in ipairs(tabs) do if t2.Page.Visible then designPrev = t2 end end
-								t.Select()
-								selected = true
-							elseif t.Button.Visible then
-								t.Select()
-								selected = true
-							end
-							break
-						end
-					end
-					if not selected then return false end
-					if e.AbsolutePosition and node.AbsolutePosition then
-						local dy = (e.AbsolutePosition.Y - node.AbsolutePosition.Y) + (node.CanvasPosition and node.CanvasPosition.Y or 0) - 8
-						node.CanvasPosition = Vector2.new(0, math.max(0, dy))
-					end
-					return true
-				end
-			end
-		end
-		return false
-	end
 
 	function lib.Destroy()
 		pcall(function() S.Store.Flush() end)
 		gui:Destroy()
 	end
 
-	function lib.Select(a, b)
-		if not gui.Parent then return end
-		local nameOrIndex = (a == lib) and b or a
-		if type(nameOrIndex) == "number" then
-			local n = 0
-			for _, t in ipairs(tabs) do
-				if t ~= designTab and t.Button.Visible then
-					n += 1
-					if n == nameOrIndex then t.Select() return end
-				end
-			end
-			return
-		end
-		for _, t in ipairs(tabs) do
-			if t.Name == nameOrIndex and (t == designTab or t.Button.Visible) then
-				if t == designTab and not t.Page.Visible then
-					if buildDesignFn then buildDesignFn() end
-					for _, t2 in ipairs(tabs) do if t2.Page.Visible then designPrev = t2 end end
-				end
-				if t.Select then t.Select() end
-				return
-			end
-		end
-	end
 
 	local keyConn
 	local toggleKeyName = type(opts.ToggleKey) == "string" and opts.ToggleKey or ((typeof(opts.ToggleKey) == "EnumItem" or type(opts.ToggleKey) == "table" or type(opts.ToggleKey) == "userdata") and opts.ToggleKey.Name or nil)
@@ -1267,7 +1121,6 @@ function Window.Create(opts)
 		local offTK = S.Input.OnKey(function(input, gpe, ended)
 			if winRegistered and not gui.Parent then offTK() return end
 			if ended or gpe then return end
-			if S.__kbCapCancel or S.__kbCapInput == input then return end
 			if UIS:GetFocusedTextBox() then return end
 			local uit = input.UserInputType
 			if (uit == Enum.UserInputType.Keyboard or (type(uit.Name) == "string" and string.sub(uit.Name, 1, 7) == "Gamepad")) and input.KeyCode.Name == toggleKeyName then
