@@ -132,12 +132,6 @@ function Core.firer()
 end
 
 function Core.dualize(obj)
-	if obj.Hide == nil and obj.Frame and obj.Frame.SetAttribute and S.Elements and S.Elements.UpdateVisible then
-		local fr = obj.Frame
-		obj.Hide = function() fr:SetAttribute("HostHidden", true) S.Elements.UpdateVisible(fr) end
-		obj.Show = function() fr:SetAttribute("HostHidden", false) S.Elements.UpdateVisible(fr) end
-		obj.IsHidden = function() return fr:GetAttribute("HostHidden") == true end
-	end
 	for k, fn in pairs(obj) do
 		if type(fn) == "function" then
 			obj[k] = function(a, ...)
