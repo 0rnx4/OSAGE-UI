@@ -9,13 +9,10 @@ S.ElementsParts.ColorPicker = function(ctx)
 	local card = ctx.card
 	local titleIn = ctx.titleIn
 	local descIn = ctx.descIn
-	local depend = ctx.depend
-	local tooltip = ctx.tooltip
 	local norm = ctx.norm
 	local extraH = ctx.extraH
 	local regRef = ctx.regRef
 	local syncFlag = ctx.syncFlag
-	local attachVis = ctx.attachVis
 	local trackAll = ctx.trackAll
 	local rowH = ctx.rowH
 	local scrollPage = ctx.scrollPage
@@ -291,8 +288,6 @@ S.ElementsParts.ColorPicker = function(ctx)
 				if sc ~= col or na ~= alpha then col = sc alpha = na paint() lastSent = { math.floor(sc.R * 255 + 0.5), math.floor(sc.G * 255 + 0.5), math.floor(sc.B * 255 + 0.5), math.floor(na * 255 + 0.5) } end
 			end
 		end)
-		depend(f, opt)
-		tooltip(f, opt)
 		local obj = { Frame = f }
 		function obj.Set(c, silent, a)
 			local nc = asColor(c)
@@ -308,7 +303,6 @@ S.ElementsParts.ColorPicker = function(ctx)
 		f.Destroying:Connect(function()
 			for _, st in ipairs(trackStops) do pcall(st, false) end
 		end)
-		attachVis(f, obj)
 		return Core.dualize(obj)
 	end
 
