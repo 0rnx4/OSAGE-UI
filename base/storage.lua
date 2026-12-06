@@ -2,7 +2,7 @@ local S = select(1, ...) or _G.__OSAGE
 local Http = game:GetService("HttpService")
 
 if S.Store and S.Store.Flush then pcall(S.Store.Flush) end
-local Store = { Data = {}, Defaults = {}, Loaded = false, Pending = false, Profile = nil, Listeners = {} }
+local Store = { Data = {}, Defaults = {}, Loaded = false, Pending = false, Profile = nil }
 S.Store = Store
 S.Refreshers = S.Refreshers or {}
 
@@ -191,21 +191,9 @@ function Store.Flush()
 	return true
 end
 
-local function notify(flag, value)
-	local copy = {}
-	for i, cb in ipairs(Store.Listeners) do copy[i] = cb end
-	for _, cb in ipairs(copy) do
-		local ok = pcall(cb, flag, value)
-		if not ok and S.Err then S.Err.note("store") end
-	end
-end
-
--- Per-flag listener buckets: most listeners only care about ONE flag (every
--- element's sync closure self-filters on fl == flag), so dispatching a Set
--- to every listener ever registered is O(total listeners) per write. Bucket
--- listeners hear only their flag; OnChange listeners remain wildcard.
--- Dispatch order: the flag's bucket (registration order), then wildcards
--- (registration order) — the same relative order the common cases had.
+-- Per-flag listener buckets: dispatching a Set to every listener ever
+-- registered is O(total listeners) per write; bucket listeners hear only
+-- their flag, in registration order.
 local flagListeners = {}
 local function dispatch(flag, value)
 	local bucket = flagListeners[flag]
@@ -217,7 +205,6 @@ local function dispatch(flag, value)
 			if not ok and S.Err then S.Err.note("store") end
 		end
 	end
-	notify(flag, value)
 end
 
 function Store.OnFlag(flag, cb)
@@ -276,9 +263,6 @@ local function deepEq(a, b, depth)
 	return true
 end
 
-function Store.DeepEq(a, b)
-	return deepEq(a, b, 8)
-end
 
 function Store.Set(flag, value)
 	if flag == nil or flag ~= flag then return end
@@ -294,15 +278,6 @@ function Store.Set(flag, value)
 	Store.Gen = (Store.Gen or 0) + 1
 	Store.Save()
 	dispatch(flag, value)
-end
-
-function Store.OnChange(cb)
-	table.insert(Store.Listeners, cb)
-	return function()
-		for i, v in ipairs(Store.Listeners) do
-			if v == cb then table.remove(Store.Listeners, i) break end
-		end
-	end
 end
 
 function Store.RememberProfile()
@@ -335,7 +310,7 @@ end
 
 local memProfiles = {}
 
--- Shared tail for SetProfile/Reload: refresh elements and notify vanished
+-- Shared tail for SetProfile: refresh elements and notify vanished
 -- keys ONLY when the post-swap Load actually read the file. Returns whether
 -- the swap is fully in effect.
 local function finishSwap(oldKeys)
@@ -420,30 +395,4 @@ function Store.DeleteProfile(name)
 	end
 	if not delfile then return false end
 	return pcall(delfile, fileFor(name))
-end
-
--- Re-read the current profile's file (e.g. after it changed on disk):
--- flush pending writes, swap Data for the file contents, refresh every element.
-function Store.Reload()
-	-- Nothing on disk to re-read: memory IS the store in that environment.
-	if not hasFS() then return true end
-	-- A failed flush must not cost the in-memory data: abort the reload.
-	if Store.Dirty and not Store.Flush() then
-		if S.Err then S.Err.note("store") end
-		return false
-	end
-	local oldKeys = {}
-	for k in pairs(Store.Data) do oldKeys[k] = true end
-	local backup = Store.Data
-	Store.Data = {}
-	Store.Dirty = false
-	Store.Pending = false
-	Store.Loaded = false
-	Store.Load()
-	if not Store.Loaded then
-		-- Transient read failure: keep the in-memory data, report failure.
-		Store.Data = backup
-		return false
-	end
-	return finishSwap(oldKeys)
 end
